@@ -1,7 +1,10 @@
 name: Build APK
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,7 +21,29 @@ jobs:
       - run: npx cap sync android
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk mumu-police-story.apk
       - uses: actions/upload-artifact@v4
         with:
           name: mumu-police-story-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: mumu-police-story.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: 무무 경찰청 스토리 APK (빌드 ${{ github.run_number }})
+          body: 휴대폰에서 아래 mumu-police-story.apk 를 눌러 내려받아 설치하세요.
+          files: mumu-police-story.apk
+          make_latest: true
+      - name: Publish apk branch
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          mkdir /tmp/out && cp mumu-police-story.apk /tmp/out/
+          git checkout --orphan apk
+          git rm -rf --cached . > /dev/null
+          git clean -fdx > /dev/null
+          cp /tmp/out/mumu-police-story.apk .
+          git add mumu-police-story.apk
+          git commit -m "APK build ${{ github.run_number }}"
+          git push -f origin apk
