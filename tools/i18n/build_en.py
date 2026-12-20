@@ -11,6 +11,7 @@ T['한글판']='한국어'
 T.update({', 최대 계급':', max rank','Day 31 도달':'Reach day 31','Day 8 도달':'Reach day 8','s 후 가능':'s until available','x뿐 — 측정거부 성립 다툼':'x only — refusal may not hold up','· 멈춘 차에 다가가 측정하세요':'· walk up to stopped cars to test','· 무무 팬미팅: 시민들이 몰려와 기부금 +300':'· Mumu fan meeting: citizens flocked in, donations +300','· 현장 근무':'· field duty','발생':' occurred','오늘 (Day':'Today (Day','운영 보고':' daily report'})
 T.update(json.load(open('/home/claude/tr/en4.json',encoding='utf-8')))
 T.update(json.load(open('/home/claude/tr/en5.json',encoding='utf-8')))
+T.update(json.load(open('/home/claude/tr/en6.json',encoding='utf-8')))
 T['언어 · Language']='Language · 언어'
 def smart(e):
     e=e.replace("'","’")
