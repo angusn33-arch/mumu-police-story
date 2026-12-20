@@ -1064,6 +1064,28 @@ function storyShow(t,L,btn){if(AD.on){L.forEach((x,i)=>later(i*4,()=>radio(`${x[
  M.sfx('radio');show(`<h3 class="dh">📖 ${esc(t)}</h3>${L.map(x=>say(x[0],x[1])).join('')}<div class="lst">${opt('close',btn||'Continue')}</div>`);FS.proc={kind:'story'}}
 function storyDone(call){const f=F0(),st=f.st;if(!st||call.story!==st.ch)return;const E=STORY[st.ch];st.ch++;st.open=0;st.reissue=0;FS.stT=FS.t+150;M.earn(1000);M.addXP(40);FS.score+=20;
  later(4,()=>storyShow(E.t+'  — Epilogue',E.a.concat([['','📖 Story reward: budget +1,000 · rating +20']]),'Continue'))}
+/* interrogation */
+const SERIOUS=/homicide|robbery|arson|hit-and-run|drug|stalking|theft|flee/i;
+function intgStart(cu){FS.proc={kind:'intg',cu,step:0,pts:[],ser:SERIOUS.test(cu.why),title:'Suspect interview'};intgRender()}
+function intgRender(){const P=FS.proc,cu=P.cu;let body='',ops='';
+ const hd=`<h3 class="dh">Interview room · ${esc(cu.name)}</h3><p class="mut">Charge: ${esc(cu.why)} · within 48 h of arrest: apply for a detention warrant or release</p>`;
+ if(P.step===0){body=say(cu.name,pick(['…Get me a lawyer.','What am I supposed to have done?','(says nothing, avoids eye contact)','Just get it over with.']));ops=opt('i0a','Give the right to silence and counsel, then start','required by the Criminal Procedure Act')+opt('i0b','Start questioning right away','statements without the warning are inadmissible')+opt('i0c','Go ahead without waiting for the lawyer','Right to counsel violated')}
+ else if(P.step===1){body=say('Det.','The video interview room is free.');ops=opt('i1a','Video-record the interview (with consent)','proves statements were voluntary')+opt('i1b','Just write a statement in a normal room','')}
+ else if(P.step===2){body=say(cu.name,pick(['I wasn’t there that day.','I don’t really remember.','Someone else did it.']));ops=opt('i2a','Question by presenting the evidence (CCTV, forensics, statements) in order','evidence-led')+opt('i2b','Shout until they confess','coercion — illegal')+opt('i2c','Promise “it’ll go easy if you confess”','false promise — voluntariness in doubt')}
+ else if(P.step===3){body=`<div class="clue">${P.ser?'Serious offence · flight and evidence-tampering risk':'Fairly minor offence · fixed address, low flight risk'}</div>`;ops=opt('i3a','Apply for a detention warrant (via prosecutor → judge’s hearing)','serious offence, flight risk')+opt('i3b','Release and investigate without detention','minor offence, fixed address')}
+ else{body=say('Criminal division chief','Statements, evidence list and opinion are ready. Send it over.');ops=opt('i4a','Compile the file and send to prosecutors','attach report and opinion')+opt('i4b','Send the file with parts missing','omissions — sent back')}
+ show(hd+body+`<div class="lst">${ops}</div>`)}
+function intgFx(v){const P=FS.proc,cu=P.cu,a=v.slice(1);
+ if(P.step===0){P.pts.push(a==='0a'?['Right to silence and counsel given',15]:a==='0b'?['Rights not given — statements inadmissible',-30]:['Right to counsel violated',-25])}
+ if(P.step===1){P.pts.push(a==='1a'?['Video-recorded interview',8]:['Statement only',0])}
+ if(P.step===2){P.pts.push(a==='2a'?['Evidence-led questioning — statement obtained',20]:a==='2b'?['Coercive questioning — disciplinary offence',-40]:['Inducement · false promise',-20])}
+ if(P.step===3){const ok=(a==='3a')===P.ser;P.pts.push(ok?[a==='3a'?'Detention warrant granted (flight and tampering risk)':'Right call: investigate without detention',15]:[a==='3a'?'Detention warrant rejected (insufficient grounds)':'Serious offender released — risk of reoffending',-20])}
+ if(P.step===4){P.pts.push(a==='4a'?['Case sent to prosecutors',15]:['Missing records — further investigation ordered',-15]);
+  const sc=P.pts.reduce((x,p)=>x+p[1],0);S().field.sent=(S().field.sent||0)+1;me(`${cu.name} Suspect ${cu.why}  — referred to prosecutors.`);
+  return done({title:`${cu.why}  investigation · referral`,pts:P.pts},`<p class="mut">Arrest → rights → interview (recorded) → detention decision → referral to prosecutors. ${sc>=50?'Prosecutor: “Clean investigation.”':''}</p>`)}
+ P.step++;M.sfx('click');intgRender()}
+function intgAuto(cu){const ser=SERIOUS.test(cu.why),sc=Math.round((15+8+20+15+15)*.8);FS.score+=sc;M.earn(sc*4);S().field.sent=(S().field.sent||0)+1;
+ radio(`Mumu 1, ${cu.name}  interview done. Rights given, video recorded. ${ser?'detention warrant':'no detention'} , then sent to prosecutors.`,'good','Control copies.')}
 /* ---------- auto duty ---------- */
 const AD={on:false,st:'',t:0,think:0,hold:0,pause:0,job:null,goal:null};
 function adSet(on){AD.on=on;AD.job=null;AD.goal=null;AD.hold=0;AD.st=on?'Start shift':'';if(!on){apStop()}M.sfx('radio');
@@ -1244,7 +1266,7 @@ function update(dt){
  for(const c of FS.calls.filter(c=>c.dead))finishCall(c);
  // custody
  if(FS.custody&&inStation(PL.x,PL.y)){const cu=FS.custody;FS.custody=null;FS.target=FS.calls.find(c=>c.type!=='bolo')||null;M.earn(300);M.addXP(40);FS.score+=15;me('Suspect handed over. Back on patrol.');s.stats.solved++;s.today.solved++;M.sfx('fanfare');
-  if(AD.on)ftoast(`Transport complete · ${cu.name} (${cu.why}) · budget +300`,'good');else show(`<h3 class="dh">Transport complete</h3><p>${esc(cu.name)} The suspect was handed over for custody. (${esc(cu.why)})</p><p class="big ok">Budget +300 · Field score +15</p><div class="lst">${opt('close','OK')}</div>`),FS.proc={kind:'result'}}
+  if(AD.on){ftoast(`Transport complete · ${cu.name} (${cu.why}) · budget +300`,'good');intgAuto(cu)}else if(FS.proc)ftoast(`Transport complete · ${cu.name} · budget +300`,'good');else intgStart(cu)}
  if(FS.target&&FS.target.dead)FS.target=null;
  if(!FS.target&&!FS.custody){FS.target=FS.waypoint||FS.calls.find(c=>c.type!=='bolo')||null}
  // district banner
@@ -1422,7 +1444,7 @@ function radioPanel(){
  const f=S().field,du=f.dui;
  show(`<h3 class="dh">Radio</h3><div class="lst">${L||'<p class="mut">No pending calls. Patrol freely.</p>'}</div>
  <p><b>Recent radio</b></p>${FS.msg.slice(0,4).map(m=>`<div class="clue">${esc(m)}</div>`).join('')||'<p class="mut">-</p>'}
- <p><b>Field record</b> · Rating ${fmt(FS.score)} · Calls handled ${f.calls} · Arrests ${f.arrests}</p><p class="mut">DUI tests ${du.checked||0} · Suspended ${du.susp||0} · Revoked ${du.rev||0} · Refused ${du.ref||0} · Missed ${du.miss||0}</p>
+ <p><b>Field record</b> · Rating ${fmt(FS.score)} · Calls handled ${f.calls} · Arrests ${f.arrests} · sent to prosecutors ${f.sent||0}</p><p class="mut">DUI tests ${du.checked||0} · Suspended ${du.susp||0} · Revoked ${du.rev||0} · Refused ${du.ref||0} · Missed ${du.miss||0}</p>
  <p><b>Sound</b></p><label class="cd">Music <input type="range" min="0" max="1" step=".05" id="vM" value="${S().set.music}"></label><label class="cd">Sound effects (engine, siren) <input type="range" min="0" max="1" step=".05" id="vS" value="${S().set.sfx}"></label><label class="cd">Ambience (city, rain) <input type="range" min="0" max="1" step=".05" id="vB" value="${S().set.amb??.5}"></label><label class="pick"><input type="checkbox" id="vT" ${S().set.tts!==false?'checked':''}> Read radio aloud</label><label class="pick"><input type="checkbox" data-a="fbtn" data-v="joy" ${S().set.joy!==false?'checked':''}> Show joystick (off = tap to move only)</label><div class="row"><a class="btn" href="index.html" data-a="golang">한국어</a><a class="btn" href="en.html" data-a="golang">English</a></div>
  <div class="lst">${FS.suspect&&FS.suspect.state==='flee'&&FS.cars.filter(c=>c.state==='unit').length<2?opt('unit','Request backup unit','A fellow patrol car chases and rams the fleeing car'):''}${FS.suspect&&FS.suspect.state==='flee'?opt('block','Request roadblock','A backup car blocks the road ahead of the fleeing car'+(FS.t<(FS.blockCd||0)?` · ${Math.ceil(FS.blockCd-FS.t)}s until available`:'')):''}${FS.rally?'':opt('rally','Volunteer for rally duty','Keep a reported rally orderly or respond to an unreported one (also happens automatically 1–5 PM)')}${FS.fest?'':opt('fest','Volunteer for event safety','Fireworks festival at tourist area/park (also happens automatically at 7:30 PM)')}${opt('sup',`Request backup (cars: ${AS().sup} )`,'Patrol cars come to you and officers deploy on foot')}${(FS.supC||[]).length?opt('supret','Release backup'):''}${FS.calls.some(c=>c.maj)?'':opt('mjlist','Volunteer for a major case','Homicide, robbery, domestic, assault, arson, stalking, drugs, hit-and-run')}${opt('cmdp','Command · rank · automation')}${opt('shift','Change shift (day/night)')}${opt('close','Close')}</div>`);FS.proc={kind:'radio'};
 }
@@ -1457,7 +1479,7 @@ const css=document.createElement('style');css.textContent=`
 .fsb{background:var(--y);color:#1b1400;border-radius:6px;padding:4px 10px;min-height:32px;font-family:'Do Hyeon';font-size:16px}
 `;document.head.appendChild(css);
 const F=document.createElement('div');F.id='field';F.hidden=true;F.innerHTML=`
-<header id="fhud"><button class="fsb" data-a="fbtn" data-v="station" id="fSt">Station</button><div class="chip"><b id="fClk"></b></div><div class="chip"><i>Budget</i><b id="fBud"></b></div><div class="chip"><i>Field score</i><b id="fSc"></b></div><div class="chip"><b id="fSpd"></b></div></header>
+<header id="fhud"><button class="fsb" data-a="fbtn" data-v="station" id="fSt">Station</button><div class="chip"><b id="fClk"></b></div><div class="chip"><i>Budget</i><b id="fBud"></b></div><div class="chip" data-a="fbtn" data-v="cmd"><i id="fRk">Field score</i><b id="fSc"></b></div><div class="chip"><b id="fSpd"></b></div></header>
 <div id="fmis" data-a="fbtn" data-v="go"></div><button id="fAP" data-a="fbtn" data-v="apstop" hidden>Auto-moving · stop</button><button id="fAD" data-a="fbtn" data-v="duty" hidden></button><canvas id="fmm" width="224" height="224" data-a="fbtn" data-v="map"></canvas><div id="fdist" class="dh"></div>
 <div id="fjoy"><div id="fknob"></div></div>
 <div id="fbtns"><button data-a="fbtn" data-v="act" id="fAct" hidden>Interact</button><button data-a="fbtn" data-v="car" id="fCar">Enter car</button><button data-a="fbtn" data-v="siren" id="fSir">Siren</button><button data-a="fbtn" data-v="cp" id="fCp">DUI<br>check</button><button data-a="fbtn" data-v="radio" id="fRad">Radio</button><button data-a="fbtn" data-v="cmd" id="fCmd">Cmd</button><button data-a="fbtn" data-v="duty" id="fDuty">Auto<br>On duty</button><button data-a="fbtn" data-v="map">Map</button><button data-a="fbtn" data-v="mumu" id="fMu">Mumu<br>buddy</button></div>
@@ -1495,6 +1517,7 @@ function fxh(v){
  if(v.startsWith('mjn-')){FS.proc=null;M.RT.lock=false;M.closeModal();newCall(v.slice(4));return}
  if(v==='dutyp'){FS.proc=null;M.RT.lock=false;M.closeModal();adSet(!AD.on);return}
  if(v==='auto')return autoPanel();
+ if(P&&P.kind==='intg'&&/^i\d/.test(v))return intgFx(v);
  if(P&&P.kind==='maj'&&v.startsWith('mj-')){const call=P.call;majAct(call,v.slice(3));if(FS.calls.includes(call)&&FS.proc&&FS.proc.kind==='maj')return majPanel(call);return}
  if(P&&P.kind==='auto'){const a=S().set.auto=Object.assign({},AUTO_D,S().set.auto||{}),r=prank();
   if(v.startsWith('a+')||v.startsWith('a-')){const k=v.slice(2);a[k]=clamp(Math.min(a[k],capOf(k,r))+(v[1]==='+'?1:-1),0,capOf(k,r));M.sfx('click');return autoPanel()}
@@ -1538,7 +1561,7 @@ function btn(v){
 let hudT=0;
 function hud(){
  const s=S(),h=s.min/60|0,m=s.min%60|0;$('fClk').textContent=`Day ${s.day} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${s.weather}`;
- $('fBud').textContent=fmt(s.budget);$('fSc').textContent=fmt(FS.score);
+ $('fBud').textContent=fmt(s.budget);$('fSc').textContent=fmt(FS.score);{const f=S().field;if(f&&f.entry){const r=f.rank||0;$('fRk').textContent=`${'★'.repeat(r<3?1:r<6?2:r<10?3:4)} ${PRANK[r]}`}}
  $('fSpd').textContent=PL.car?`${Math.round(Math.abs(PL.car.spd)*M2KM)} km/h`:'On foot';
  $('fCar').textContent=PL.car?'Exit car':'Enter car';$('fSir').classList.toggle('on',!!(PL.car&&PL.car.siren));$('fCp').innerHTML=FS.cp?'DUI<br>end':'DUI<br>check';$('fMu').classList.toggle('on',FS.mumuOn);
  const c=context();$('fAct').hidden=!c;if(c)$('fAct').textContent=c.t;
@@ -1588,5 +1611,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('Calls handled',(f.calls||0)-h.calls+' ')}${row('Traffic accident',(f.acc||0)-h.acc+' ')}${row('Arrests & transport',(f.arrests||0)-h.arr+' ')}${row('Breath test',(du.checked||0)-h.chk+' ')}${row('DUI caught (suspension/revocation)',((du.susp||0)+(du.rev||0))-h.det+' ')}${row('Tickets issued',(f.tickets||0)-h.tk+' ')}${row('Budget change',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">Your field score rises the more you follow procedure and look after public safety.</p><div class="row"><button class="btn pri" data-a="mclose">To the station</button></div>`)}
 }
-window.FIELD={F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }

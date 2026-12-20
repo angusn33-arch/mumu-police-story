@@ -1064,6 +1064,28 @@ function storyShow(t,L,btn){if(AD.on){L.forEach((x,i)=>later(i*4,()=>radio(`${x[
  M.sfx('radio');show(`<h3 class="dh">📖 ${esc(t)}</h3>${L.map(x=>say(x[0],x[1])).join('')}<div class="lst">${opt('close',btn||'계속')}</div>`);FS.proc={kind:'story'}}
 function storyDone(call){const f=F0(),st=f.st;if(!st||call.story!==st.ch)return;const E=STORY[st.ch];st.ch++;st.open=0;st.reissue=0;FS.stT=FS.t+150;M.earn(1000);M.addXP(40);FS.score+=20;
  later(4,()=>storyShow(E.t+' — 에필로그',E.a.concat([['','📖 스토리 보상: 예산 +1,000 · 현장 평가 +20']]),'계속'))}
+/* ---------- 피의자 조사 · 신병 처리 · 검찰 송치 ---------- */
+const SERIOUS=/살인|강도|방화|도주치상|마약|스토킹|절도·도주|차량 절도/;
+function intgStart(cu){FS.proc={kind:'intg',cu,step:0,pts:[],ser:SERIOUS.test(cu.why),title:'피의자 조사'};intgRender()}
+function intgRender(){const P=FS.proc,cu=P.cu;let body='',ops='';
+ const hd=`<h3 class="dh">조사실 · ${esc(cu.name)}</h3><p class="mut">혐의: ${esc(cu.why)} · 체포 후 48시간 이내 구속영장 신청 또는 석방</p>`;
+ if(P.step===0){body=say(cu.name,pick(['…변호사 불러 주세요.','제가 뭘 잘못했다는 거예요?','(아무 말 없이 시선을 피한다)','빨리 끝내 주세요.']));ops=opt('i0a','진술거부권·변호인 조력권 고지 후 조사 시작','형사소송법상 신문 전 필수 고지')+opt('i0b','바로 신문 시작','고지 없이 받은 진술은 증거능력 없음')+opt('i0c','변호인 도착 전까지 기다리지 않고 진행','변호인 참여권 침해')}
+ else if(P.step===1){body=say('형사','영상녹화실이 비어 있습니다.');ops=opt('i1a','영상녹화 조사 (피의자 동의)','진술 임의성 입증')+opt('i1b','일반 조사실에서 조서만 작성','')}
+ else if(P.step===2){body=say(cu.name,pick(['그날 저는 거기 없었어요.','기억이 잘 안 나요.','다른 사람이 한 거예요.']));ops=opt('i2a','확보한 증거(CCTV·감식·진술)를 순서대로 제시하며 신문','객관적 증거 중심')+opt('i2b','큰 소리로 다그쳐 자백 받아 내기','강압 수사 — 위법')+opt('i2c','“자백하면 가볍게 끝난다”고 회유','허위 약속 — 임의성 의심')}
+ else if(P.step===3){body=`<div class="clue">${P.ser?'중대 범죄 · 도주 우려·증거 인멸 우려 있음':'비교적 경미한 범죄 · 주거 일정, 도주 우려 낮음'}</div>`;ops=opt('i3a','구속영장 신청 (검사 경유 → 판사 영장실질심사)','중대 범죄·도주 우려')+opt('i3b','석방 후 불구속 수사','경미 범죄·주거 일정')}
+ else{body=say('형사과장','조서·증거목록·의견서 정리됐어. 송치하지.');ops=opt('i4a','사건 기록 정리 후 검찰 송치','수사 결과 보고서·의견서 첨부')+opt('i4b','기록 일부 빼고 송치','누락 — 보완수사 요구')}
+ show(hd+body+`<div class="lst">${ops}</div>`)}
+function intgFx(v){const P=FS.proc,cu=P.cu,a=v.slice(1);
+ if(P.step===0){P.pts.push(a==='0a'?['진술거부권·변호인 조력권 고지',15]:a==='0b'?['권리 고지 누락 — 진술 증거능력 상실',-30]:['변호인 참여권 침해',-25])}
+ if(P.step===1){P.pts.push(a==='1a'?['영상녹화 조사',8]:['조서만 작성',0])}
+ if(P.step===2){P.pts.push(a==='2a'?['증거 제시 신문 — 자백·진술 확보',20]:a==='2b'?['강압 수사 — 징계 대상',-40]:['회유·허위 약속',-20])}
+ if(P.step===3){const ok=(a==='3a')===P.ser;P.pts.push(ok?[a==='3a'?'구속영장 발부 (도주·증거인멸 우려 인정)':'불구속 수사 판단 적정',15]:[a==='3a'?'구속영장 기각 (구속 사유 부족)':'중대 범죄 피의자 석방 — 재범 위험',-20])}
+ if(P.step===4){P.pts.push(a==='4a'?['검찰 송치 완료',15]:['기록 누락 — 보완수사 요구',-15]);
+  const sc=P.pts.reduce((x,p)=>x+p[1],0);S().field.sent=(S().field.sent||0)+1;me(`${cu.name} 피의자 ${cu.why} 혐의로 검찰 송치 완료.`);
+  return done({title:`${cu.why} 수사 · 송치`,pts:P.pts},`<p class="mut">체포 → 권리 고지 → 조사(영상녹화) → 신병 처리(구속/불구속) → 송치. ${sc>=50?'검사: “수사가 깔끔합니다.”':''}</p>`)}
+ P.step++;M.sfx('click');intgRender()}
+function intgAuto(cu){const ser=SERIOUS.test(cu.why),sc=Math.round((15+8+20+15+15)*.8);FS.score+=sc;M.earn(sc*4);S().field.sent=(S().field.sent||0)+1;
+ radio(`무무 1호, ${cu.name} 조사 완료. 진술거부권 고지·영상녹화 조사. ${ser?'구속영장 신청':'불구속'} 후 검찰 송치.`,'good','상황실 확인.')}
 /* ---------- 현장 자동 근무 (무무 1호 AI) ---------- */
 const AD={on:false,st:'',t:0,think:0,hold:0,pause:0,job:null,goal:null};
 function adSet(on){AD.on=on;AD.job=null;AD.goal=null;AD.hold=0;AD.st=on?'근무 시작':'';if(!on){apStop()}M.sfx('radio');
@@ -1244,7 +1266,7 @@ function update(dt){
  for(const c of FS.calls.filter(c=>c.dead))finishCall(c);
  // custody
  if(FS.custody&&inStation(PL.x,PL.y)){const cu=FS.custody;FS.custody=null;FS.target=FS.calls.find(c=>c.type!=='bolo')||null;M.earn(300);M.addXP(40);FS.score+=15;me('피의자 인계 완료. 순찰 복귀.');s.stats.solved++;s.today.solved++;M.sfx('fanfare');
-  if(AD.on)ftoast(`호송 완료 · ${cu.name} (${cu.why}) · 예산 +300`,'good');else show(`<h3 class="dh">호송 완료</h3><p>${esc(cu.name)} 피의자를 유치 절차에 인계했습니다. (${esc(cu.why)})</p><p class="big ok">예산 +300 · 현장 평가 +15</p><div class="lst">${opt('close','확인')}</div>`),FS.proc={kind:'result'}}
+  if(AD.on){ftoast(`호송 완료 · ${cu.name} (${cu.why}) · 예산 +300`,'good');intgAuto(cu)}else if(FS.proc)ftoast(`호송 완료 · ${cu.name} · 예산 +300`,'good');else intgStart(cu)}
  if(FS.target&&FS.target.dead)FS.target=null;
  if(!FS.target&&!FS.custody){FS.target=FS.waypoint||FS.calls.find(c=>c.type!=='bolo')||null}
  // district banner
@@ -1422,7 +1444,7 @@ function radioPanel(){
  const f=S().field,du=f.dui;
  show(`<h3 class="dh">무전</h3><div class="lst">${L||'<p class="mut">대기 중인 신고가 없습니다. 자유롭게 순찰하세요.</p>'}</div>
  <p><b>최근 무전</b></p>${FS.msg.slice(0,4).map(m=>`<div class="clue">${esc(m)}</div>`).join('')||'<p class="mut">-</p>'}
- <p><b>현장 실적</b> · 평가 ${fmt(FS.score)} · 신고 처리 ${f.calls} · 체포 ${f.arrests}</p><p class="mut">음주단속 측정 ${du.checked||0} · 정지 ${du.susp||0} · 취소 ${du.rev||0} · 측정거부 ${du.ref||0} · 놓침 ${du.miss||0}</p>
+ <p><b>현장 실적</b> · 평가 ${fmt(FS.score)} · 신고 처리 ${f.calls} · 체포 ${f.arrests} · 송치 ${f.sent||0}</p><p class="mut">음주단속 측정 ${du.checked||0} · 정지 ${du.susp||0} · 취소 ${du.rev||0} · 측정거부 ${du.ref||0} · 놓침 ${du.miss||0}</p>
  <p><b>사운드</b></p><label class="cd">배경음악 <input type="range" min="0" max="1" step=".05" id="vM" value="${S().set.music}"></label><label class="cd">효과음 (엔진·사이렌) <input type="range" min="0" max="1" step=".05" id="vS" value="${S().set.sfx}"></label><label class="cd">환경음 (도시·빗소리) <input type="range" min="0" max="1" step=".05" id="vB" value="${S().set.amb??.5}"></label><label class="pick"><input type="checkbox" id="vT" ${S().set.tts!==false?'checked':''}> 무전 교신 음성 읽기</label><label class="pick"><input type="checkbox" data-a="fbtn" data-v="joy" ${S().set.joy!==false?'checked':''}> 조이스틱 표시 (끄면 화면 터치로만 이동)</label><div class="row"><a class="btn" href="index.html" data-a="golang">한국어</a><a class="btn" href="en.html" data-a="golang">English</a></div>
  <div class="lst">${FS.suspect&&FS.suspect.state==='flee'&&FS.cars.filter(c=>c.state==='unit').length<2?opt('unit','순찰차 지원 요청','동료 순찰차가 도주 차량을 쫓아 들이받습니다'):''}${FS.suspect&&FS.suspect.state==='flee'?opt('block','도로 봉쇄 요청','지원 순찰차가 도주 차량 앞을 막습니다'+(FS.t<(FS.blockCd||0)?` · ${Math.ceil(FS.blockCd-FS.t)}초 후 가능`:'')):''}${FS.rally?'':opt('rally','집회 현장 지원 자원','신고 집회 질서 유지 또는 미신고 집회 대응 (낮 1~5시에도 자동 발생)')}${FS.fest?'':opt('fest','행사 안전관리 지원 자원','관광지·공원 불꽃축제 (밤 7시 반에도 자동 발생)')}${opt('sup',`지원 요청 (순찰차 ${AS().sup}대 출동)`,'현 위치로 순찰차가 출동해 경찰관이 하차·배치됩니다')}${(FS.supC||[]).length?opt('supret','지원 인력 복귀'):''}${FS.calls.some(c=>c.maj)?'':opt('mjlist','강력 사건 자원 출동','살인·강도·가정폭력·폭행·방화·스토킹·마약·뺑소니')}${opt('cmdp','지휘 · 계급 · 자동화')}${opt('shift','근무 시간 바꾸기 (주간·야간)')}${opt('close','닫기')}</div>`);FS.proc={kind:'radio'};
 }
@@ -1457,7 +1479,7 @@ const css=document.createElement('style');css.textContent=`
 .fsb{background:var(--y);color:#1b1400;border-radius:6px;padding:4px 10px;min-height:32px;font-family:'Do Hyeon';font-size:16px}
 `;document.head.appendChild(css);
 const F=document.createElement('div');F.id='field';F.hidden=true;F.innerHTML=`
-<header id="fhud"><button class="fsb" data-a="fbtn" data-v="station" id="fSt">경찰서</button><div class="chip"><b id="fClk"></b></div><div class="chip"><i>예산</i><b id="fBud"></b></div><div class="chip"><i>현장평가</i><b id="fSc"></b></div><div class="chip"><b id="fSpd"></b></div></header>
+<header id="fhud"><button class="fsb" data-a="fbtn" data-v="station" id="fSt">경찰서</button><div class="chip"><b id="fClk"></b></div><div class="chip"><i>예산</i><b id="fBud"></b></div><div class="chip" data-a="fbtn" data-v="cmd"><i id="fRk">현장평가</i><b id="fSc"></b></div><div class="chip"><b id="fSpd"></b></div></header>
 <div id="fmis" data-a="fbtn" data-v="go"></div><button id="fAP" data-a="fbtn" data-v="apstop" hidden>자동 이동 중 · 멈추기</button><button id="fAD" data-a="fbtn" data-v="duty" hidden></button><canvas id="fmm" width="224" height="224" data-a="fbtn" data-v="map"></canvas><div id="fdist" class="dh"></div>
 <div id="fjoy"><div id="fknob"></div></div>
 <div id="fbtns"><button data-a="fbtn" data-v="act" id="fAct" hidden>상호작용</button><button data-a="fbtn" data-v="car" id="fCar">탑승</button><button data-a="fbtn" data-v="siren" id="fSir">사이렌</button><button data-a="fbtn" data-v="cp" id="fCp">단속<br>설치</button><button data-a="fbtn" data-v="radio" id="fRad">무전</button><button data-a="fbtn" data-v="cmd" id="fCmd">지휘</button><button data-a="fbtn" data-v="duty" id="fDuty">자동<br>근무</button><button data-a="fbtn" data-v="map">지도</button><button data-a="fbtn" data-v="mumu" id="fMu">무무<br>동행</button></div>
@@ -1495,6 +1517,7 @@ function fxh(v){
  if(v.startsWith('mjn-')){FS.proc=null;M.RT.lock=false;M.closeModal();newCall(v.slice(4));return}
  if(v==='dutyp'){FS.proc=null;M.RT.lock=false;M.closeModal();adSet(!AD.on);return}
  if(v==='auto')return autoPanel();
+ if(P&&P.kind==='intg'&&/^i\d/.test(v))return intgFx(v);
  if(P&&P.kind==='maj'&&v.startsWith('mj-')){const call=P.call;majAct(call,v.slice(3));if(FS.calls.includes(call)&&FS.proc&&FS.proc.kind==='maj')return majPanel(call);return}
  if(P&&P.kind==='auto'){const a=S().set.auto=Object.assign({},AUTO_D,S().set.auto||{}),r=prank();
   if(v.startsWith('a+')||v.startsWith('a-')){const k=v.slice(2);a[k]=clamp(Math.min(a[k],capOf(k,r))+(v[1]==='+'?1:-1),0,capOf(k,r));M.sfx('click');return autoPanel()}
@@ -1538,7 +1561,7 @@ function btn(v){
 let hudT=0;
 function hud(){
  const s=S(),h=s.min/60|0,m=s.min%60|0;$('fClk').textContent=`${s.day}일차 ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${s.weather}`;
- $('fBud').textContent=fmt(s.budget);$('fSc').textContent=fmt(FS.score);
+ $('fBud').textContent=fmt(s.budget);$('fSc').textContent=fmt(FS.score);{const f=S().field;if(f&&f.entry){const r=f.rank||0;$('fRk').textContent=`${'★'.repeat(r<3?1:r<6?2:r<10?3:4)} ${PRANK[r]}`}}
  $('fSpd').textContent=PL.car?`${Math.round(Math.abs(PL.car.spd)*M2KM)} km/h`:'도보';
  $('fCar').textContent=PL.car?'하차':'탑승';$('fSir').classList.toggle('on',!!(PL.car&&PL.car.siren));$('fCp').innerHTML=FS.cp?'단속<br>종료':'단속<br>설치';$('fMu').classList.toggle('on',FS.mumuOn);
  const c=context();$('fAct').hidden=!c;if(c)$('fAct').textContent=c.t;
@@ -1588,5 +1611,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('신고 처리',(f.calls||0)-h.calls+'건')}${row('교통사고 처리',(f.acc||0)-h.acc+'건')}${row('체포·호송',(f.arrests||0)-h.arr+'명')}${row('음주 측정',(du.checked||0)-h.chk+'대')}${row('음주 적발 (정지·취소)',((du.susp||0)+(du.rev||0))-h.det+'명')}${row('범칙금 통고',(f.tickets||0)-h.tk+'건')}${row('예산 변화',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">현장 평가는 절차를 지킬수록, 시민 안전을 챙길수록 높아집니다.</p><div class="row"><button class="btn pri" data-a="mclose">경찰서로</button></div>`)}
 }
-window.FIELD={F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }
