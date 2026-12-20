@@ -101,7 +101,7 @@ const FX={
   for(const [m,o,d] of n){const g=G(0,busS),lp=F('lowpass',1400,1.5,g);for(const dt of [-8,0,8])O('sawtooth',mtof(m),t+o,t+o+d+.4,lp,dt);O('sawtooth',mtof(m-12),t+o,t+o+d+.4,lp);lp.frequency.setValueAtTime(700,t+o);lp.frequency.linearRampToValueAtTime(2600,t+o+.08);env(g,t+o,.03,.07,d,.25);send(g,.5)}
   for(let i=0;i<6;i++)INS.snare(t+.4+i*.05,.5+i*.08,busS);INS.kick(t+.9,1,busS)},
  phone(){const t=now();for(let r=0;r<2;r++){const s=t+r*.55,g=G(0,busS),am=G(0,g);O('sine',1300,s,s+.45,am);O('sine',1650,s,s+.45,am);const l=AC.createOscillator();l.type='square';l.frequency.value=22;const lg=G(.5,am.gain);l.connect(lg);l.start(s);l.stop(s+.45);am.gain.value=.5;env(g,s,.01,.09,.38,.04);send(g,.2)}},
- radio(){const t=now(),g=G(0,busS),bp=F('bandpass',1800,1.6,g);N(t,.2,bp);perc(g,t,.22,.18);
+ radio(){const t=now();kerchunk(t);speak(t+.12,'수신 양호');roger(t+.9);return;const g=G(0,busS),bp=F('bandpass',1800,1.6,g);N(t,.2,bp);perc(g,t,.22,.18);
   for(let i=0;i<6;i++){const s=t+.2+i*.065,gg=G(0,busS),b2=F('bandpass',600+Math.random()*900,6,gg);N(s,.07,b2);O('sawtooth',140+Math.random()*80,s,s+.06,b2);perc(gg,s,.16,.06)}
   const e=G(0,busS);O('sine',1050,t+.62,t+.72,e);perc(e,t+.62,.12,.09);const n2=G(0,busS);N(t+.72,.1,F('bandpass',2000,1.2,n2));perc(n2,t+.72,.12,.1)},
  step(){const t=now(),g=G(0,busS);N(t,.05,F('lowpass',700,1,g));perc(g,t,.2,.045);const g2=G(0,busS);O('sine',85,t,t+.06,g2);perc(g2,t,.12,.05)},
@@ -167,25 +167,52 @@ function ambEvents(){
  if(amb.mode==='station'&&Math.random()<.06){const s=t,g=G(0,busA),am=G(.5,g);O('sine',1300,s,s+.4,am);O('sine',1650,s,s+.4,am);env(g,s,.01,.02,.35,.04);send(g,.8)}
 }
 /* ---------- 무전 교신 (무전기 필터 + 음성/가블) ---------- */
-let rq=[],rBusy=false,rBus=null;
-function radioBus(){if(rBus)return rBus;const sh=AC.createWaveShaper(),c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(x*3.2)}sh.curve=c;
- const hp=F('highpass',380,.8,null),lp=F('lowpass',2900,.9,null);hp.connect(sh);sh.connect(lp);lp.connect(G(.9,busS));rBus=hp;return rBus}
+let rq=[],rBusy=false;
 const VOW=[[730,1090],[530,1840],[270,2290],[570,840],[300,870],[440,1020]];
-function squelch(t,len){const g=G(0,busS),bp=F('bandpass',2200,1.4,g);N(t,len,bp);perc(g,t,.16,len)}
-function roger(t){const g=G(0,radioBus());O('sine',1050,t,t+.1,g);perc(g,t,.35,.09);squelch(t+.11,.12)}
-function garble(t,n){const out=radioBus();let s=t;for(let i=0;i<n;i++){const d=.06+Math.random()*.07,v=VOW[Math.floor(Math.random()*VOW.length)],g=G(0,out),f1=F('bandpass',v[0],5,g),f2=F('bandpass',v[1],7,g),o=AC.createOscillator();
-  o.type='sawtooth';o.frequency.setValueAtTime(115+Math.random()*45,s);o.frequency.linearRampToValueAtTime(100+Math.random()*50,s+d);o.connect(f1);o.connect(f2);o.start(s);o.stop(s+d+.03);env(g,s,.01,.5,d*.6,.03);
-  if(Math.random()<.25){const ng=G(0,out);N(s,.04,F('highpass',3500,1,ng));perc(ng,s,.25,.04)}s+=d+(Math.random()<.18?.09:.012)}return s-t}
-function bed(t,dur){const g=G(0,busS),bp=F('bandpass',1600,.6,g);N(t,dur+.1,bp);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.025,t+.05);g.gain.setValueAtTime(.025,t+dur);g.gain.linearRampToValueAtTime(.0001,t+dur+.08)}
+// 한글 모음 21개 → 포먼트(F1,F2), 반모음(y/w) 여부
+const HV=[[730,1090,0],[640,1700,0],[730,1090,1],[640,1700,1],[580,880,0],[500,1850,0],[580,880,1],[500,1850,1],[450,800,0],[730,1090,2],[640,1700,2],[480,1750,2],[450,800,1],[320,850,0],[580,880,2],[500,1850,2],[300,2100,2],[320,850,1],[360,1400,0],[330,1900,0],[280,2300,0]];
+const STOP=new Set([0,1,3,4,7,8,15,16,17]),FRIC={9:4200,10:4600,12:2600,13:2800,14:2700,18:1300},NAS=new Set([2,6]);
+function syllables(text){const out=[];for(const ch of text){const c=ch.charCodeAt(0);
+  if(c>=0xAC00&&c<=0xD7A3){const s=c-0xAC00;out.push({L:(s/588)|0,V:((s%588)/28)|0,T:s%28})}
+  else if(/[aeiouy]/i.test(ch)){const m={a:0,e:5,i:20,o:8,u:13,y:20}[ch.toLowerCase()];const p=out[out.length-1];if(p&&p.eng&&p.open){p.V=m;p.open=false}else out.push({L:11,V:m,T:0,eng:1})}
+  else if(/[bcdfghjklmnpqrstvwxz]/i.test(ch)){const k=ch.toLowerCase(),L={b:7,p:17,d:3,t:16,g:0,k:15,c:15,q:15,s:9,z:12,j:12,f:18,h:18,v:7,m:6,n:2,l:5,r:5,w:11,x:9}[k];const p=out[out.length-1];if(p&&p.eng&&!p.open&&p.V!==undefined&&Math.random()<.35)p.T=1;else out.push({L,V:undefined,T:0,eng:1,open:true})}
+  else if(/[\s]/.test(ch))out.push({gap:.045});else if(/[,.?!·…]/.test(ch))out.push({gap:ch==='?'?.2:.22,q:ch==='?'})}
+ return out.filter(x=>x.gap||x.V!==undefined)}
+let rBus=null;
+function radioBus(){if(rBus)return rBus;
+ const hp=F('highpass',420,.9,null),pre=G(2.2,null),sh=AC.createWaveShaper(),c=new Float32Array(512);for(let i=0;i<512;i++){const x=i/256-1;c[i]=Math.tanh(x*4)*.9+Math.round(x*12)/12*.1}sh.curve=c;
+ const lp=F('lowpass',2700,1.2,null),pk=F('peaking',1800,1.5,null);pk.gain.value=6;const cmp=AC.createDynamicsCompressor();cmp.threshold.value=-30;cmp.ratio.value=10;cmp.attack.value=.002;cmp.release.value=.08;
+ hp.connect(pre);pre.connect(sh);sh.connect(pk);pk.connect(lp);lp.connect(cmp);cmp.connect(G(.75,busS));rBus=hp;return rBus}
+function squelch(t,len,v){const g=G(0,busS),bp=F('bandpass',2400,1.2,g);N(t,len,bp);perc(g,t,v||.14,len)}
+function kerchunk(t){const g=G(0,radioBus()),o=O('sine',90,t,t+.08,g);o.frequency.exponentialRampToValueAtTime(40,t+.07);perc(g,t,.9,.07);const n=G(0,radioBus());N(t,.03,F('highpass',2000,1,n));perc(n,t,.6,.03)}
+function roger(t){const g=G(0,radioBus());O('square',1850,t,t+.045,g);O('square',1350,t+.05,t+.1,g);env(g,t,.003,.25,.09,.01);squelch(t+.12,.16,.16)}
+function speak(t0,text){const out=radioBus(),syl=syllables(text);let t=t0;const base=/^(상황실|Dispatch|Control)/.test(text)?112:126+((text.charCodeAt(2)||0)%5)*9;const n=syl.filter(x=>!x.gap).length||1;let k=0;
+ for(const s of syl){if(s.gap){t+=s.gap;continue}
+  const prog=k++/n,f0=(base-prog*24)*(1+(Math.random()-.5)*.06),dur=.1+Math.random()*.045;
+  if(STOP.has(s.L)){const b=G(0,out);N(t,.025,F('bandpass',s.L>=15?2200:1500,1.2,b));perc(b,t,.5,.022);t+=.03}
+  else if(FRIC[s.L]){const f=G(0,out);N(t,.07,F('bandpass',FRIC[s.L],2,f));env(f,t,.01,.35,.04,.02);t+=.06}
+  const v=HV[s.V]||HV[0],g=G(0,out),src=AC.createOscillator();src.type='sawtooth';src.frequency.setValueAtTime(f0*1.04,t);src.frequency.linearRampToValueAtTime(f0*.96,t+dur);
+  const vib=AC.createOscillator(),vg=G(f0*.015,src.frequency);vib.frequency.value=6;vib.connect(vg);vib.start(t);vib.stop(t+dur+.05);
+  const f1=F('bandpass',v[0],7,g),f2=F('bandpass',v[1],9,g),f3=F('bandpass',2600,10,g),nas=NAS.has(s.L)||s.T===4||s.T===16||s.T===21;
+  if(v[2]){f2.frequency.setValueAtTime(v[2]===1?2200:700,t);f2.frequency.linearRampToValueAtTime(v[1],t+dur*.45)}
+  src.connect(f1);src.connect(f2);const g3=G(.35,f3);src.connect(g3);src.start(t);src.stop(t+dur+.06);
+  env(g,t,nas?.025:.012,1.3,dur*.6,s.T?.03:.05);
+  if(nas){const m=G(0,out);const o=O('sine',f0,t,t+dur*.4,F('lowpass',300,1,m));env(m,t,.005,.5,dur*.25,.03)}
+  if(s.T&&!nas){t+=.025}
+  t+=dur+(Math.random()<.08?.06:.008)}
+ return t-t0}
+function dropouts(t,dur){const g=rBus.gain||null;void g;const n=Math.floor(dur/1.2);for(let i=0;i<n;i++){if(Math.random()<.35){const s=t+Math.random()*dur,cr=G(0,busS);N(s,.06,F('highpass',1500,1,cr));perc(cr,s,.18,.06)}}}
+function garble(t,n,text){return speak(t,text||'가나다라마바사'.slice(0,n))}
+function bed(t,dur){const g=G(0,busS),bp=F('bandpass',1700,.6,g);N(t,dur+.15,bp);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.035,t+.04);g.gain.setValueAtTime(.035,t+dur);g.gain.linearRampToValueAtTime(.0001,t+dur+.1);const w=G(0,busS);if(Math.random()<.3){O('sine',2900+Math.random()*400,t,t+dur,w);env(w,t,.2,.006,dur-.3,.1)}dropouts(t,dur)}
 function radioVoice(text,tts,cb){if(!AC)return;rq.push([text,tts,cb]);if(rq.length>3)rq.splice(0,rq.length-3);if(!rBusy)nextRadio()}
-function nextRadio(){const it=rq.shift();if(!it){rBusy=false;return}rBusy=true;const [text,tts,cb]=it,t=now();squelch(t,.13);
+function nextRadio(){const it=rq.shift();if(!it){rBusy=false;return}rBusy=true;const [text,tts,cb]=it,t=now();kerchunk(t);squelch(t+.02,.1,.1);
  const fin=dur=>{const e=now()+(dur||0);roger(e);setTimeout(()=>{if(cb)try{cb()}catch(_){}nextRadio()},(dur||0)*1000+500)};
  const ss=window.speechSynthesis;
- if(tts&&ss&&typeof SpeechSynthesisUtterance!=='undefined'){try{const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=1.18;u.pitch=.82;u.volume=Math.min(1,vol.s*1.2);
-   const vs=ss.getVoices().filter(v=>/ko/i.test(v.lang));if(vs.length)u.voice=vs[0];
-   const est=Math.min(9,text.length*.1+.4);bed(t+.12,est);let done=false;const end=()=>{if(done)return;done=true;fin(0)};u.onend=end;u.onerror=()=>{if(!done){done=true;fin(garble(now(),Math.min(26,Math.ceil(text.length*.55))))}};
+ if(tts&&ss&&typeof SpeechSynthesisUtterance!=='undefined'){try{const u=new SpeechSynthesisUtterance(text);const en=document.documentElement.lang==='en',disp=/^(상황실|Dispatch|Control)/.test(text);u.lang=en?'en-US':'ko-KR';u.rate=disp?1.12:1.22;u.pitch=disp?.78:.9+((text.charCodeAt(2)||0)%5)*.07;u.volume=Math.min(1,vol.s*1.2);
+   const vs=ss.getVoices().filter(v=>(en?/^en/i:/ko/i).test(v.lang));if(vs.length)u.voice=vs[disp?0:Math.min(vs.length-1,1+((text.charCodeAt(2)||0)%Math.max(1,vs.length-1)))];
+   const est=Math.min(9,text.length*.1+.4);bed(t+.12,est);let done=false;const end=()=>{if(done)return;done=true;fin(0)};u.onend=end;u.onerror=()=>{if(!done){done=true;const d=speak(now(),text);bed(now(),d);setTimeout(()=>fin(0),d*1000)}};
    setTimeout(()=>ss.speak(u),140);setTimeout(end,(est+3)*1000);return}catch(e){}}
- const d=garble(t+.15,Math.min(26,Math.ceil(text.length*.55)));bed(t+.12,d+.05);setTimeout(()=>fin(0),(d+.2)*1000);
+ const d=speak(t+.16,text);bed(t+.1,d+.1);setTimeout(()=>fin(0),(d+.22)*1000);
 }
 function tick(){if(!AC)return;music();ambEvents()}
 window.SND={radioVoice,init,setVol,sfx,track:n=>{if(TR[n])want=n},siren,engine,skid,amb:setAmb,stopLoops,get ready(){return !!AC},_TR:TR};
