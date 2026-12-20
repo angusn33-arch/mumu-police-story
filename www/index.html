@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>무무 경찰청 스토리</title>
+<meta name="claude:search" content="픽셀 아트 경찰 게임. 아이소메트릭 경찰서 경영(시설 건설, 경찰관 채용·승진, 사건 출동)과 GTA2처럼 위에서 내려다보는 도시를 순찰차로 자유롭게 달리는 현장 근무 모드가 있습니다. 원하는 도로에 음주단속 지점을 세워 감지·입 헹굼·호흡 측정·처분까지 실제 절차대로 단속하고, 검문, 도주 차량 추격과 체포·호송을 합니다. 흰 강아지 마스코트 무무가 함께합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1228;--pn:#131d3f;--pn2:#1a2856;--ln:#2b3c75;--ink:#eef2ff;--mut:#a3aed4;--y:#f5c518;--r:#ef5350;--b:#4a7fe6;--g:#3fcf8e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 'Noto Sans KR',system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button,select,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0}
+.dh{font-family:'Do Hyeon','Noto Sans KR',sans-serif;font-weight:400}
+.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<style>
+#app{height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#hud{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:7px 8px;background:var(--pn);border-bottom:3px solid #070b1a}
+.brand{font-size:19px;color:var(--y);margin-right:4px;letter-spacing:.5px}
+.chip{display:flex;align-items:center;gap:5px;background:#0a1024;border:2px solid var(--ln);border-radius:6px;padding:2px 8px;min-height:32px;font-family:'Do Hyeon';font-size:17px;white-space:nowrap}
+.chip i{font:13px 'Noto Sans KR';color:var(--mut);font-style:normal}
+.mb{display:inline-block;width:34px;height:7px;background:#26315a;border-radius:2px;overflow:hidden}.mb span{display:block;height:100%}
+#hSpd{min-width:44px;justify-content:center;color:var(--y)}
+#stage{position:relative;flex:1;overflow:hidden;background:#24402f;touch-action:none}
+#cv{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+</style>
+<header id="hud">
+<span class="brand dh">MUMU 경찰청</span>
+<button class="chip" data-a="stats"><i>예산</i><b id="hBud">0</b></button>
+<button class="chip" data-a="stage"><i>단계</i><b id="hStg">파출소</b></button>
+<div class="chip"><i>만족</i><b id="hSat">0</b><span class="mb"><span id="bSat" style="background:var(--g)"></span></span></div>
+<div class="chip"><i>치안</i><b id="hSaf">0</b><span class="mb"><span id="bSaf" style="background:var(--b)"></span></span></div>
+<div class="chip"><b id="hClk">1일차</b></div>
+<button class="chip" id="hSpd" data-a="speed" aria-label="게임 속도">x1</button>
+</header>
+<main id="stage">
+<canvas id="cv"></canvas>
+<style>
+#alerts{position:absolute;left:8px;top:8px;width:min(48%,236px);max-height:calc(100% - 16px);display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#alerts>*{pointer-events:auto}
+.altog{align-self:flex-start;background:var(--r);color:#fff;border-radius:6px;padding:6px 12px;font-family:'Do Hyeon';font-size:16px;border:2px solid #7a1c1c;min-height:36px}
+#alL{display:flex;flex-direction:column;gap:6px;overflow:auto}
+.ac{display:block;text-align:left;background:rgba(10,16,36,.92);border:2px solid var(--ln);border-left:5px solid var(--r);border-radius:6px;padding:6px 8px;width:100%}
+.ac b{display:block;font-family:'Do Hyeon';font-size:16px;font-weight:400}
+.ac small{display:block;font-size:13px;color:var(--mut)}
+.ac .tb{height:5px;background:#26315a;margin-top:4px;border-radius:2px;overflow:hidden}.ac .tb span{display:block;height:100%;background:var(--y)}
+.ac.go{border-left-color:var(--b)}.ac.scene{border-left-color:var(--y);animation:pulse 1s infinite alternate}.ac.rep{border-left-color:var(--g)}
+@keyframes pulse{to{background:rgba(60,48,10,.95)}}
+#side{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+#side button,#zoom button{position:relative;width:56px;min-height:46px;background:rgba(10,16,36,.92);border:2px solid var(--ln);border-radius:8px;font-family:'Do Hyeon';font-size:15px}
+#side s{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:var(--r);color:#fff;font:700 12px/20px 'Noto Sans KR';text-decoration:none;display:none}
+#side s.on{display:block}
+#zoom{position:absolute;right:8px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+#zoom button{font-size:22px;min-height:44px}
+#toasts{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;width:min(92%,420px);pointer-events:none}
+.toast{background:rgba(8,12,30,.95);border:2px solid var(--ln);border-radius:8px;padding:7px 12px;font-size:14px;animation:tin .25s ease-out;text-align:center}
+.toast.good{border-color:var(--g)}.toast.bad{border-color:var(--r)}.toast.warn{border-color:var(--y)}
+@keyframes tin{from{transform:translateY(10px);opacity:0}}
+</style>
+<section id="alerts"><button class="altog" data-a="altoggle">신고 <b id="alN">0</b></button><div id="alL"></div></section>
+<nav id="side">
+<button data-a="quests">퀘스트<s id="bdQ"></s></button>
+<button data-a="ach">업적<s id="bdA"></s></button>
+<button data-a="events">이벤트<s id="bdE"></s></button>
+<button data-a="stats">통계</button>
+<button data-a="mumu">무무</button>
+<button data-a="field" style="background:#7a1c1c;border-color:var(--r)">현장<br>출동</button>
+</nav>
+<div id="zoom"><button data-a="zin" aria-label="확대">+</button><button data-a="zout" aria-label="축소">−</button></div>
+<div id="toasts"></div>
+<style>
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:68%;display:flex;flex-direction:column;background:var(--pn);border-top:3px solid var(--y);border-radius:12px 12px 0 0;box-shadow:0 -8px 30px #0008;z-index:5}
+#sheet[hidden]{display:none}
+#sheet>header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 6px}
+#sheet h2{margin:0;font-size:24px}
+#shB{overflow:auto;padding:0 12px 14px}
+.x{background:var(--pn2);border-radius:6px;padding:8px 14px;min-height:40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
+.cd{background:var(--pn2);border:2px solid var(--ln);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.cd h4{margin:0;font-family:'Do Hyeon';font-weight:400;font-size:19px;display:flex;justify-content:space-between;gap:6px}
+.cd p{margin:0;font-size:14px;color:var(--mut)}
+.cd.lock{opacity:.55}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.btn{background:#24336a;border:2px solid var(--ln);border-radius:7px;padding:8px 12px;min-height:42px;font-family:'Do Hyeon';font-size:16px}
+.btn.pri{background:var(--y);color:#1b1400;border-color:#b8920c}
+.btn.red{background:#7a2424;border-color:var(--r)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) 34px;gap:4px 8px;align-items:center;font-size:13px}
+.bar{height:8px;background:#26315a;border-radius:3px;overflow:hidden}.bar span{display:block;height:100%;background:var(--b)}
+.oc{display:flex;gap:10px;align-items:center;text-align:left;width:100%}
+.oc img,.por{image-rendering:pixelated;flex:none}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:9px;background:#0a1024;border:1px solid var(--ln);color:var(--mut)}
+select,input[type=text],textarea{background:#0a1024;border:2px solid var(--ln);border-radius:6px;padding:8px;font-size:16px;min-height:42px}
+input[type=range]{width:100%;accent-color:var(--y)}
+</style>
+<section id="sheet" hidden><header><h2 id="shT" class="dh"></h2><button class="x" data-a="close">닫기</button></header><div id="shB"></div></section>
+</main>
+<style>
+#tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--pn);border-top:3px solid #070b1a}
+#tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 5px;min-height:56px;font-family:'Do Hyeon';font-size:15px;color:var(--mut)}
+#tabs button.on{color:var(--y);background:#0f1834}
+#tabs svg{width:22px;height:22px;shape-rendering:crispEdges}
+#ver{font-size:13px;color:#7c88b3;text-align:center;padding:3px 8px calc(3px + env(safe-area-inset-bottom));background:#070b1a}
+</style>
+<nav id="tabs">
+<button data-a="tab" data-t="build"><svg viewBox="0 0 11 11" fill="currentColor"><rect x="1" y="4" width="9" height="7"/><rect x="3" y="1" width="5" height="3"/><rect x="2" y="5" width="2" height="2" fill="#131d3f"/><rect x="7" y="5" width="2" height="2" fill="#131d3f"/><rect x="4" y="8" width="3" height="3" fill="#131d3f"/></svg>건설</button>
+<button data-a="tab" data-t="staff"><svg viewBox="0 0 11 11" fill="currentColor"><rect x="3" y="0" width="5" height="2"/><rect x="2" y="2" width="7" height="1"/><rect x="3" y="3" width="5" height="3"/><rect x="2" y="7" width="7" height="4"/></svg>인사</button>
+<button data-a="tab" data-t="disp"><svg viewBox="0 0 11 11" fill="currentColor"><rect x="3" y="2" width="5" height="6"/><rect x="4" y="1" width="3" height="1"/><rect x="1" y="8" width="9" height="2"/><rect x="0" y="2" width="2" height="1"/><rect x="9" y="2" width="2" height="1"/><rect x="5" y="3" width="1" height="3" fill="#131d3f"/></svg>출동</button>
+<button data-a="tab" data-t="city"><svg viewBox="0 0 11 11" fill="currentColor"><rect x="0" y="5" width="3" height="6"/><rect x="4" y="1" width="3" height="10"/><rect x="8" y="3" width="3" height="8"/><rect x="5" y="3" width="1" height="1" fill="#131d3f"/><rect x="5" y="6" width="1" height="1" fill="#131d3f"/></svg>도시</button>
+<button data-a="tab" data-t="res"><svg viewBox="0 0 11 11" fill="currentColor"><rect x="4" y="0" width="3" height="4"/><rect x="3" y="4" width="5" height="2"/><rect x="2" y="6" width="7" height="2"/><rect x="1" y="8" width="9" height="3"/><rect x="3" y="8" width="2" height="1" fill="#131d3f"/></svg>연구</button>
+<button data-a="tab" data-t="set"><svg viewBox="0 0 11 11" fill="currentColor"><rect x="4" y="0" width="3" height="11"/><rect x="0" y="4" width="11" height="3"/><rect x="2" y="2" width="7" height="7"/><rect x="4" y="4" width="3" height="3" fill="#131d3f"/></svg>설정</button>
+</nav>
+<footer id="ver"></footer>
+</div>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(3,6,18,.72);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+#modal[hidden]{display:none}
+#mc{width:min(100%,460px);max-height:88dvh;overflow:auto;background:var(--pn);border:3px solid var(--y);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+#mc h3{margin:0;font-size:26px;line-height:1.1}
+#mc p{margin:0}
+.lst{display:flex;flex-direction:column;gap:6px}
+.pick{display:flex;gap:10px;align-items:center;background:var(--pn2);border:2px solid var(--ln);border-radius:8px;padding:6px 10px;min-height:48px}
+.pick input{width:22px;height:22px;accent-color:var(--y)}
+.clue{background:#0a1024;border-left:4px solid var(--y);padding:8px 10px;border-radius:4px;font-size:14px}
+.opt{text-align:left;background:var(--pn2);border:2px solid var(--ln);border-radius:8px;padding:10px 12px;min-height:46px}
+.opt small{display:block;color:var(--mut);font-size:13px}
+.say{display:flex;gap:12px;align-items:flex-end}
+.say .bub{background:#f3f5fb;color:#141a33;border-radius:10px;padding:10px 12px;flex:1;font-size:16px}
+.say .who{font-family:'Do Hyeon';font-size:16px;color:var(--y)}
+.big{font-family:'Do Hyeon';font-size:32px;line-height:1}
+.ok{color:var(--g)}.ng{color:var(--r)}
+</style>
+<div id="modal" hidden><div id="mc" role="dialog" aria-modal="true"></div></div>
+
+<style>
+#title{position:fixed;inset:0;z-index:30;background:#0b1630;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;overflow:hidden}
+#title[hidden]{display:none}
+#title::before{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:#1d2f63;border-top:6px solid #2a4590}
+#title>*{position:relative}
+#tCv{width:min(62vw,280px);image-rendering:pixelated}
+#title h1{margin:0;font-family:'Do Hyeon';font-weight:400;font-size:clamp(36px,9vw,52px);line-height:1.05}
+#title .en{color:var(--y);font-family:'Do Hyeon';font-size:18px;letter-spacing:2px}
+#title p{margin:0;color:var(--mut);max-width:34ch}
+#title .btn{font-size:22px;padding:12px 34px}
+</style>
+<div id="title">
+<canvas id="tCv" width="96" height="80"></canvas>
+<h1>무무 경찰청 스토리</h1>
+<div class="en">MUMU POLICE STORY</div>
+<p>작은 파출소에서 대한민국 최고의 경찰청으로. 사건을 해결하고, 시민의 신뢰를 얻고, 무무와 함께 성장하세요.</p>
+<div class="row" style="justify-content:center"><button class="btn pri" data-a="start" id="tBtn">경찰서 경영</button><button class="btn red" data-a="startfield" style="font-size:22px;padding:12px 24px">현장 근무</button></div>
+<div class="row" style="justify-content:center"><a class="btn" id="lgKo" href="index.html" data-a="golang">한글판</a><a class="btn" id="lgEn" href="en.html" data-a="golang">English edition</a></div>
+</div>
+
+<script src="audio.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const LANG='ko';
+const VER={v:'1.0.0',date:'2026-12-20',time:'15:10',build:'010'};
+const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const fmt=n=>Math.round(n).toLocaleString('ko-KR');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tm=m=>{m=Math.max(0,Math.round(m));return m>=60?`${m/60|0}시간 ${m%60}분`:`${m}분`};
+
+/* ================= DATA ================= */
+const STAGES=[['파출소',0,4],['지구대',250,7],['소형 경찰서',800,10],['대형 경찰서',2000,14],['광역수사본부',4200,18],['지방경찰청',8000,24],['경찰청',14000,30]];
+const RANKS=['순경','경장','경사','경위','경감','경정','총경','경무관','치안감','치안정감','치안총감'];
+const PAY=[20,24,28,34,40,48,58,70,85,100,120];
+const STATN={stamina:'체력',invest:'수사력',observe:'관찰력',drive:'운전능력',civic:'시민 응대',judge:'판단력',teamwork:'팀워크'};
+const PERS=['성실함','열정적','침착함','유쾌함','꼼꼼함','다정함','과묵함'];
+const SUR='김이박최정강조윤장임한오서신권황안송류홍'.split('');
+const GM='민준,서준,도윤,현우,지호,준혁,태윤,건우,성민,동현,재원,승호'.split(',');
+const GF='서연,지우,하은,수아,민서,지민,예린,채원,유진,소희,다인,은비'.split(',');
+const SKIN=['#f7d6b8','#efc39f','#dba981','#c48b62'];
+const HAIR=['#2b1d14','#3b2a1e','#5e3c22','#1c1c26','#7b4b2a'];
+const SEASON=['봄','여름','가을','겨울'];
+const WX={봄:['맑음','맑음','흐림','비','안개'],여름:['맑음','맑음','비','비','흐림'],가을:['맑음','맑음','흐림','안개','비'],겨울:['맑음','흐림','눈','눈','눈']};
+
+const FAC=[
+{id:'situation',n:'종합상황실',st:0,c:0,u:40,col:'#3d6db5',cap:2,p:[2,1],d:'신고 접수와 출동 지령. 배치 인원이 있으면 신고 제한시간이 레벨마다 10% 늘어납니다.'},
+{id:'civil',n:'민원실',st:0,c:0,u:30,col:'#c9a065',cap:2,p:[2,2],d:'시민 민원 응대. 배치 인원 1명당 매시간 지역 만족도가 조금씩 오릅니다.'},
+{id:'garage',n:'경찰차 차고',st:0,c:0,u:50,col:'#767b86',cap:0,p:[3,3],d:'순찰차 보관. 동시 출동 가능 차량 = 레벨 + 1대.'},
+{id:'lounge',n:'직원 휴게실',st:0,c:600,u:25,col:'#6f9a63',cap:0,p:[1,3],d:'휴식 중 피로·스트레스 회복. 레벨마다 회복이 빨라집니다.'},
+{id:'traffic',n:'교통조사계',st:1,c:1500,u:45,col:'#d6b443',cap:2,p:[3,2],d:'교통사고·교통 통제 사건 성공률 +5%/레벨.'},
+{id:'detective',n:'형사과',st:1,c:1800,u:55,col:'#8c5a3b',cap:3,p:[1,1],d:'절도·실종 사건 성공률 +5%/레벨.'},
+{id:'cafeteria',n:'구내식당',st:1,c:1200,u:40,col:'#d98a4a',cap:0,p:[1,2],d:'점심시간(12시)에 직원 사기가 크게 회복됩니다.'},
+{id:'investigation',n:'수사과',st:2,c:2600,u:60,col:'#56688f',cap:3,p:[0,1],d:'사기·보이스피싱 사건 성공률 +5%/레벨.'},
+{id:'cell',n:'유치장',st:2,c:2200,u:50,col:'#4b505b',cap:1,p:[3,1],d:'절도·사기 사건 해결 보상 +15%.'},
+{id:'gym',n:'체력단련실',st:2,c:2000,u:35,col:'#b55656',cap:0,p:[0,2],d:'교육 장소. 교육 효과 +1, 휴식 중 체력이 조금씩 성장합니다.'},
+{id:'forensic',n:'과학수사실',st:3,c:3800,u:70,col:'#3f9a9a',cap:2,p:[2,0],d:'모든 사건 성공률 +3%/레벨, 수사 시간 15% 단축.'},
+{id:'evidence',n:'증거보관실',st:3,c:3000,u:40,col:'#7d6c4b',cap:1,p:[3,0],d:'사건 해결 보상 +5%/레벨.'},
+{id:'chief',n:'경찰서장 집무실',st:3,c:4500,u:60,col:'#6e3a3a',cap:1,p:[0,0],d:'정부 지원 예산 +8%/레벨.'},
+{id:'cyber',n:'사이버수사대',st:4,c:6000,u:90,col:'#2c3150',cap:3,p:[1,0],d:'사이버 범죄 사건 성공률 +5%/레벨.'},
+{id:'k9',n:'경찰견 훈련소',st:4,c:5000,u:60,col:'#86b366',cap:1,p:[2,3],d:'무무가 경찰견으로 승급. 실종·길 잃은 어린이 수색 보너스.'},
+{id:'heli',n:'헬기 이착륙장',st:5,c:12000,u:150,col:'#5b6068',cap:1,p:[0,3],d:'재난 구조 성공률 +15%, 출동 시간 단축.'}];
+const FM={};FAC.forEach(f=>FM[f.id]=f);
+
+const FURN={
+situation:[['screen',.6,.05],['desk',.25,1],['desk',1.75,1],['plant',2.55,2.45]],
+civil:[['counter',.3,.9],['sofa',.3,2.25],['plant',2.6,2.4]],
+garage:[['shelf',.1,.05],['car_p',.75,1.55],['car_p',2.1,1.55]],
+lounge:[['sofa',.3,.2],['table',.6,1.2],['vend',2.3,.2],['plant',2.5,2.5]],
+traffic:[['desk',.25,.6],['desk',1.75,.6],['cone',.5,2.5],['cone',1.2,2.6],['cone',1.9,2.5]],
+detective:[['board',.5,.02],['desk',.25,.8],['desk',1.75,.8],['desk',1,1.9]],
+cafeteria:[['longtable',.4,.6],['longtable',.4,1.9],['vend',2.6,.1]],
+investigation:[['shelf',.1,.05],['desk',.25,.9],['desk',1.75,.9],['desk',1,1.95]],
+cell:[['cell',.15,.15],['cell',1.6,.15],['desk',.9,1.8]],
+gym:[['_mat',.2,1.6],['tread',.3,.35],['tread',1.7,.35],['bench',.6,2.1]],
+forensic:[['lab',.3,.5],['lab',1.6,.5],['shelf',.3,2.4],['plant',2.6,2.5]],
+evidence:[['evshelf',.15,.1],['evshelf',1.6,.1],['locker',.2,1.4],['locker',.75,1.4],['desk',1.6,1.9]],
+chief:[['shelf',.2,.05],['bigdesk',.7,.9],['flag',2.6,.3],['sofa',.4,2.3]],
+cyber:[['server',.15,.15],['server',.75,.15],['desk',1.65,.5],['desk',.25,1.5],['desk',1.65,1.5]],
+k9:[['doghouse',.2,.2],['hurdle',1.4,1.2],['hurdle',2.2,1.2],['plant',2.6,.2]],
+heli:[['_pad',.3,.3],['heli',.3,.3]]};
+const SPOT={
+situation:[[.75,1.95,'b'],[2.25,1.95,'b']],civil:[[.9,.55,'f'],[2.1,.55,'f']],
+lounge:[[.8,1,'f'],[1.7,1,'f'],[.6,2.5,'f'],[1.6,2.5,'f'],[2.4,1.9,'f']],
+traffic:[[.75,1.55,'b'],[2.25,1.55,'b']],detective:[[.75,1.75,'b'],[2.25,1.75,'b'],[1.5,2.85,'b']],
+cafeteria:[[.8,1.45,'b'],[1.6,1.45,'b'],[2.3,1.45,'b'],[.8,2.75,'b'],[1.6,2.75,'b'],[2.3,2.75,'b']],
+investigation:[[.75,1.85,'b'],[2.25,1.85,'b'],[1.5,2.9,'b']],cell:[[1.4,2.75,'b']],
+gym:[[.8,1.1,'f'],[2.2,1.1,'f'],[1.2,2.75,'f']],forensic:[[.85,1.45,'b'],[2.15,1.45,'b']],
+evidence:[[2.1,2.85,'b']],chief:[[1.5,.6,'f']],cyber:[[2.15,1.45,'b'],[.75,2.45,'b'],[2.15,2.45,'b']],
+k9:[[1.6,.7,'f']],heli:[[2.6,2.7,'f']]};
+
+const DIST=[['home','주택가',62],['comm','상업지구',48],['dept','백화점',30],['school','학교',25],['park','공원',35],['bank','은행',20],['subway','지하철역',55],['airport','공항',28],['ind','산업단지',22],['tour','관광지',38],['night','유흥가',26]];
+
+const CT={
+lost:{n:'분실물 신고',f:'civil',st:0,d:1,t:180,need:1,rw:120,s:2,x:15,dist:['subway','dept','comm','park'],desc:'시민이 가방을 잃어버렸다며 도움을 요청했습니다.',cl:['마지막으로 머문 곳은 지하철역 개찰구 근처','역 유실물센터가 아직 운영 중'],o:[['유실물센터·습득물 신고 조회','civic',1],['주변 CCTV 확인 요청','observe',0],['연락처만 받고 귀서','civic',-1]]},
+child:{n:'길 잃은 어린이',f:'civil',st:0,d:1,t:100,need:1,rw:180,s:4,x:20,dist:['park','dept','tour','school'],mumu:1,desc:'보호자와 떨어진 아이를 찾는 신고가 들어왔습니다.',cl:['아이는 노란 모자를 쓰고 있음','보호자는 분수대 근처에서 헤어졌다고 진술'],o:[['분수대 주변부터 수색','observe',1],['시설 안내방송 요청','civic',0],['보호자에게 귀가를 권유','judge',-1]]},
+noise:{n:'소음 민원',f:'civil',st:0,d:1,t:140,need:1,rw:90,s:2,x:12,dist:['home','night','school'],night:1,desc:'층간 소음으로 이웃 간 다툼이 생길 것 같다는 신고입니다.',cl:['심야 시간 반복 신고','위층 집에서 이삿짐 정리 중'],o:[['양측 대화 중재·조정 안내','civic',1],['관리사무소와 일정 확인','judge',0],['경고장만 붙이고 철수','civic',-1]]},
+accident:{n:'교통사고',f:'traffic',st:0,d:2,t:90,need:2,rw:220,s:3,x:25,dist:['comm','home','ind','airport'],rush:1,desc:'교차로에서 차량 두 대가 부딪혔습니다.',cl:['부상자 없음, 차량 경미한 파손','양쪽 차량 모두 블랙박스 보유'],o:[['블랙박스·현장 사진으로 경위 확인','observe',1],['양측 진술만 듣고 정리','civic',0],['차량 이동 없이 대기','drive',-1]]},
+theft:{n:'절도 사건',f:'detective',st:1,d:3,t:160,need:2,rw:360,s:4,x:40,dist:['comm','home','dept','subway'],night:1,desc:'상점 물품이 사라졌다는 신고가 접수되었습니다.',cl:['출입문 잠금장치 파손','인근 CCTV에 이동 경로 일부 확인'],o:[['CCTV 동선 분석 후 탐문','invest',1],['감식반에 흔적 확인 의뢰','observe',0],['피해 신고서만 접수','civic',-1]]},
+control:{n:'교통 통제',f:'traffic',st:1,d:2,t:70,need:2,rw:260,s:4,x:30,dist:['comm','airport','subway','tour'],rush:1,desc:'신호기 고장으로 교차로가 마비되었습니다.',cl:['출근 시간대 차량 급증','복구 기사 도착까지 40분'],o:[['수신호로 교차로 직접 통제','drive',1],['우회로 안내 표지 설치','judge',0],['복구될 때까지 관망','civic',-1]]},
+missing:{n:'실종 신고',f:'detective',st:1,d:4,t:240,need:3,rw:600,s:6,x:60,dist:['park','home','tour','subway'],mumu:1,desc:'산책을 나간 어르신이 귀가하지 않았다는 가족의 신고입니다.',cl:['평소 공원 산책로를 즐겨 걸음','교통카드 마지막 사용 기록: 지하철역'],o:[['역~공원 동선 집중 수색','observe',1],['가족 진술 재확인','civic',0],['연락이 올 때까지 대기','judge',-1]]},
+phishing:{n:'보이스피싱',f:'investigation',st:2,d:3,t:120,need:2,rw:420,s:5,x:45,dist:['home','bank','comm'],desc:'기관을 사칭한 전화에 속아 송금하려 한다는 은행 신고입니다.',cl:['피해자가 아직 은행 창구에 있음','발신 번호가 공공기관을 사칭'],o:[['은행과 즉시 지급정지 공조','judge',1],['통화 기록 분석','invest',0],['다음 날 방문 조사 예약','civic',-1]]},
+fraud:{n:'사기 사건',f:'investigation',st:2,d:3,t:240,need:2,rw:480,s:4,x:50,dist:['comm','bank','night'],desc:'투자금을 돌려받지 못했다는 고소가 접수되었습니다.',cl:['투자 계약서 사본 확보','같은 방식의 피해 신고 3건'],o:[['계약서와 자금 흐름 대조','invest',1],['피해자 진술 비교 조사','judge',0],['민사 문제로 안내 후 종결','civic',-1]]},
+disaster:{n:'재난 구조',f:'heli',st:2,d:5,t:120,need:3,rw:900,s:8,x:90,dist:['ind','home','park','tour'],wx:1,desc:'악천후로 시민이 고립되었다는 긴급 구조 요청입니다.',cl:['하천변 산책로 침수','고립된 시민 2명, 통화 가능'],o:[['구조대와 합동 구조','teamwork',1],['우회 접근로 확보','drive',0],['물이 빠질 때까지 대기','judge',-1]]},
+event:{n:'대규모 행사 안전관리',f:'situation',st:3,d:4,t:360,need:4,rw:1000,s:7,x:100,dist:['tour','park','comm'],desc:'불꽃축제 관람객 안전관리 지원 요청입니다.',cl:['관람객 10만 명 예상','지하철역 출구 한 곳에 인파 집중'],o:[['출구 분산 동선·안내 인력 배치','teamwork',1],['행사장 입구 통제 강화','judge',0],['평소 순찰 인원 유지','stamina',-1]]},
+cyber:{n:'사이버 범죄',f:'cyber',st:4,d:4,t:300,need:2,rw:700,s:5,x:70,dist:['home','comm','school'],desc:'중고거래 허위 판매로 여러 명이 피해를 봤습니다.',cl:['같은 계좌로 다수 피해 접수','게시글 작성 기록 보존 중'],o:[['계좌·게시글 기록 확보 후 공조','invest',1],['피해자 진술 취합','civic',0],['사이트에 글 삭제만 요청','judge',-1]]}};
+
+const RES=[
+{id:'app',n:'모바일 신고 연동',st:1,c:1500,d:'신고 제한시간 +25%'},
+{id:'kind',n:'친절 응대 교육',st:0,c:1200,d:'사건 해결 시 만족도 상승 +20%'},
+{id:'car',n:'신형 순찰차',st:1,c:2500,d:'출동 이동 시간 -30%'},
+{id:'kit',n:'과학수사 키트',st:2,c:3000,d:'모든 사건 성공률 +8%'},
+{id:'eco',n:'에너지 절감',st:1,c:2000,d:'시설 운영비 -15%'},
+{id:'comm',n:'지역 공동체 치안',st:2,c:4000,d:'순찰 강화 효과 2배'},
+{id:'drone',n:'드론 수색',st:3,c:5000,d:'실종·어린이·재난 성공률 +15%'},
+{id:'ai',n:'AI 상황 분석',st:4,c:8000,d:'자동 판단의 정확도가 크게 오름'}];
+
+const QUE=[
+['q1','동료를 모으자','경찰관 4명 확보',()=>S.off.length,4,400],
+['q2','첫 사건 해결','사건 1건 해결',()=>S.stats.solved,1,300],
+['q3','쉼표가 필요해','직원 휴게실 건설',()=>S.fac.lounge?1:0,1,300],
+['q4','믿음직한 파출소','사건 10건 해결',()=>S.stats.solved,10,800],
+['q5','지구대 승격','경찰서 단계: 지구대',()=>S.stage,1,800],
+['q6','형사과 개설','형사과 건설',()=>S.fac.detective?1:0,1,600],
+['q7','첫 승진','경장 이상 경찰관 1명',()=>S.off.some(o=>o.rank>=1)?1:0,1,500],
+['q8','시설 현대화','시설 하나를 Lv.3으로',()=>Math.max(...Object.values(S.fac)),3,1000],
+['q9','시민의 신뢰','시민 만족도 70',()=>Math.round(S.sat),70,1200],
+['q10','소형 경찰서','경찰서 단계: 소형 경찰서',()=>S.stage,2,1500],
+['q11','베테랑 경찰서','사건 50건 해결',()=>S.stats.solved,50,2500],
+['q12','광역수사본부','경찰서 단계: 광역수사본부',()=>S.stage,4,5000]];
+const ACH=[
+['a1','첫 출동','처음으로 출동 지령',()=>S.stats.disp,1,200],
+['a2','사건 해결 25건','',()=>S.stats.solved,25,800],
+['a3','사건 해결 100건','',()=>S.stats.solved,100,3000],
+['a4','일주일 근무','8일차 도달',()=>S.day,8,600],
+['a5','한 달 근무','31일차 도달',()=>S.day,31,3000],
+['a6','경찰관 10명','',()=>S.off.length,10,1000],
+['a7','무무 쓰다듬기 30회','',()=>S.mumu.pats,30,500],
+['a8','완벽한 하루','만료 0건·해결 5건 이상인 하루',()=>S.stats.perfect,1,1000],
+['a9','명예경찰 무무','무무 명예경찰 임명',()=>S.mumu.lv,2,1500],
+['a10','안전한 도시','치안 지수 75',()=>Math.round(S.safety),75,2000]];
+
+const STORY=[
+{id:'s1',n:'첫 출근한 신입 경찰관',c:()=>true,L:[['무무','왈! (꼬리를 흔들며 현관으로 달려간다)','m'],['서장','오늘 우리 파출소에 신입 순경이 첫 출근합니다. 꽤 긴장한 얼굴이네요.','c'],['신입','충성! 오늘부터 근무하게 된 순경입니다. 잘 부탁드립니다!','r']],
+ C:[['직접 경찰서를 안내한다','신입 사기 +20, 판단력 +4',()=>{const o=rookie();if(o){o.morale=95;o.st.judge+=4}}],['베테랑 선배와 짝을 지어준다','신입 팀워크 +6, 모든 직원 사기 +5',()=>{const o=rookie();if(o)o.st.teamwork+=6;S.off.forEach(x=>x.morale+=5)}]]},
+{id:'s2',n:'길 잃은 어린이와 무무',c:()=>S.stats.solved>=3,L:[['시민','공원에서 아이가 울고 있어요! 엄마를 잃어버렸대요.','p'],['무무','킁킁… 왈왈! (아이 손수건 냄새를 맡더니 어디론가 달려간다)','m']],
+ C:[['무무와 함께 보호자를 찾는다','무무 경험 +50, 공원 만족도 +6',()=>{S.mumu.exp+=50;distOf('park').sat+=6}],['안내방송부터 요청한다','공원 만족도 +3, 평가 점수 +60',()=>{distOf('park').sat+=3;addXP(60)}]]},
+{id:'s3',n:'폭설 속 시민 구조',c:()=>S.day>=6&&S.stage>=1,L:[['상황실','폭설로 언덕길 차량 수십 대가 멈췄습니다. 고립된 시민도 있습니다!','c'],['무무','(눈밭을 보고 귀를 쫑긋) 왈!','m']],
+ C:[['전 직원 비상 소집','모든 직원 피로 +15, 전 지역 만족도 +4, 평가 +120',()=>{S.off.forEach(o=>o.fatigue+=15);S.dist.forEach(d=>d.sat+=4);addXP(120)}],['교대 근무로 나눠 대응','피로 +5, 전 지역 만족도 +2, 평가 +80',()=>{S.off.forEach(o=>o.fatigue+=5);S.dist.forEach(d=>d.sat+=2);addXP(80)}]]},
+{id:'s4',n:'은퇴를 앞둔 베테랑 형사',c:()=>S.stage>=2,L:[['베테랑','30년 형사 생활도 이번 달이 마지막이네. 후배들 얼굴을 보니 마음이 놓여.','v'],['서장','선배님께 마지막으로 부탁드리고 싶은 게 있습니다.','c']],
+ C:[['후배들에게 수사 노하우 강의','모든 직원 수사력 +2, 관찰력 +2',()=>S.off.forEach(o=>{o.st.invest+=2;o.st.observe+=2})],['성대한 송별회를 연다','예산 -300, 모든 직원 사기 +15',()=>{S.budget-=300;S.off.forEach(o=>o.morale+=15)}]]},
+{id:'s5',n:'경찰서 개청 기념일',c:()=>S.day>=10,L:[['서장','오늘은 우리 경찰서가 문을 연 지 꼭 1년 되는 날입니다.','c'],['무무','(작은 고깔모자를 쓰고 신났다) 왈왈!','m']],
+ C:[['시민 초청 열린 경찰서','예산 -200, 전 지역 만족도 +3',()=>{S.budget-=200;S.dist.forEach(d=>d.sat+=3)}],['직원 표창식','모든 직원 사기 +12',()=>S.off.forEach(o=>o.morale+=12)]]},
+{id:'s6',n:'시민 감사 편지',c:()=>S.sat>=66,L:[['민원실','서장님, 손편지가 한 통 도착했어요. “덕분에 잃어버린 가방을 찾았어요. 무무에게도 고맙다고 전해 주세요.”','r']],
+ C:[['편지를 게시판에 붙인다','모든 직원 사기 +10',()=>S.off.forEach(o=>o.morale+=10)],['답장을 쓰고 감사 방문','주택가 만족도 +4, 평가 +60',()=>{distOf('home').sat+=4;addXP(60)}]]},
+{id:'s7',n:'전국 경찰서 평가 대회',c:()=>S.stage>=3,L:[['본청','올해 전국 경찰서 평가 대회에 귀 경찰서가 본선에 올랐습니다.','c'],['서장','무엇을 중심으로 발표할까요?','c']],
+ C:[['치안 성과 중심 발표','치안 지수 60 이상이면 예산 +2000, 아니면 +800',()=>{earn(S.safety>=60?2000:800)}],['시민 만족 사례 중심 발표','만족도 65 이상이면 예산 +2000, 아니면 +800',()=>{earn(S.sat>=65?2000:800)}]]},
+{id:'s8',n:'명예경찰 무무 임명식',c:()=>!!S.fac.k9&&!!S.story.done.s2,L:[['서장','그동안 시민을 위로하고 실종자를 찾아 준 무무를 명예경찰로 임명합니다.','c'],['무무','(가슴의 ‘무무’ 명찰을 보고 꼬리를 힘껏 흔든다) 왈!','m']],
+ C:[['명찰을 직접 달아준다','무무 명예경찰 승급, 모든 직원 사기 +10',()=>{S.mumu.lv=2;S.off.forEach(o=>o.morale+=10)}],['시민들 앞에서 임명식을 연다','무무 명예경찰 승급, 전 지역 만족도 +3',()=>{S.mumu.lv=2;S.dist.forEach(d=>d.sat+=3)}]]}];
+
+const NEWS=[
+['시민 감사 편지','도움을 받은 시민이 손편지를 보냈습니다. 전 지역 만족도 +1.5',()=>S.dist.forEach(d=>d.sat+=1.5)],
+['지역 언론 취재','친절한 경찰서로 소개되었습니다. 평가 점수 +40',()=>addXP(40)],
+['장비 점검일','노후 장비를 교체했습니다. 예산 -200',()=>spend(200,true)],
+['상인회 간담회','상업지구 범죄 예방 협력이 강화되었습니다. 상업지구 범죄율 -5',()=>{distOf('comm').crime-=5}],
+['감기 유행','직원 피로가 쌓였습니다. 모든 직원 피로 +10',()=>S.off.forEach(o=>o.fatigue+=10)],
+['특별 교부금','정부 특별 교부금이 지급되었습니다. 예산 +500',()=>earn(500)],
+['학교 안전교육','학교 주변 만족도 +4',()=>{distOf('school').sat+=4}]];
+
+/* ================= STATE ================= */
+let S=null;const RT={t:0,modal:false,cars:[],cits:[],mumu:{x:9.5,y:12.5,path:[],dir:1,view:'f',pose:'idle',ph:0,wait:2},tab:null,story:null,hudT:0,saveT:0,citT:3,alKey:'',alOpen:true,sel:null,parts:[],flash:{}};
+const distOf=id=>S.dist.find(d=>d.id===id);
+const offById=id=>S.off.find(o=>o.id===id);
+function newState(){
+ return {v:1,day:1,min:8*60,budget:3000,xp:0,stage:0,sat:55,safety:55,weather:'맑음',
+ fac:{situation:1,civil:1,garage:1},off:[],nid:1,cases:[],cseq:1,reports:[],res:{},qc:{},ac:{},
+ story:{done:{},avail:[]},stats:{solved:0,failed:0,expired:0,disp:0,perfect:0},today:{solved:0,failed:0,expired:0,inc:0,exp:0},hist:[],
+ dist:DIST.map(([id,n,p])=>({id,n,pop:p,crime:ri(30,48),traffic:ri(30,70),sat:55,patrol:0})),
+ mumu:{lv:0,exp:0,cdP:0,cdC:0,pats:0,busy:null},cands:[],news:[],spawnCD:4,
+ set:{music:.5,sfx:.7,amb:.5,speed:1,auto:true},last:Date.now(),field:{score:0,dui:{},arrests:0,calls:0},pendingDays:0};
+}
+function genOfficer(fac){
+ const g=Math.random()<.45?'f':'m',st={};
+ for(const k in STATN)st[k]=ri(25,58);
+ const sp=pick(Object.keys(STATN));st[sp]=ri(60,80);
+ return {id:S.nid++,name:pick(SUR)+pick(g==='f'?GF:GM),g,skin:ri(0,3),hair:ri(0,4),pers:pick(PERS),spec:sp,rank:0,exp:0,st,stress:ri(5,20),fatigue:ri(0,15),morale:ri(62,85),fac:fac||null,state:'work',x:14.5,y:17.5,path:[],busy:null,train:null,tmin:0,view:'f',flip:false,salute:0};
+}
+function rookie(){
+ if(S.off.length>=STAGES[S.stage][2])return null;
+ const o=genOfficer(null);o.x=10.5;o.y=17.5;S.off.push(o);
+ const f=['situation','civil'].find(id=>S.off.filter(x=>x.fac===id).length<FM[id].cap);o.fac=f||null;goPost(o);return o;
+}
+function hireCost(){return 250+S.off.length*60}
+function carsTotal(){return (S.fac.garage||1)+1}
+function carsOut(){return S.cases.filter(c=>['go','scene','inv','back'].includes(c.phase)).length}
+function maxRank(){return Math.min(10,2+Math.floor(S.stage*1.5))}
+function promoNeed(o){return (o.rank+1)*90}
+function promoCost(o){return (o.rank+1)*250}
+function facCost(f){return f.c}
+function upCost(f){return Math.round((f.c||800)*.8*(S.fac[f.id]||1)*1.4)}
+function earn(n){S.budget+=n;S.today.inc+=n}
+function spend(n,force){if(!force&&S.budget<n){toast('예산이 부족합니다','bad');sfx('fail');return false}S.budget-=n;S.today.exp+=n;return true}
+function addXP(n){
+ S.xp+=n;
+ while(S.stage<STAGES.length-1&&S.xp>=STAGES[S.stage+1][1]){
+  S.stage++;sfx('fanfare');
+  openModal(`<h3 class="dh">경찰서 승격!</h3><p class="big ok">${STAGES[S.stage][0]}</p><p>새 시설과 사건 유형이 열렸습니다. 최대 경찰관 ${STAGES[S.stage][2]}명, 최대 계급 ${RANKS[maxRank()]}.</p><div class="row"><button class="btn pri" data-a="mclose">좋아요</button></div>`);
+ }
+}
+
+/* ================= AUDIO (audio.js) ================= */
+let mMode='calm';
+function audioInit(){if(window.SND&&SND.init())setVol()}
+function setVol(){if(window.SND&&S)SND.setVol(S.set.music,S.set.sfx,S.set.amb??.5)}
+function sfx(n){if(window.SND&&S&&S.set.sfx>0)SND.sfx(n)}
+const CHATTER=[
+ ['상황실에서 무무 3호, 현 위치 응답 바람.','무무 3호, 상업지구 순찰 중. 특이사항 없음.'],
+ ['상황실, 무무 5호. 주택가 소음 신고 건 현장 종결.','상황실 확인. 이상.'],
+ ['상황실에서 전 순찰차에 하달. 흰색 승합차 관련 신고 있으니 순찰 시 유의 바람.','무무 2호 수신 양호.'],
+ ['무무 4호, 학교 앞 교통 지도 중. 이상.','상황실 확인.'],
+ ['무무 6호, 지하철역 분실물 주인 인계 완료.','상황실 수고했다. 이상.'],
+ ['상황실에서 각 순찰차, 노면이 미끄러우니 안전 운행 바람.','무무 2호 알았다.'],
+ ['무무 2호, 교대 근무로 귀서 중.','상황실 확인.'],
+ ['상황실, 무무 7호. 공원 일대 도보 순찰 이상 무.','상황실 확인. 계속 순찰 바람.'],
+ ['상황실에서 무무 5호, 관광지 주차 민원 확인 바람.','무무 5호, 출동.'],
+ ['무무 8호, 산업단지 외곽 순찰 중. 가로등 고장 한 곳 확인, 구청 통보 요망.','상황실 접수했다.']];
+const CHATTER_N=[['상황실에서 전 순찰차, 야간 취약지 순찰 강화 바람. 유흥가 일대 음주 운전 주의.','무무 3호 알았다.'],['무무 6호, 유흥가 주취자 귀가 조치 완료.','상황실 확인. 이상.'],['상황실에서 무무 4호, 편의점 앞 시비 신고. 확인 바람.','무무 4호, 출동.']];
+function radioSay(text,cb){if(!window.SND||!S||S.set.sfx<=0){if(cb)cb();return}SND.radioVoice(text,S.set.tts!==false,cb)}
+function chatter(show){const nt=S.min>=1260||S.min<300,pool=nt&&Math.random()<.5?CHATTER_N:CHATTER,c=pick(pool);radioSay(c[0],()=>setTimeout(()=>radioSay(c[1]),300));if(show)show(c[0]);return c}
+
+
+/* ================= SPRITES ================= */
+const FR=["....KKKK....","..KKHHHHKK..",".KHHHYYHHHK.",".KHHHHHHHHK.","KkkkkkkkkkkK",".KhSSSSSShK.",".KSEESSEESK.",".KSEeSSEeSK.",".KPSSSSSSPK.","..KSSMMSSK..","...KKUUKK...","..KUUWWUUK..",".KUUUYUUUUK.",".KSUUUUUUSK.","..KbbbYbbK..","..KLLLLLLK..","..KLLKKLLK..","..KOOKKOOK.."];
+const BK=["....KKKK....","..KKHHHHKK..",".KHHHHHHHHK.",".KHHHHHHHHK.","KkkkkkkkkkkK",".KhhhhhhhhK.",".KhhhhhhhhK.",".KShhhhhhSK.",".KShhhhhhSK.","..KhhhhhhK..","...KKUUKK...","..KUUUUUUK..",".KUUUUUUUUK.",".KSUUUUUUSK.","..KbbbbbbK..","..KLLLLLLK..","..KLLKKLLK..","..KOOKKOOK.."];
+const HT=["............","...KKKKKK...","..KhhhhhhK..",".KhhhhhhhhK.",".KhhhhhhhhK."];
+const LA=["..KLLLLLLK..",".KLLK..KLLK.",".KOK....KOK."],LB=["...KLLLLK...","...KLLLLK...","...KOOOOK..."];
+const MU=["....KKKKKK....","...KHHYYHHK...","..KkkkkkkkkK..",".KgWWWWWWWWgK.","KggWWWWWWWWggK","KgWEEWWWWEEWgK","KgWEeWWWWEeWgK",".KPWWWNNWWWPK.",".KWWWWMMWWWWK.","..KKUUYUUUKK..",".KWKUUUUUUKWK.","..KUUUUUUUUK..","..KWWK..KWWK..","..KKK....KKK.."];
+const MUA=[".KWWK....KWWK.",".KKK......KKK."];
+const MUB=["....KKKKKK....","...KHHHHHHK...","..KkkkkkkkkK..",".KgWWWWWWWWgK.","KggWWWWWWWWggK","KgWWWWWWWWWWgK","KgWWWWWWWWWWgK",".KWWWWWWWWWWK.",".KWWWWWWWWWWK.","..KKUUUUUUKK..",".KWKUUUUUUKWK.","..KUUUWWUUUK..","..KWWK..KWWK..","..KKK....KKK.."];
+const FQ=FR.map((r,i)=>i===2?".KHHHHYYHHK.":i===6?".KSSEESSEEK.":i===7?".KSSEeSSEeK.":i===9?"..KSSSMMSK..":r);
+const BQ=BK.map((r,i)=>i===7||i===8?".KhhhhhhhSK.":r);
+const SD=["....KKKK....","...KHHHHKK..","..KHHHHYHHK.","..KHHHHHHHK.","..KkkkkkkkkK","..KhhSSSSSK.","..KhSSSSESK.","..KhSSSSEeK.","..KhSSSSSPK.","...KSSSMSK..","....KUUK....","...KUUWUK...","...KUUUYK...","...KUSUUK...","...KbbbbK...","...KLLLLK...","...KLLLLK...","...KOOOOK..."];
+const HTS=["............","....KKKKK...","...KhhhhhK..","..KhhhhhhhK.","..KhhhhhhhK."];
+const LSA=["..KLLK.KLK..","..KLK...KLK.",".KOK....KOK."];
+const KINDS={patrol:{uni:'#2f5bb7',hat:'#1e3a7b'},det:{uni:'#7d5f3e',hat:null},traffic:{uni:'#cfdc48',hat:'#eef1f7',brim:'#6f7890'},cyber:{uni:'#353a5c',hat:null},chief:{uni:'#203f8f',hat:'#0e1b3d'},cit:{hat:null}};
+function kindOf(o){if(o.rank>=6)return 'chief';const f=o.fac;return f==='detective'||f==='investigation'||f==='forensic'?'det':f==='traffic'?'traffic':f==='cyber'?'cyber':'patrol'}
+function lookOf(o){return {k:kindOf(o),s:SKIN[o.skin],h:HAIR[o.hair],f:o.g==='f'}}
+function palette(L){const K=KINDS[L.k]||KINDS.patrol;return {K:'#151628',H:K.hat||'#1e3a7b',k:K.brim||'#0e1838',Y:'#f5c518',S:L.s,h:L.h,E:'#151628',e:'#ffffff',P:'#f4a3a3',M:'#a5504a',U:L.u||K.uni,W:'#e8edf7',b:'#151628',L:L.p||'#1b2752',O:'#0b0b10',R:'#e0574f',g:'#e9e2d4',N:'#2c2234'}}
+function sgrid(L,view,frame,pose){
+ const g=({b:BK,bq:BQ,fq:FQ,s:SD}[view]||FR).map(r=>r.split(''));
+ const K=KINDS[L.k]||KINDS.patrol;
+ if(!K.hat)for(let i=0;i<5;i++)g[i]=(view==='s'?HTS:HT)[i].split('');
+ if(L.f&&view==='s'){g[8][3]='h';g[9][3]='h';g[10][3]='h';g[10][2]='K'}
+ else if(L.f){if(view==='b'||view==='bq'){g[9]='.KhhhhhhhhK.'.split('');g[10]='.KhhKUUKhhK.'.split('')}else{g[9]='.KhSSMMSShK.'.split('');g[10]='.KhKKUUKKhK.'.split('')}}
+ if(L.k==='cit'){for(const r of [12,14])g[r]=g[r].map(c=>c==='Y'?(r===14?'b':'U'):c)}
+ if(pose==='walk'){const lg=view==='s'?[LSA,null,null,null][frame%4]:[LA,null,LB,null][frame%4];if(lg)for(let i=0;i<3;i++)g[15+i]=lg[i].split('')}
+ if(pose==='salute'&&view==='f'){for(let r=7;r<=12;r++)g[r][10]='U';g[6][10]='S';g[13][9]='U'}
+ if(pose==='work'&&view==='b'){const s=frame%2?2:9;g[12][s]='S';g[13][s]='U'}
+ if(pose==='rest'&&view==='f'){g[6]='.KSSSSSSSSK.'.split('');g[7]='.KSKKSSKKSK.'.split('')}
+ if(pose==='eat'&&view==='f'){g[13]='.KSRRRRRRSK.'.split('')}
+ return g;
+}
+const SC=new Map();
+function paint(g,P,flip){const h=g.length,w=g[0].length,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');for(let y=0;y<h;y++)for(let i=0;i<w;i++){const ch=g[y][i];if(ch==='.')continue;x.fillStyle=P[ch]||'#f0f';x.fillRect(flip?w-1-i:i,y,1,1)}return c}
+function sprite(L,view,frame,pose,flip){
+ const key=[L.k,L.s,L.h,L.f,L.u,L.p,view,frame%4,pose,flip].join('|');let c=SC.get(key);
+ if(!c){c=paint(sgrid(L,view,frame,pose),palette(L),flip);SC.set(key,c)}return c;
+}
+function mumuSprite(frame,flip,lv,back){
+ const key='mumu|'+(frame%2)+'|'+flip+'|'+lv+'|'+!!back;let c=SC.get(key);
+ if(!c){const g=(back?MUB:MU).map(r=>r.split(''));if(frame%2){g[12]=MUA[0].split('');g[13]=MUA[1].split('')}
+  if(lv===0){g[0]=g[1]=g[2]=null}
+  const gg=g.map((r,i)=>r||(i===2?'...KKKKKKKK...':'..............').split(''));
+  const P=palette({k:'patrol',s:'#fff',h:'#fff'});P.W='#ffffff';P.U=lv>=2?'#203f8f':'#2f5bb7';
+  c=paint(gg,P,flip);SC.set(key,c)}
+ return c;
+}
+const TC=new Map();
+function thumb(L,pose){const key=JSON.stringify(L)+pose;let u=TC.get(key);if(!u){const s=pose==='mumu'?mumuSprite(0,false,S.mumu.lv):sprite(L,'f',0,pose||'idle',false);const c=document.createElement('canvas');c.width=s.width*3;c.height=s.height*3;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(s,0,0,c.width,c.height);u=c.toDataURL();TC.set(key,u)}return u}
+
+/* ================= RENDER ================= */
+const cv=$('cv'),ctx=cv.getContext('2d'),buf=document.createElement('canvas'),b=buf.getContext('2d');
+let W=300,H=300,DPR=1,Z=2,camX=0,camY=0,cx=0,cy=0;
+function resize(){const r=$('stage').getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);DPR=Math.min(window.devicePixelRatio||1,3);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR)}
+const ro=new ResizeObserver(resize);ro.observe($('stage'));
+const P=(x,y,z)=>[Math.round((x-y)*16-cx),Math.round((x+y)*8-(z||0)-cy)];
+const SH=new Map();
+function sh(hex,f){const k=hex+f;let v=SH.get(k);if(v)return v;let n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,bb=n&255;
+ if(f>0){r+=(255-r)*f;g+=(255-g)*f;bb+=(255-bb)*f}else{r*=1+f;g*=1+f;bb*=1+f}
+ v='#'+[r,g,bb].map(c=>Math.round(clamp(c,0,255)).toString(16).padStart(2,'0')).join('');SH.set(k,v);return v}
+function poly(pts,c){b.fillStyle=c;b.beginPath();b.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)b.lineTo(pts[i][0],pts[i][1]);b.closePath();b.fill()}
+function box(x,y,z,w,d,h,c){
+ const a=P(x,y,z+h),bb=P(x+w,y,z+h),cc=P(x+w,y+d,z+h),dd=P(x,y+d,z+h),e=P(x+w,y+d,z),f=P(x,y+d,z),g=P(x+w,y,z);
+ poly([dd,cc,e,f],sh(c,-.1));poly([bb,cc,e,g],sh(c,-.3));poly([a,bb,cc,dd],sh(c,.14));
+}
+function tile(x,y,c){poly([P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],c)}
+function px(x,y,z,c,w,h){const p=P(x,y,z);b.fillStyle=c;b.fillRect(p[0],p[1],w||1,h||1)}
+function roomOf(id){const f=FM[id];return [1+f.p[0]*4,1+f.p[1]*4]}
+function plotAt(gx,gy){for(const f of FAC){const [x0,y0]=roomOf(f.id);if(gx>=x0&&gx<x0+3&&gy>=y0&&gy<y0+3)return f}return null}
+
+function furn(t,x,y,T){
+ switch(t){
+ case 'desk':box(x,y,0,1,.45,6,'#9a6a3c');box(x+.3,y+.05,6,.42,.1,6,'#22283c');px(x+.5,y+.15,9,(T*2|0)%7?'#7fd1ff':'#bff0ff',3,2);break;
+ case 'screen':box(x,y,3,1.8,.12,15,'#1b2440');{const p=P(x+.2,y+.12,15);b.fillStyle='#2b67c9';b.fillRect(p[0]-3,p[1]+1,18,9);b.fillStyle=(T*3|0)%2?'#ff5a5a':'#ffd24a';b.fillRect(p[0]+4,p[1]+4,2,2);b.fillStyle='#8fe08f';b.fillRect(p[0]+9,p[1]+6,2,1)}break;
+ case 'counter':box(x,y,0,2.4,.5,8,'#c69a5e');box(x+1.6,y+.1,8,.4,.25,3,'#22283c');break;
+ case 'sofa':box(x,y,0,1.6,.6,4,'#4a6fb0');box(x,y,0,1.6,.18,9,'#3d5d96');break;
+ case 'table':box(x,y,0,.9,.9,6,'#b07a48');px(x+.4,y+.4,6,'#fff',2,2);break;
+ case 'longtable':box(x,y,0,2.2,.6,6,'#c48a52');for(let i=0;i<3;i++)px(x+.4+i*.7,y+.3,6,'#f2f2f2',3,2);break;
+ case 'plant':box(x,y,0,.35,.35,5,'#8a5a3a');{const p=P(x+.17,y+.17,5);b.fillStyle='#2f8a45';b.fillRect(p[0]-4,p[1]-8,8,8);b.fillStyle='#5cc46a';b.fillRect(p[0]-2,p[1]-11,4,5)}break;
+ case 'vend':box(x,y,0,.55,.5,15,'#c8423c');px(x+.2,y+.5,11,'#9fe0ff',4,4);break;
+ case 'shelf':box(x,y,0,1.2,.3,15,'#6b4a2a');{const cs=['#e0574f','#4a7fe6','#f5c518','#3fcf8e','#e8edf7'];for(let r=0;r<2;r++)for(let i=0;i<5;i++){const p=P(x+.12+i*.2,y+.3,3+r*6);b.fillStyle=cs[(i+r*2)%5];b.fillRect(p[0],p[1]-4,2,4)}}break;
+ case 'evshelf':box(x,y,0,1.2,.35,13,'#7a8090');for(let r=0;r<2;r++)for(let i=0;i<3;i++){const p=P(x+.15+i*.35,y+.35,2+r*6);b.fillStyle=r?'#c9a46a':'#a8834f';b.fillRect(p[0],p[1]-4,5,4)}break;
+ case 'locker':box(x,y,0,.5,.4,14,'#8a94a8');px(x+.25,y+.4,7,'#555',1,2);break;
+ case 'cell':box(x,y,0,1.2,1.2,1,'#3a3d46');box(x+.08,y+.08,1,.35,1,3,'#6a5a4a');b.fillStyle='#a5aec2';
+  for(let i=0;i<=6;i++){let p=P(x+i*.2,y+1.2,0);b.fillRect(p[0],p[1]-15,1,15);p=P(x+1.2,y+i*.2,0);b.fillRect(p[0],p[1]-15,1,15)}
+  {const a=P(x,y+1.2,15),c2=P(x+1.2,y+1.2,15),d2=P(x+1.2,y,15);b.fillRect(Math.min(a[0],c2[0]),c2[1]-1,Math.abs(c2[0]-a[0]),2);b.fillRect(c2[0],d2[1]-1,d2[0]-c2[0],2)}break;
+ case 'server':box(x,y,0,.5,.5,18,'#1d2136');for(let i=0;i<4;i++){const on=((T*4+i*1.7+x*3)|0)%3;px(x+.25,y+.5,4+i*4,on?'#3cf07a':'#155c30',2,1);px(x+.5,y+.3,4+i*4,on!==1?'#ffb43c':'#5c3a10',1,1)}break;
+ case 'lab':box(x,y,0,1.1,.5,7,'#e6edf5');px(x+.3,y+.2,7,'#3fcf8e',2,4);px(x+.7,y+.2,7,'#4a7fe6',2,3);break;
+ case 'tread':box(x,y,0,1.1,.45,2,'#2a2a30');box(x+.9,y,2,.15,.45,9,'#5f6670');break;
+ case 'bench':box(x,y,0,1,.35,4,'#7a3a3a');px(x+.1,y+.2,7,'#333',3,3);px(x+.9,y+.2,7,'#333',3,3);break;
+ case 'doghouse':box(x,y,0,.9,.9,8,'#b07040');box(x-.05,y-.05,8,1,1,3,'#c8423c');{const p=P(x+.45,y+.9,0);b.fillStyle='#3a2414';b.fillRect(p[0]-3,p[1]-6,5,6)}break;
+ case 'hurdle':box(x,y,0,.08,.08,7,'#ddd');box(x,y+.8,0,.08,.08,7,'#ddd');box(x,y,6,.08,.88,1,'#e5484d');break;
+ case 'bigdesk':box(x,y,0,1.6,.6,7,'#5a2f22');box(x+.6,y+.1,7,.4,.15,6,'#22283c');px(x+1.2,y+.6,4,'#f5c518',4,2);break;
+ case 'flag':{const p=P(x,y,0);b.fillStyle='#ccd';b.fillRect(p[0],p[1]-26,1,26);b.fillStyle='#fff';b.fillRect(p[0]+1,p[1]-26,10,7);b.fillStyle='#e0574f';b.fillRect(p[0]+5,p[1]-24,2,1);b.fillStyle='#3a5ed0';b.fillRect(p[0]+5,p[1]-23,2,1);b.fillStyle='#222';b.fillRect(p[0]+2,p[1]-25,1,1);b.fillRect(p[0]+9,p[1]-21,1,1)}break;
+ case 'cone':{const p=P(x,y,0);b.fillStyle='#f07a24';b.fillRect(p[0]-3,p[1]-2,6,2);b.fillRect(p[0]-2,p[1]-6,4,4);b.fillRect(p[0]-1,p[1]-9,2,3);b.fillStyle='#fff';b.fillRect(p[0]-2,p[1]-5,4,1)}break;
+ case 'board':box(x,y,4,1.8,.08,10,'#d8c79c');{const p=P(x+.1,y+.08,14);const cs=['#fff','#e8e0c8','#fff','#cfe'];for(let i=0;i<4;i++){b.fillStyle=cs[i];b.fillRect(p[0]+i*6,p[1]+i%2*3,4,4)}b.fillStyle='#d33';b.fillRect(p[0]+2,p[1]+5,16,1)}break;
+ case 'heli':if(S.fac.heli){box(x+.7,y+.8,1,1.1,.6,7,'#e8ecf5');box(x+.7,y+.8,1,1.1,.6,3,'#2f5bb7');box(x+1.8,y+1,4,.9,.15,2,'#e8ecf5');const c0=P(x+1.25,y+1.1,9),a=T*12;b.fillStyle='#333';for(let i=-14;i<=14;i+=2)b.fillRect(c0[0]+Math.round(Math.cos(a)*i),c0[1]+Math.round(Math.sin(a)*i*.5),2,1)}break;
+ case 'car_p':break;
+ }
+}
+function floorItem(t,x,y){
+ if(t==='_mat'){poly([P(x,y),P(x+1.4,y),P(x+1.4,y+1.2),P(x,y+1.2)],'#3d6db5')}
+ if(t==='_pad'){poly([P(x,y),P(x+2.4,y),P(x+2.4,y+2.4),P(x,y+2.4)],'#f5c518');poly([P(x+.2,y+.2),P(x+2.2,y+.2),P(x+2.2,y+2.2),P(x+.2,y+2.2)],'#3b3f47');
+  const c=P(x+1.2,y+1.2);b.fillStyle='#f5c518';b.fillRect(c[0]-6,c[1]-4,2,8);b.fillRect(c[0]+4,c[1]-4,2,8);b.fillRect(c[0]-4,c[1],8,2)}
+}
+function drawCar(x,y,ax,sir,T){
+ const w=ax==='x'?1.5:.75,d=ax==='x'?.75:1.5,x0=x-w/2,y0=y-d/2;
+ box(x0+.05,y0+.05,0,w-.1,d-.1,2,'#15171f');box(x0,y0,2,w,d,2,'#2f5bb7');box(x0,y0,4,w,d,2,'#eef1f7');
+ const cw=ax==='x'?w*.5:w*.85,cd=ax==='x'?d*.85:d*.5;box(x-cw/2,y-cd/2,6,cw,cd,3,'#8fa6c8');box(x-cw/2,y-cd/2,9,cw,cd,1,'#f6f8fc');
+ const on=(T*6|0)%2;box(x-.14,y-.14,10,.28,.28,2,sir?(on?'#ff3b3b':'#3b6bff'):'#c33');
+ if(sir)RT.glow.push([x,y,12,on?'rgba(255,60,60,':'rgba(60,110,255,']);
+}
+function drawChar(o,T){
+ const L=o.look||lookOf(o),moving=o.path&&o.path.length>0,fr=(o.ph||0)|0;
+ const pose=moving?'walk':o.pose||'idle';
+ const s=sprite(L,o.view||'f',fr,pose,!!o.flip);const p=P(o.x,o.y);
+ const bob=moving&&fr%2?1:0;
+ b.fillStyle='rgba(0,0,0,.25)';b.fillRect(p[0]-4,p[1]-1,8,2);
+ b.drawImage(s,p[0]-6,p[1]-17-bob);
+}
+function drawMumu(m,T){
+ const moving=m.path.length>0,fr=moving?(m.ph|0):((T*1.5|0)%4===0?1:0);
+ const s=mumuSprite(fr,!!m.flip,S.mumu.lv,moving&&(m.view==='b'||m.view==='bq')),p=P(m.x,m.y);
+ b.fillStyle='rgba(0,0,0,.25)';b.fillRect(p[0]-5,p[1]-1,10,2);
+ b.drawImage(s,p[0]-7,p[1]-13-(moving&&fr?1:0));
+}
+let rain=[];for(let i=0;i<90;i++)rain.push([Math.random(),Math.random(),rnd(.6,1.4)]);
+function render(){
+ const T=RT.t,bw=Math.ceil(W/Z),bh=Math.ceil(H/Z);
+ if(buf.width!==bw||buf.height!==bh){buf.width=bw;buf.height=bh}
+ cx=Math.round(camX);cy=Math.round(camY);
+ b.fillStyle='#2f5a3c';b.fillRect(0,0,bw,bh);
+ if(!S){blit(bw,bh);return}
+ RT.glow=[];
+ // ground
+ poly([P(-30,-30),P(48,-30),P(48,48),P(-30,48)],'#3d6b48');
+ for(let x=-6;x<28;x++){tile(x,17,(x%2?'#b1aca2':'#a8a398'));tile(x,18,'#3a3d45');tile(x,19,'#3a3d45');tile(x,20,(x%2?'#b1aca2':'#a8a398'));if(x%2===0){const p=P(x+.2,19);b.fillStyle='#e8d36a';b.fillRect(p[0],p[1]-1,8,2)}}
+ for(let y=-6;y<17;y++){tile(17,y,y%2?'#b1aca2':'#a8a398')}
+ // floors
+ for(let gx=0;gx<17;gx++)for(let gy=0;gy<17;gy++){
+  const f=plotAt(gx,gy);let c;
+  if(f){const lv=S.fac[f.id];if(lv)c=sh(f.col,(gx+gy)%2?.42:.5);else c=f.st<=S.stage?((gx+gy)%2?'#4d5366':'#474d60'):((gx+gy)%2?'#30354a':'#2c3145')}
+  else c=(gx+gy)%2?'#cfd2da':'#c4c8d1';
+  tile(gx,gy,c);
+ }
+ // unbuilt plot markers & partitions & floor items
+ for(const f of FAC){const [x0,y0]=roomOf(f.id),lv=S.fac[f.id];
+  if(lv){
+   const gl='#b9cbe8';
+   poly([P(x0,y0,0),P(x0+3,y0,0),P(x0+3,y0,6),P(x0,y0,6)],sh(gl,-.15));poly([P(x0,y0,0),P(x0,y0+3,0),P(x0,y0+3,6),P(x0,y0,6)],sh(gl,-.3));
+   poly([P(x0+1.1,y0,0),P(x0+1.9,y0,0),P(x0+1.9,y0,6),P(x0+1.1,y0,6)],sh(f.col,.3));
+   for(const it of FURN[f.id])if(it[0][0]==='_')floorItem(it[0],x0+it[1],y0+it[2]);
+  } else if(f.st<=S.stage){const c=P(x0+1.5,y0+1.5);b.fillStyle=(T*2|0)%2?'#f5c518':'#c9a00f';b.fillRect(c[0]-1,c[1]-5,3,11);b.fillRect(c[0]-6,c[1],13,2)}
+  else{const c=P(x0+1.5,y0+1.5);b.fillStyle='#6b7190';b.fillRect(c[0]-4,c[1]-3,8,6);b.fillRect(c[0]-3,c[1]-7,1,4);b.fillRect(c[0]+2,c[1]-7,1,4);b.fillRect(c[0]-3,c[1]-8,6,1)}
+ }
+ // outer walls
+ const night=dark();
+ poly([P(0,0,0),P(17,0,0),P(17,0,30),P(0,0,30)],'#d4d8e2');poly([P(0,0,0),P(0,17,0),P(0,17,30),P(0,0,30)],'#b3b8c6');
+ for(let i=0;i<8;i++){const wc=night>.15?((i*7+3)%5?'#ffd77a':'#3a4466'):'#86b4e6';
+  poly([P(.6+i*2,0,12),P(1.8+i*2,0,12),P(1.8+i*2,0,24),P(.6+i*2,0,24)],wc);
+  poly([P(0,.6+i*2,12),P(0,1.8+i*2,12),P(0,1.8+i*2,24),P(0,.6+i*2,24)],sh(wc,-.15))}
+ poly([P(-.3,-.3,30),P(17,-.3,30),P(17,0,30),P(0,0,30),P(0,17,30),P(-.3,17,30)],'#8d93a5');
+ // drawables
+ const D=[];
+ for(const f of FAC){if(!S.fac[f.id])continue;const [x0,y0]=roomOf(f.id);
+  for(const it of FURN[f.id]){if(it[0][0]==='_')continue;
+   if(it[0]==='car_p'){const idx=FURN.garage.filter(q=>q[0]==='car_p').indexOf(it);if(idx>=Math.min(2,carsTotal()-carsOut()))continue;D.push([x0+it[1]+y0+it[2],()=>drawCar(x0+it[1],y0+it[2],'y',false,T)]);continue}
+   D.push([x0+it[1]+y0+it[2]+.6,()=>furn(it[0],x0+it[1],y0+it[2],T)])}}
+ for(let x=-4;x<26;x+=3)D.push([x+21.2,()=>tree(x,21.2)]);
+ for(let y=-2;y<16;y+=3)D.push([18.6+y,()=>tree(18.6,y)]);
+ for(const o of S.off){if(o.state==='out')continue;D.push([o.x+o.y,()=>drawChar(o,T)])}
+ for(const c of RT.cits)D.push([c.x+c.y,()=>drawChar(c,T)]);
+ if(!S.mumu.busy)D.push([RT.mumu.x+RT.mumu.y,()=>drawMumu(RT.mumu,T)]);
+ for(const c of RT.cars)D.push([c.x+c.y+.3,()=>drawCar(c.x,c.y,c.ax,true,T)]);
+ D.sort((a,c)=>a[0]-c[0]);for(const d of D)d[1]();
+ // weather
+ if(S.weather==='비'){b.fillStyle='rgba(170,200,255,.55)';for(const r of rain){const x=((r[0]*bw+T*40*r[2])%bw),y=((r[1]*bh+T*260*r[2])%bh);b.fillRect(x|0,y|0,1,4)}}
+ if(S.weather==='눈'){b.fillStyle='#fff';for(const r of rain){const x=((r[0]*bw+Math.sin(T+r[1]*9)*8+bw)%bw),y=((r[1]*bh+T*22*r[2])%bh);b.fillRect(x|0,y|0,r[2]>1?2:1,r[2]>1?2:1)}}
+ if(S.weather==='안개'){b.fillStyle='rgba(220,225,235,.22)';b.fillRect(0,0,bw,bh)}
+ if(night>0){b.fillStyle=`rgba(8,14,44,${night})`;b.fillRect(0,0,bw,bh)}
+ for(const g of RT.glow){const p=P(g[0],g[1],g[2]);b.fillStyle=g[3]+'.35)';b.fillRect(p[0]-6,p[1]-4,12,8);b.fillStyle=g[3]+'.9)';b.fillRect(p[0]-1,p[1]-1,3,3)}
+ blit(bw,bh);
+ overlay(T);
+}
+function tree(x,y){const p=P(x,y);b.fillStyle='#6b4a2a';b.fillRect(p[0]-1,p[1]-8,3,8);b.fillStyle='#2e7a3e';b.fillRect(p[0]-7,p[1]-20,15,12);b.fillStyle='#3f9a4f';b.fillRect(p[0]-5,p[1]-24,11,8);b.fillStyle='#5cbf68';b.fillRect(p[0]-3,p[1]-22,4,3)}
+function dark(){const h=S.min/60;if(h>=20||h<5)return .48;if(h<7)return (7-h)/2*.48;if(h>=18)return (h-18)/2*.48;return 0}
+function blit(bw,bh){ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(buf,0,0,bw,bh,0,0,bw*Z*DPR,bh*Z*DPR)}
+function label(x,y,t,bg,fg,size){ctx.font=`${size||13}px "Do Hyeon","Noto Sans KR",sans-serif`;const w=ctx.measureText(t).width+10;ctx.fillStyle=bg;ctx.fillRect(Math.round(x-w/2),Math.round(y-9),Math.round(w),18);ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,Math.round(x),Math.round(y+1))}
+function overlay(T){
+ ctx.setTransform(DPR,0,0,DPR,0,0);
+ const sp=(x,y,z)=>{const p=P(x,y,z);return [p[0]*Z,p[1]*Z]};
+ {const s=sp(8.5,0,34);label(s[0],s[1],`무무 ${STAGES[S.stage][0]}`,'rgba(20,32,80,.92)','#f5c518',15)}
+ for(const f of FAC){const [x0,y0]=roomOf(f.id),lv=S.fac[f.id];if(!lv&&f.st>S.stage)continue;const s=sp(x0+.3,y0+.3,lv?20:4);
+  label(s[0],s[1],lv?`${f.n} Lv.${lv}`:`${f.n} 건설 ${fmt(f.c)}`,lv?'rgba(10,16,36,.78)':'rgba(70,52,0,.85)',lv?'#eef2ff':'#ffe58a')}
+ for(const o of S.off){if(o.state==='out')continue;let t=null;
+  if(o.state==='rest')t='Zz';else if(o.state==='board')t='!';else if(o.state==='eat')t='냠';else if(o.state==='train')t='교육';else if(o.fatigue>80)t='…';else if(o.happy>0)t='♪';
+  if(RT.sel===o.id){const s=sp(o.x,o.y,24);label(s[0],s[1]-14,`${RANKS[o.rank]} ${o.name}`,'#f5c518','#1b1400')}
+  if(t){const s=sp(o.x,o.y,22);label(s[0],s[1],t,'#ffffff','#141a33',13)}}
+ if(!S.mumu.busy){const s=sp(RT.mumu.x,RT.mumu.y,17);label(s[0],s[1],'무무','#ffffff','#d0446a',13)}
+}
+
+/* ================= MOVEMENT ================= */
+const cor=v=>clamp(Math.round((v-.5)/4)*4+.5,.5,16.5);
+function route(x,y,tx,ty){
+ const out=[];const yc=y>16.9?16.5:cor(y),xc=cor(tx);
+ const pts=[[x,yc],[xc,yc],[xc,ty>16.9?16.5:ty],[tx,ty]];
+ if(ty>16.9){pts[2]=[xc,16.5];pts.push([tx,ty])}
+ let lx=x,ly=y;for(const p of pts){if(Math.abs(p[0]-lx)+Math.abs(p[1]-ly)>.01){out.push(p);lx=p[0];ly=p[1]}}
+ return out;
+}
+function stepPath(o,dt,spd){
+ if(!o.path.length)return false;if(o.path.length>1&&Math.hypot(o.path[0][0]-o.x,o.path[0][1]-o.y)<.9)o.path.shift();
+ const [tx,ty]=o.path[0],dx=tx-o.x,dy=ty-o.y,dist=Math.hypot(dx,dy),m=spd*dt;
+ if(dist>.001){const sec=((Math.round(Math.atan2((dx+dy)/2,dx-dy)/(Math.PI/4))%8)+8)%8;o.view=['s','fq','f','fq','s','bq','b','bq'][sec];o.flip=[0,0,0,1,1,1,0,0][sec]===1}
+ if(o.dir!==undefined)o.dir=(dx-dy)>=0?1:-1;
+ if(dist<=m){o.x=tx;o.y=ty;o.path.shift()}else{o.x+=dx/dist*m;o.y+=dy/dist*m}
+ o.ph=((o.ph||0)+dt*8)%4;return true;
+}
+function spotFor(o){
+ const st=o.state;
+ if(st==='rest'&&S.fac.lounge){const [x0,y0]=roomOf('lounge'),i=S.off.filter(q=>q.state==='rest').indexOf(o),sp=SPOT.lounge[i%SPOT.lounge.length];return [x0+sp[0],y0+sp[1],sp[2],'rest']}
+ if(st==='eat'&&S.fac.cafeteria){const [x0,y0]=roomOf('cafeteria'),i=S.off.filter(q=>q.state==='eat').indexOf(o),sp=SPOT.cafeteria[i%SPOT.cafeteria.length];return [x0+sp[0],y0+sp[1],sp[2],'eat']}
+ if(st==='train'&&S.fac.gym){const [x0,y0]=roomOf('gym'),i=S.off.filter(q=>q.state==='train').indexOf(o),sp=SPOT.gym[i%SPOT.gym.length];return [x0+sp[0],y0+sp[1],sp[2],'idle']}
+ if(o.fac&&S.fac[o.fac]&&SPOT[o.fac]){const [x0,y0]=roomOf(o.fac),i=S.off.filter(q=>q.fac===o.fac).indexOf(o),sp=SPOT[o.fac][i%SPOT[o.fac].length];
+  return [x0+sp[0],y0+sp[1],sp[2],st==='rest'?'rest':st==='train'?'work':sp[2]==='b'?'work':'idle']}
+ const i=S.off.filter(q=>!q.fac).indexOf(o);return [9+(i%4)*.7,12.5+(i/4|0)*.6,'f',st==='rest'?'rest':'idle'];
+}
+function goPost(o){const s=spotFor(o);o.path=route(o.x,o.y,s[0],s[1]);o.tgt=s}
+function animOff(o,dt){
+ if(o.state==='out')return;
+ if(o.salute>0)o.salute-=dt;if(o.happy>0)o.happy-=dt;
+ if(o.state==='board'){if(!o.path.length)o.path=route(o.x,o.y,14.5,13.6);if(!stepPath(o,dt,2.4)&&!o.path.length){o.state='out';sfx('door')}return}
+ if(stepPath(o,dt,1.9))return;
+ const s=spotFor(o);
+ if(Math.abs(o.x-s[0])>.05||Math.abs(o.y-s[1])>.05){goPost(o);return}
+ o.view=s[2];o.flip=false;o.pose=o.salute>0?'salute':s[3];if(o.salute>0)o.view='f';
+ if(o.pose==='work')o.ph=((o.ph||0)+dt*3)%4;
+}
+function animMumu(dt){
+ const m=RT.mumu;if(S.mumu.busy)return;
+ if(stepPath(m,dt,1.6))return;
+ m.wait-=dt;if(m.wait>0)return;m.wait=rnd(2,6);
+ let tx,ty;
+ if(S.fac.k9&&Math.random()<.4){const [x0,y0]=roomOf('k9');tx=x0+rnd(.5,2.5);ty=y0+rnd(1.5,2.8)}
+ else if(S.fac.lounge&&Math.random()<.3){const [x0,y0]=roomOf('lounge');tx=x0+rnd(.5,2.5);ty=y0+rnd(1.4,2.8)}
+ else{const o=S.off.filter(q=>q.state!=='out'&&q.fac);if(o.length&&Math.random()<.5){const q=pick(o);tx=q.x+.6;ty=q.y+.3}else{tx=pick([.5,4.5,8.5,12.5,16.5]);ty=rnd(1,16)}}
+ m.path=route(m.x,m.y,clamp(tx,.3,16.7),clamp(ty,.3,16.7));
+}
+function animCits(dt){
+ RT.citT-=dt;
+ if(RT.citT<=0&&RT.cits.length<7){RT.citT=rnd(3,8);const dir=Math.random()<.5?1:-1,x0=dir>0?-5:24;
+  const c={x:x0,y:rnd(17.3,17.7),path:[],look:{k:'cit',s:pick(SKIN),h:pick(HAIR),f:Math.random()<.5,u:pick(['#e0574f','#3fcf8e','#f5c518','#9a6ad6','#f08a3c','#e8edf7','#4ab0d9']),p:pick(['#2b3350','#5a4632','#334a3a','#1c1c26'])},ph:0,view:'f',wait:0,dest:dir>0?26:-6};
+  if(Math.random()<.35){const [x0r,y0r]=roomOf('civil');c.visit=[x0r+pick([.9,2.1]),y0r+1.9];c.path=[[10.5,c.y],...route(10.5,c.y,c.visit[0],c.visit[1])]}
+  else c.path=[[c.dest,c.y]];
+  RT.cits.push(c)}
+ for(const c of RT.cits){
+  if(stepPath(c,dt,1.4))continue;
+  if(c.visit&&!c.done){c.view='b';c.pose='idle';c.wait+=dt;if(c.wait>6){c.done=1;c.path=route(c.x,c.y,10.5,17.5);c.path.push([c.dest,17.5])}continue}
+  c.gone=1;
+ }
+ RT.cits=RT.cits.filter(c=>!c.gone);
+}
+function animCars(dt){
+ for(const c of S.cases){
+  if(c.phase==='go'&&c.car==='wait'){c.cw=(c.cw||0)+dt;const all=c.team.every(id=>{const o=offById(id);return !o||o.state==='out'});
+   if(all||c.cw>5){c.team.forEach(id=>{const o=offById(id);if(o){o.state='out';o.path=[]}});c.car='out';RT.cars.push({uid:c.uid,x:13.75,y:14.55,ax:'y',path:[[13.75,18.6],[27,18.6]]})}}
+  if(c.phase==='back'&&c.car==='gone'){c.car='in';RT.cars.push({uid:c.uid,x:27,y:19.4,ax:'x',path:[[13.75,19.4],[13.75,14.55]],inb:1})}
+ }
+ for(const k of RT.cars){
+  if(!k.path.length){k.done=1;continue}
+  const [tx,ty]=k.path[0],dx=tx-k.x,dy=ty-k.y,d=Math.hypot(dx,dy),m=4.5*dt;k.ax=Math.abs(dx)>Math.abs(dy)?'x':'y';
+  if(d<=m){k.x=tx;k.y=ty;k.path.shift()}else{k.x+=dx/d*m;k.y+=dy/d*m}
+ }
+ for(const k of RT.cars)if(k.done){const c=S.cases.find(q=>q.uid===k.uid);if(c){if(k.inb)arrive(c);else c.car='gone'}}
+ RT.cars=RT.cars.filter(k=>!k.done);
+}
+
+/* ================= SIM ================= */
+function sim(dt){
+ const gm=dt*6,ph=S.min/60|0;S.min+=gm;
+ if(S.min>=1440){S.min-=1440;endDay()}
+ const h=S.min/60|0;if(h!==ph)hourly(h);
+ S.spawnCD-=gm;if(S.spawnCD<=0)trySpawn();
+ for(const c of S.cases)stepCase(c,gm);
+ S.cases=S.cases.filter(c=>c.phase!=='gone');
+ for(const o of S.off)stepOff(o,gm);
+ S.mumu.cdP=Math.max(0,S.mumu.cdP-gm);S.mumu.cdC=Math.max(0,S.mumu.cdC-gm);
+ let ws=0,wc=0,wp=0;for(const d of S.dist){ws+=d.sat*d.pop;wc+=d.crime*d.pop;wp+=d.pop}
+ S.sat=ws/wp;S.safety=100-wc/wp;
+}
+function anim(dt){for(const o of S.off)animOff(o,dt);animMumu(dt);animCits(dt);animCars(dt)}
+function staffed(id){return S.off.filter(o=>o.fac===id&&!o.busy&&o.state!=='out').length}
+function hourly(h){
+ for(const d of S.dist){d.crime=clamp(d.crime+.12-d.patrol*(S.res.comm?.8:.4)-.02*S.stage,5,95);d.sat=clamp(d.sat+(55-d.sat)*.01+staffed('civil')*.04*(S.fac.civil||0),0,100);d.traffic=clamp(d.traffic+rnd(-3,3),10,95)}
+ for(const o of S.off){o.morale=clamp(o.morale-.4,0,100)}
+ if(h===12&&S.fac.cafeteria)S.off.forEach(o=>{if(o.state==='work'&&!o.busy&&Math.random()<.75){o.state='eat';goPost(o)}});
+ if(h===14)S.off.forEach(o=>{if(o.state==='eat'){o.state='work';goPost(o)}});
+ for(const ch of STORY){if(!S.story.done[ch.id]&&!S.story.avail.includes(ch.id)&&ch.c()){S.story.avail.push(ch.id);toast(`새 이야기: ${ch.n}`,'warn');sfx('phone')}}
+ if(S.fac.k9&&S.mumu.lv<1){S.mumu.lv=1;SC.clear();TC.clear();toast('무무가 경찰견으로 승급했어요!','good');sfx('bark')}
+ badges();
+}
+function caseWeight(id){
+ const T=CT[id],h=S.min/60;let w=1;
+ if(T.st>S.stage)return 0;
+ if(T.night&&(h>=22||h<5))w*=2.2;
+ if(T.rush&&((h>=7&&h<9)||(h>=17&&h<19)))w*=2;
+ if(id==='child'&&(h<8||h>=20))w*=.1;
+ if(id==='accident'&&(S.weather==='눈'||S.weather==='비'))w*=2;
+ if(id==='disaster')w*=(S.weather==='눈'||S.weather==='비')?1:.12;
+ if(id==='event')w*=.4;
+ return w;
+}
+function trySpawn(){
+ const cap=3+S.stage,open=S.cases.filter(c=>c.phase==='new').length;
+ const base=(S.weather==='맑음'?1:1.15)*(1+S.stage*.12);
+ S.spawnCD=rnd(40,110)/base;
+ if(open>=cap)return;
+ const ids=Object.keys(CT),ws=ids.map(caseWeight),tot=ws.reduce((a,c)=>a+c,0);let r=Math.random()*tot,id=ids[0];
+ for(let i=0;i<ids.length;i++){r-=ws[i];if(r<=0){id=ids[i];break}}
+ const T=CT[id],dl=T.dist.map(distOf),dw=dl.map(d=>d.crime*(d.patrol?.5:1)),dt=dw.reduce((a,c)=>a+c,0);let q=Math.random()*dt,dist=dl[0];
+ for(let i=0;i<dl.length;i++){q-=dw[i];if(q<=0){dist=dl[i];break}}
+ let t=T.t*(S.res.app?1.25:1)*(staffed('situation')?1+.1*S.fac.situation:.8);
+ S.cases.push({uid:S.cseq++,type:id,dist:dist.id,phase:'new',left:t,max:t,team:[],car:null,pt:0});
+ sfx('phone');toast(`신고 접수: ${dist.n} ${T.n}`,'warn');
+}
+function stepCase(c,gm){
+ const T=CT[c.type];
+ if(c.phase==='new'){c.left-=gm;if(c.left<=0)expire(c)}
+ else if(c.phase==='go'){c.pt-=gm;if(c.pt<=0){c.phase='scene';c.pt=S.set.auto?150:1e9;sfx('radio');toast(`${T.n}: 현장 도착. 판단이 필요합니다.`,'warn')}}
+ else if(c.phase==='scene'){c.pt-=gm;if(c.pt<=0)choose(c,autoPick(c))}
+ else if(c.phase==='inv'){c.pt-=gm;if(c.pt<=0)resolve(c)}
+ else if(c.phase==='back'){c.pt-=gm;if(c.pt<=-120)arrive(c)}
+}
+function expire(c){
+ const T=CT[c.type],d=distOf(c.dist);d.sat=clamp(d.sat-3,0,100);d.crime=clamp(d.crime+2,0,100);S.stats.expired++;S.today.expired++;c.phase='gone';
+ toast(`출동하지 못한 신고: ${T.n} (만족도 하락)`,'bad');sfx('fail');
+}
+function travel(c){const tm=c.team.map(offById).filter(Boolean);const dr=tm.length?tm.reduce((a,o)=>a+o.st.drive,0)/tm.length:40;
+ let t=(25+CT[c.type].d*6)*(1-dr/250)*(S.res.car?.7:1);if(c.type==='disaster'&&S.fac.heli)t*=.6;return t}
+function dispatch(c,ids,mumu){
+ c.team=ids;c.mumu=!!mumu;c.phase='go';c.pt=travel(c);c.car='wait';c.cw=0;
+ ids.forEach(id=>{const o=offById(id);o.busy=c.uid;o.state='board';o.path=route(o.x,o.y,14.5,13.6)});
+ if(mumu)S.mumu.busy=c.uid;
+ S.stats.disp++;sfx('siren');toast(`${CT[c.type].n} 출동!`,'good');
+}
+function autoPick(c){const T=CT[c.type],tmm=c.team.map(offById).filter(Boolean),j=tmm.length?Math.max(...tmm.map(o=>o.st.judge)):40;
+ const best=T.o.findIndex(o=>o[2]===1);return Math.random()<j/110+(S.res.ai?.45:0)?best:ri(0,2)}
+function choose(c,i){c.choice=i;c.phase='inv';c.pt=CT[c.type].d*18*(S.fac.forensic?.85:1);sfx('radio')}
+function successP(c){
+ const T=CT[c.type],opt=T.o[c.choice],tmm=c.team.map(offById).filter(Boolean),n=Math.max(1,tmm.length);
+ const avg=k=>tmm.reduce((s,o)=>s+(o[k]!==undefined?o[k]:o.st[k]),0)/n;
+ let p=.3+avg(opt[1])/160+opt[2]*.2+(S.fac[T.f]||0)*.05+(S.fac.forensic||0)*.03-T.d*.06+avg('morale')/600-avg('fatigue')/400;
+ if(tmm.length<T.need)p-=.12*(T.need-tmm.length);
+ if(c.mumu&&T.mumu)p+=.12+.05*S.mumu.lv;
+ if(S.res.kit)p+=.08;if(S.res.drone&&(T.mumu||c.type==='disaster'))p+=.15;
+ if(T.f&&!S.fac[T.f]&&T.f!=='civil')p-=.12;
+ return clamp(p,.05,.96);
+}
+function resolve(c){
+ const T=CT[c.type],d=distOf(c.dist),p=successP(c),ok=Math.random()<p,tmm=c.team.map(offById).filter(Boolean);
+ let reward=0,satc=0,xp=0;
+ if(ok){reward=T.rw*(1+.05*(S.fac.evidence||0))*((S.fac.cell&&(c.type==='theft'||c.type==='fraud'))?1.15:1);satc=T.s*(S.res.kind?1.2:1);xp=T.x;
+  d.crime=clamp(d.crime-3,0,100);S.stats.solved++;S.today.solved++;if(c.mumu)S.mumu.exp+=20;}
+ else{reward=T.rw*.2;satc=-T.s/2;xp=Math.round(T.x*.3);d.crime=clamp(d.crime+1,0,100);S.stats.failed++;S.today.failed++}
+ d.sat=clamp(d.sat+satc,0,100);earn(Math.round(reward));
+ tmm.forEach(o=>{o.exp+=xp;o.fatigue+=ok?8:10;o.stress+=ok?2:8;o.morale+=ok?5:-6;if(ok&&Math.random()<.5){const k=T.o[c.choice][1];o.st[k]=Math.min(99,o.st[k]+1)}clampO(o)});
+ addXP(xp);
+ S.reports.unshift({uid:c.uid,type:c.type,dist:c.dist,ok,reward:Math.round(reward),sat:Math.round(satc*10)/10,xp,team:tmm.map(o=>`${RANKS[o.rank]} ${o.name}`),choice:T.o[c.choice][0],p:Math.round(p*100),day:S.day,time:S.min,read:false,mumu:c.mumu});
+ S.reports=S.reports.slice(0,30);
+ c.phase='back';c.pt=25;c.ok=ok;
+ if(ok){sfx('win');toast(`해결! ${T.n} · 예산 +${fmt(reward)}`,'good')}else{sfx('fail');toast(`미해결: ${T.n}`,'bad')}
+ checkQA();
+}
+function arrive(c){
+ if(c.phase==='gone')return;
+ c.team.forEach(id=>{const o=offById(id);if(!o)return;o.busy=null;o.state=o.fatigue>85&&S.fac.lounge?'rest':'work';o.x=14.5;o.y=14.2;o.path=[];if(c.ok)o.happy=8;goPost(o)});
+ if(c.mumu){S.mumu.busy=null;RT.mumu.x=14;RT.mumu.y=14.4;RT.mumu.path=[]}
+ RT.cars=RT.cars.filter(k=>k.uid!==c.uid);
+ c.phase='gone';sfx('door');
+}
+function clampO(o){o.fatigue=clamp(o.fatigue,0,100);o.stress=clamp(o.stress,0,100);o.morale=clamp(o.morale,0,100)}
+function stepOff(o,gm){
+ const hr=gm/60;
+ if(o.state==='out'){o.fatigue+=hr*1.5}
+ else if(o.state==='rest'){const r=S.fac.lounge?6+S.fac.lounge*3:3;o.fatigue-=hr*r;o.stress-=hr*3;if(S.fac.gym&&Math.random()<hr*.05)o.st.stamina=Math.min(99,o.st.stamina+1);if(o.fatigue<8){o.state='work';goPost(o)}}
+ else if(o.state==='eat'){o.morale+=hr*10;o.fatigue-=hr*2}
+ else if(o.state==='train'){o.tmin-=gm;o.fatigue+=hr*1.2;if(o.tmin<=0){const g=3+(S.fac.gym?1:0)+ri(0,1);o.st[o.train]=Math.min(99,o.st[o.train]+g);toast(`${o.name} 교육 완료: ${STATN[o.train]} +${g}`,'good');o.train=null;o.state='work';o.salute=2;goPost(o);sfx('coin')}}
+ else if(o.state==='work'&&!o.busy){o.fatigue+=hr*.8;o.stress+=hr*.15*(o.fac?1:.3);if(o.fatigue>88&&S.fac.lounge){o.state='rest';goPost(o)}}
+ clampO(o);
+}
+function endDay(){
+ const grant=Math.round((400+S.stage*260+S.sat*6)*(1+.08*(S.fac.chief||0)));
+ const sal=S.off.reduce((a,o)=>a+PAY[o.rank],0);
+ const upk=Math.round(FAC.reduce((a,f)=>a+(S.fac[f.id]?f.u*S.fac[f.id]:0),0)*(S.res.eco?.85:1));
+ earn(grant);spend(sal+upk,true);
+ const td=S.today;if(td.expired===0&&td.solved>=5)S.stats.perfect++;
+ S.hist.push({day:S.day,solved:td.solved,failed:td.failed,expired:td.expired,inc:td.inc,exp:td.exp,sat:Math.round(S.sat)});S.hist=S.hist.slice(-60);
+ const rep=`<h3 class="dh">${S.day}일차 운영 보고</h3>
+ <div class="bars"><span>해결</span><b>${td.solved}건</b><span></span><span>미해결</span><b>${td.failed}건</b><span></span><span>만료</span><b>${td.expired}건</b><span></span></div>
+ <div class="bars"><span>정부 지원</span><b class="ok">+${fmt(grant)}</b><span></span><span>직원 급여</span><b class="ng">−${fmt(sal)}</b><span></span><span>시설 운영비</span><b class="ng">−${fmt(upk)}</b><span></span><span>하루 수입 합계</span><b>${fmt(td.inc)}</b><span></span><span>하루 지출 합계</span><b>${fmt(td.exp)}</b><span></span></div>
+ <p class="mut">시민 만족도 ${Math.round(S.sat)} · 치안 지수 ${Math.round(S.safety)}</p>`;
+ S.day++;S.today={solved:0,failed:0,expired:0,inc:0,exp:0};
+ const season=SEASON[((S.day-1)/7|0)%4];S.weather=pick(WX[season]);
+ S.dist.forEach(d=>d.patrol=0);S.cands=[];
+ let news='';
+ if(Math.random()<.6){const n=pick(NEWS);n[2]();S.news.unshift(`${S.day}일차 · ${n[0]}: ${n[1]}`);news=`<div class="clue"><b>오늘의 소식 · ${n[0]}</b><br>${n[1]}</div>`}
+ if(S.mumu.lv>=2&&Math.random()<.3){earn(300);S.news.unshift(`${S.day}일차 · 무무 팬미팅: 시민들이 몰려와 기부금 +300`);news+=`<div class="clue"><b>무무 팬미팅</b><br>기부금 +300</div>`}
+ S.news=S.news.slice(0,20);
+ openModal(rep+`<p>새 날씨: <b>${season} · ${S.weather}</b></p>`+news+`<div class="row"><button class="btn pri" data-a="mclose">다음 날 시작</button></div>`);
+ checkQA();save();
+}
+
+/* ================= UI ================= */
+function toast(m,k){const d=document.createElement('div');d.className='toast '+(k||'');d.textContent=m;const t=$('toasts');t.appendChild(d);while(t.children.length>3)t.firstChild.remove();setTimeout(()=>d.remove(),3200)}
+function openModal(h){$('mc').innerHTML=h;$('modal').hidden=false;RT.modal=true}
+function closeModal(){$('modal').hidden=true;RT.modal=false;$('mc').innerHTML='';RT.story=null;RT.lock=false}
+function hud(){
+ $('hBud').textContent=fmt(S.budget);$('hBud').style.color=S.budget<0?'var(--r)':'';
+ $('hStg').textContent=STAGES[S.stage][0];
+ $('hSat').textContent=Math.round(S.sat);$('bSat').style.width=S.sat+'%';
+ $('hSaf').textContent=Math.round(S.safety);$('bSaf').style.width=S.safety+'%';
+ const h=S.min/60|0,m=S.min%60|0;$('hClk').textContent=`${S.day}일차 ${SEASON[((S.day-1)/7|0)%4]} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${S.weather}`;
+ $('hSpd').textContent=S.set.speed?'x'+S.set.speed:'정지';
+ const nt=S.min>=1200||S.min<360;if(window.SND){SND.track(S.cases.some(c=>c.phase==='go'||c.phase==='scene')?'chase':nt?'night':'station');SND.amb('station',nt,S.weather)}
+}
+const PH={new:'접수',go:'출동 중',scene:'판단 필요',inv:'수사 중',back:'복귀 중'};
+function alerts(){
+ const act=S.cases.filter(c=>c.phase!=='gone'),reps=S.reports.filter(r=>!r.read).slice(0,4);
+ $('alN').textContent=act.length;
+ const key=RT.alOpen+'|'+act.map(c=>c.uid+c.phase).join()+'|'+reps.map(r=>r.uid).join();
+ if(key!==RT.alKey){RT.alKey=key;
+  $('alL').innerHTML=!RT.alOpen?'':act.map(c=>{const T=CT[c.type];return `<button class="ac ${c.phase}" data-a="case" data-u="${c.uid}"><b>${T.n}</b><small>${distOf(c.dist).n} · <span id="ap${c.uid}">${PH[c.phase]}</span></small>${c.phase==='new'?`<div class="tb"><span id="at${c.uid}"></span></div>`:''}</button>`}).join('')+
+  reps.map(r=>`<button class="ac rep" data-a="report" data-u="${r.uid}"><b>보고서: ${CT[r.type].n}</b><small class="${r.ok?'ok':'ng'}">${r.ok?'해결':'미해결'} · 눌러서 확인</small></button>`).join('')}
+ for(const c of act){const e=$('at'+c.uid);if(e)e.style.width=clamp(c.left/c.max*100,0,100)+'%';const p=$('ap'+c.uid);if(p&&c.phase==='new')p.textContent='남은 '+tm(c.left)}
+}
+function badges(){
+ const q=QUE.filter(x=>!S.qc[x[0]]&&x[3]()>=x[4]).length,a=ACH.filter(x=>!S.ac[x[0]]&&x[3]()>=x[4]).length,e=S.story.avail.length;
+ for(const [id,n] of [['bdQ',q],['bdA',a],['bdE',e]]){const el=$(id);el.textContent=n;el.classList.toggle('on',n>0)}
+}
+function checkQA(){badges()}
+function bars(o){return `<div class="bars">${Object.keys(STATN).map(k=>`<span>${STATN[k]}</span><span class="bar"><span style="width:${o.st[k]}%"></span></span><b>${o.st[k]}</b>`).join('')}
+ <span>피로도</span><span class="bar"><span style="width:${o.fatigue}%;background:var(--r)"></span></span><b>${Math.round(o.fatigue)}</b>
+ <span>스트레스</span><span class="bar"><span style="width:${o.stress}%;background:#d98a4a"></span></span><b>${Math.round(o.stress)}</b>
+ <span>사기</span><span class="bar"><span style="width:${o.morale}%;background:var(--g)"></span></span><b>${Math.round(o.morale)}</b></div>`}
+const STN={work:'근무',rest:'휴식',eat:'식사',train:'교육',board:'출동 준비',out:'출동 중'};
+function offState(o){return o.busy?'출동 중':STN[o.state]||'근무'}
+function sheet(t){RT.tab=t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+ const ttl={build:'건설',staff:'인사',disp:'출동',city:'도시',res:'연구',set:'설정'};$('shT').textContent=ttl[t];$('sheet').hidden=false;fillSheet()}
+function closeSheet(){$('sheet').hidden=true;RT.tab=null;document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'))}
+function facCard(f){
+ const lv=S.fac[f.id],lock=f.st>S.stage,n=S.off.filter(o=>o.fac===f.id).length;
+ let a;if(lock)a=`<span class="tag">${STAGES[f.st][0]} 단계에서 열림</span>`;
+ else if(!lv)a=`<button class="btn pri" data-a="build" data-id="${f.id}">건설 ${fmt(f.c)}</button>`;
+ else if(lv<5)a=`<button class="btn" data-a="upg" data-id="${f.id}">Lv.${lv+1} 업그레이드 ${fmt(upCost(f))}</button>`;else a='<span class="tag">최고 레벨</span>';
+ return `<div class="cd ${lock?'lock':''}"><h4><span><i class="sw" style="background:${f.col}"></i>${f.n}</span><span>${lv?'Lv.'+lv:''}</span></h4><p>${f.d}</p><p>운영비 ${f.u*(lv||1)}/일${f.cap?` · 배치 ${n}/${f.cap}명`:''}</p><div class="row">${a}</div></div>`;
+}
+function fillSheet(){
+ const t=RT.tab,B=$('shB');if(!t)return;let h='';
+ if(t==='build')h=`<p class="mut">지도에서 빈 구역(노란 +)을 눌러도 건설할 수 있어요.</p><div class="grid">${FAC.map(facCard).join('')}</div>`;
+ if(t==='staff'){const mx=STAGES[S.stage][2];
+  h=`<div class="row" style="margin-bottom:8px"><b class="dh" style="font-size:18px">경찰관 ${S.off.length}/${mx}명</b><button class="btn pri" data-a="hire">채용 공고 보기</button></div><div class="grid">`+
+  S.off.map(o=>`<button class="cd oc" data-a="off" data-id="${o.id}"><img src="${thumb(lookOf(o))}" width="36" height="54" alt=""><span style="flex:1"><b class="dh" style="font-size:18px">${RANKS[o.rank]} ${esc(o.name)}</b><br><span class="tag">${o.fac?FM[o.fac].n:'미배치'}</span> <span class="tag">${offState(o)}</span><br><small class="mut">피로 ${Math.round(o.fatigue)} · 사기 ${Math.round(o.morale)} · 특기 ${STATN[o.spec]}</small></span></button>`).join('')+'</div>'}
+ if(t==='disp'){const act=S.cases.filter(c=>c.phase!=='gone');
+  h=`<p>출동 가능 차량 <b>${carsTotal()-carsOut()}/${carsTotal()}</b>대 · 대기 경찰관 <b>${S.off.filter(o=>!o.busy&&!o.train).length}</b>명</p><div class="grid">`+
+  (act.length?act.map(c=>{const T=CT[c.type];return `<div class="cd"><h4><span>${T.n}</span><span class="tag">${PH[c.phase]}</span></h4><p>${distOf(c.dist).n} · 난이도 ${T.d} · 필요 ${T.need}명 · 보상 ${fmt(T.rw)}</p><p>${c.phase==='new'?'남은 시간 '+tm(c.left):c.team.map(id=>{const o=offById(id);return o?o.name:''}).join(', ')}</p><div class="row"><button class="btn ${c.phase==='new'||c.phase==='scene'?'pri':''}" data-a="case" data-u="${c.uid}">${c.phase==='new'?'출동 지령':c.phase==='scene'?'현장 판단':'상황 보기'}</button></div></div>`}).join(''):'<p class="mut">현재 접수된 신고가 없습니다. 도시가 평화로워요.</p>')+'</div>'+
+  (S.reports.length?`<h4 class="dh" style="font-size:19px;margin:12px 0 6px">최근 보고서</h4><div class="lst">${S.reports.slice(0,8).map(r=>`<button class="opt" data-a="report" data-u="${r.uid}">${CT[r.type].n} · ${distOf(r.dist).n} <b class="${r.ok?'ok':'ng'}">${r.ok?'해결':'미해결'}</b><small>${r.day}일차 · 보상 ${fmt(r.reward)}</small></button>`).join('')}</div>`:'')}
+ if(t==='city'){const pc=150+S.stage*50;
+  h=`<p>치안 지수 <b>${Math.round(S.safety)}</b> · 시민 만족도 <b>${Math.round(S.sat)}</b> · ${S.weather} · 밤(22~5시)엔 절도·소음, 출퇴근엔 교통사고가 늘어나요.</p><div class="grid">`+
+  S.dist.map(d=>`<div class="cd"><h4><span>${d.n}</span><span class="tag">인구 ${d.pop}만</span></h4><div class="bars"><span>범죄율</span><span class="bar"><span style="width:${d.crime}%;background:var(--r)"></span></span><b>${Math.round(d.crime)}</b><span>만족도</span><span class="bar"><span style="width:${d.sat}%;background:var(--g)"></span></span><b>${Math.round(d.sat)}</b><span>교통량</span><span class="bar"><span style="width:${d.traffic}%;background:var(--y)"></span></span><b>${Math.round(d.traffic)}</b></div><div class="row">${d.patrol?'<span class="tag">오늘 순찰 강화 중</span>':`<button class="btn" data-a="patrol" data-id="${d.id}">순찰 강화 ${fmt(pc)}</button>`}</div></div>`).join('')+'</div>'}
+ if(t==='res')h=`<div class="grid">${RES.map(r=>`<div class="cd ${r.st>S.stage?'lock':''}"><h4><span>${r.n}</span>${S.res[r.id]?'<span class="tag">완료</span>':''}</h4><p>${r.d}</p><div class="row">${S.res[r.id]?'':r.st>S.stage?`<span class="tag">${STAGES[r.st][0]} 단계 필요</span>`:`<button class="btn pri" data-a="research" data-id="${r.id}">연구 ${fmt(r.c)}</button>`}</div></div>`).join('')}</div>`;
+ if(t==='set')h=`<div class="lst">
+ <label class="cd">배경음악 <input type="range" min="0" max="1" step=".05" id="vM" value="${S.set.music}"></label>
+ <label class="cd">효과음 <input type="range" min="0" max="1" step=".05" id="vS" value="${S.set.sfx}"></label>
+ <label class="cd">환경음 (도시·사무실·빗소리) <input type="range" min="0" max="1" step=".05" id="vB" value="${S.set.amb??.5}"></label>
+ <div class="row"><b>언어 · Language</b><a class="btn ${LANG==='ko'?'pri':''}" href="index.html" data-a="golang">한국어</a><a class="btn ${LANG==='en'?'pri':''}" href="en.html" data-a="golang">English</a></div>
+ <label class="pick"><input type="checkbox" id="vT" ${S.set.tts!==false?'checked':''}> 무전 교신을 음성으로 읽기 (꺼도 무전기 잡음·효과음은 나요)</label>
+ <div class="row"><button class="btn" data-a="sndtest" data-n="siren">사이렌 듣기</button><button class="btn" data-a="radiotest">무전 교신</button><button class="btn" data-a="sndtest" data-n="bark">무무 소리</button><button class="btn" data-a="sndtest" data-n="fanfare">승진 팡파르</button><button class="btn" data-a="sndtest" data-n="radio">무전</button></div>
+ <label class="pick"><input type="checkbox" id="vA" ${S.set.auto?'checked':''}> 현장 판단을 오래 미루면 팀이 자동으로 판단</label>
+ <div class="row"><button class="btn" data-a="savenow">지금 저장</button><button class="btn" data-a="backup">백업 코드</button><button class="btn" data-a="restore">복원</button><button class="btn red" data-a="reset">처음부터</button></div>
+ <div class="cd"><h4>플레이 방법</h4><p>왼쪽 신고 카드를 눌러 경찰관을 골라 출동시키세요. 현장에 도착하면 단서를 보고 대응을 고릅니다. 해결하면 예산·만족도·평가 점수가 오르고, 평가 점수가 쌓이면 경찰서가 승격됩니다. 지도는 드래그로 이동, 두 손가락이나 +/− 버튼으로 확대·축소. 하루는 실제 4분입니다.</p></div>
+ <p class="mut">버전 v${VER.v} · 빌드 #${VER.build} · ${VER.date} ${VER.time} (KST). 진행 상황은 이 브라우저에 자동 저장됩니다.</p></div>`;
+ B.innerHTML=h;
+}
+function officerModal(id){
+ const o=offById(id);if(!o)return;RT.sel=id;o.salute=1.5;
+ const built=FAC.filter(f=>S.fac[f.id]&&f.cap>0);
+ const opts=`<option value="">미배치</option>`+built.map(f=>{const n=S.off.filter(x=>x.fac===f.id&&x!==o).length;return `<option value="${f.id}" ${o.fac===f.id?'selected':''} ${n>=f.cap&&o.fac!==f.id?'disabled':''}>${f.n} (${n}/${f.cap})</option>`}).join('');
+ const canP=o.exp>=promoNeed(o)&&o.rank<maxRank(),free=!o.busy&&!o.train;
+ openModal(`<div class="row"><img class="por" src="${thumb(lookOf(o),'salute')}" width="48" height="72" alt=""><div><h3 class="dh">${RANKS[o.rank]} ${esc(o.name)}</h3><p class="mut">${o.g==='f'?'여':'남'} · ${o.pers} · 특기 ${STATN[o.spec]} · ${offState(o)}</p><p class="mut">경험 ${o.exp}/${promoNeed(o)} · 일급 ${PAY[o.rank]}</p></div></div>
+ ${bars(o)}
+ <div class="row"><select id="selFac" aria-label="근무 배치">${opts}</select><button class="btn" data-a="assign" data-id="${o.id}" ${free?'':'disabled'}>배치</button></div>
+ <div class="row"><select id="selTr" aria-label="교육 과목">${Object.keys(STATN).map(k=>`<option value="${k}">${STATN[k]}</option>`).join('')}</select><button class="btn" data-a="train" data-id="${o.id}" ${free?'':'disabled'}>교육 150</button></div>
+ <div class="row"><button class="btn" data-a="rest" data-id="${o.id}" ${free?'':'disabled'}>휴식</button><button class="btn" data-a="reward" data-id="${o.id}">포상 120</button><button class="btn pri" data-a="promote" data-id="${o.id}" ${canP?'':'disabled'}>${o.rank>=maxRank()?'승진 한도':'승진 '+fmt(promoCost(o))}</button><button class="btn red" data-a="fire" data-id="${o.id}" ${free?'':'disabled'}>전보</button></div>
+ <div class="row"><button class="btn" data-a="mclose">닫기</button></div>`);
+ sfx('click');
+}
+function caseModal(uid){
+ const c=S.cases.find(x=>x.uid===uid);if(!c){toast('이미 처리된 사건입니다');return}
+ const T=CT[c.type],D=distOf(c.dist);
+ let h=`<h3 class="dh">${T.n}</h3><p class="mut">${D.n} · 난이도 ${'★'.repeat(T.d)}${'☆'.repeat(5-T.d)} · 필요 인력 ${T.need}명 · 보상 ${fmt(T.rw)}</p><p>${T.desc}</p>`;
+ if(c.phase==='new'){
+  const best=T.o.find(q=>q[2]===1)[1],av=S.off.filter(o=>!o.busy&&!o.train).sort((a,c2)=>c2.st[best]-a.st[best]),free=carsTotal()-carsOut();
+  h+=`<p>남은 시간 <b>${tm(c.left)}</b> · 출동 가능 차량 <b>${free}</b>대 · 핵심 능력 <b>${STATN[best]}</b></p><div class="lst">`+
+  (av.length?av.map((o,i)=>`<label class="pick"><input type="checkbox" name="tm" value="${o.id}" ${i<T.need?'checked':''}><img src="${thumb(lookOf(o))}" width="24" height="36" alt=""><span style="flex:1">${RANKS[o.rank]} ${esc(o.name)}<br><small class="mut">${STATN[best]} ${o.st[best]} · 피로 ${Math.round(o.fatigue)}</small></span></label>`).join(''):'<p class="ng">출동 가능한 경찰관이 없습니다.</p>')+
+  (T.mumu&&!S.mumu.busy?`<label class="pick"><input type="checkbox" id="tmM" checked><img src="${thumb({},'mumu')}" width="28" height="28" alt=""><span>무무 동행 (수색 성공률↑)</span></label>`:'')+
+  `</div><div class="row"><button class="btn pri" data-a="disp" data-u="${c.uid}" ${av.length&&free>0?'':'disabled'}>${free>0?'출동 지령':'차량 없음'}</button><button class="btn" data-a="mclose">닫기</button></div>`;
+ }else if(c.phase==='scene'){
+  h+=`<p><b>현장 단서</b></p>${T.cl.map(x=>`<div class="clue">${x}</div>`).join('')}<p><b>어떻게 대응할까요?</b></p><div class="lst">${T.o.map((q,i)=>`<button class="opt" data-a="choose" data-u="${c.uid}" data-i="${i}">${q[0]}<small>${STATN[q[1]]} 중심</small></button>`).join('')}</div>`;
+ }else h+=`<p>현재 상태: <b>${PH[c.phase]}</b></p><p class="mut">담당: ${c.team.map(id=>{const o=offById(id);return o?RANKS[o.rank]+' '+esc(o.name):''}).join(', ')}${c.mumu?', 무무':''}</p><div class="row"><button class="btn" data-a="mclose">닫기</button></div>`;
+ openModal(h);sfx('click');
+}
+function reportModal(uid){
+ const r=S.reports.find(x=>x.uid===uid);if(!r)return;r.read=true;RT.alKey='';
+ openModal(`<h3 class="dh">사건 처리 결과 보고서</h3><p class="big ${r.ok?'ok':'ng'}">${r.ok?'해결':'미해결'}</p>
+ <div class="bars"><span>사건</span><b>${CT[r.type].n}</b><span></span><span>지역</span><b>${distOf(r.dist).n}</b><span></span><span>대응</span><b>${r.choice}</b><span></span><span>성공 예상</span><b>${r.p}%</b><span></span><span>예산</span><b class="ok">+${fmt(r.reward)}</b><span></span><span>만족도</span><b class="${r.sat>=0?'ok':'ng'}">${r.sat>=0?'+':''}${r.sat}</b><span></span><span>평가 점수</span><b>+${r.xp}</b><span></span></div>
+ <p class="mut">담당: ${r.team.map(esc).join(', ')}${r.mumu?', 무무':''} · ${r.day}일차</p><div class="row"><button class="btn pri" data-a="mclose">확인</button></div>`);
+}
+function storyModal(){
+ const s=RT.story,ch=STORY.find(x=>x.id===s.id);
+ const por={m:`<img class="por" src="${thumb({},'mumu')}" width="56" height="56" alt="">`,c:`<img class="por" src="${thumb({k:'chief',s:SKIN[1],h:HAIR[3],f:false},'salute')}" width="44" height="66" alt="">`,
+  r:`<img class="por" src="${thumb({k:'patrol',s:SKIN[0],h:HAIR[0],f:true},'salute')}" width="44" height="66" alt="">`,v:`<img class="por" src="${thumb({k:'det',s:SKIN[2],h:'#9a9a9a',f:false})}" width="44" height="66" alt="">`,
+  p:`<img class="por" src="${thumb({k:'cit',s:SKIN[1],h:HAIR[2],f:true,u:'#e0574f',p:'#2b3350'})}" width="44" height="66" alt="">`};
+ if(s.i<ch.L.length){const l=ch.L[s.i];openModal(`<p class="mut">스토리 · ${ch.n}</p><div class="say">${por[l[2]]||''}<div style="flex:1"><div class="who">${l[0]}</div><div class="bub">${l[1]}</div></div></div><div class="row"><button class="btn pri" data-a="snext">다음</button></div>`);RT.story=s;if(l[2]==='m')sfx('bark')}
+ else{openModal(`<p class="mut">스토리 · ${ch.n}</p><h3 class="dh">어떻게 할까요?</h3><div class="lst">${ch.C.map((q,i)=>`<button class="opt" data-a="schoose" data-i="${i}">${q[0]}<small>${q[1]}</small></button>`).join('')}</div>`);RT.story=s}
+}
+function listModal(kind){
+ const L=kind==='q'?QUE:ACH,done=kind==='q'?S.qc:S.ac;
+ openModal(`<h3 class="dh">${kind==='q'?'퀘스트':'업적'}</h3><div class="lst">${L.map(x=>{const v=x[3](),ok=v>=x[4];return `<div class="pick"><span style="flex:1"><b>${x[1]}</b><br><small class="mut">${x[2]||''} ${Math.min(v,x[4])}/${x[4]} · 보상 ${fmt(x[5])}</small></span>${done[x[0]]?'<span class="tag">완료</span>':`<button class="btn ${ok?'pri':''}" data-a="claim" data-k="${kind}" data-id="${x[0]}" ${ok?'':'disabled'}>받기</button>`}</div>`}).join('')}</div><div class="row"><button class="btn" data-a="mclose">닫기</button></div>`);
+}
+function eventsModal(){
+ const av=S.story.avail.map(id=>STORY.find(s=>s.id===id));
+ openModal(`<h3 class="dh">이벤트</h3><p><b>스토리</b></p><div class="lst">${STORY.map(s=>{const d=S.story.done[s.id],a=S.story.avail.includes(s.id);return `<div class="pick"><span style="flex:1">${s.n}</span>${d?'<span class="tag">완료</span>':a?`<button class="btn pri" data-a="story" data-id="${s.id}">시작</button>`:'<span class="tag">잠김</span>'}</div>`}).join('')}</div>
+ <p><b>최근 소식</b></p>${S.news.length?S.news.slice(0,6).map(n=>`<div class="clue">${esc(n)}</div>`).join(''):'<p class="mut">아직 소식이 없습니다. 날이 바뀌면 랜덤 이벤트가 생겨요.</p>'}
+ <div class="row"><button class="btn" data-a="mclose">닫기</button></div>`);void av;
+}
+function statsModal(){
+ const H=S.hist.slice(-30),mx=Math.max(1,...H.map(d=>d.solved+d.failed+d.expired)),sum=k=>H.reduce((a,d)=>a+d[k],0);
+ openModal(`<h3 class="dh">운영 통계</h3><p><b>오늘 (${S.day}일차)</b></p><div class="bars"><span>해결</span><b>${S.today.solved}</b><span></span><span>미해결</span><b>${S.today.failed}</b><span></span><span>만료</span><b>${S.today.expired}</b><span></span><span>수입</span><b class="ok">${fmt(S.today.inc)}</b><span></span><span>지출</span><b class="ng">${fmt(S.today.exp)}</b><span></span></div>
+ <p><b>최근 ${H.length}일</b> · 해결 ${sum('solved')} · 미해결 ${sum('failed')} · 만료 ${sum('expired')} · 순수익 ${fmt(sum('inc')-sum('exp'))}</p>
+ ${H.length?`<div class="bars">${H.map(d=>`<span>${d.day}일</span><span class="bar"><span style="width:${(d.solved+d.failed+d.expired)/mx*100}%;background:linear-gradient(90deg,var(--g) ${d.solved/Math.max(1,d.solved+d.failed+d.expired)*100}%,var(--r) 0)"></span></span><b>${d.solved}</b>`).join('')}</div><p class="mut">막대 초록 = 해결, 빨강 = 미해결·만료</p>`:'<p class="mut">하루가 끝나면 일간 통계가 쌓입니다.</p>'}
+ <p class="mut">누적 해결 ${S.stats.solved} · 누적 출동 ${S.stats.disp} · 평가 점수 ${S.xp}</p><div class="row"><button class="btn" data-a="mclose">닫기</button></div>`);
+}
+function mumuModal(){
+ const m=S.mumu,lvN=['경찰서 마스코트','경찰견','명예경찰'][m.lv];
+ openModal(`<div class="row"><img class="por" src="${thumb({},'mumu')}" width="84" height="84" alt=""><div><h3 class="dh">무무</h3><p class="mut">${lvN} · 경험 ${m.exp} · 쓰다듬은 횟수 ${m.pats}</p></div></div>
+ <p>하얀 털, 동그란 얼굴, 반짝이는 눈. 가슴에 ‘무무’ 명찰을 단 우리 경찰서의 막내입니다.</p>
+ <div class="lst"><button class="opt" data-a="pat" ${m.cdP>0?'disabled':''}>쓰다듬기 · 경찰관 사기 회복<small>${m.cdP>0?'다시 하려면 '+tm(m.cdP):'모든 경찰관 사기 +6'}</small></button>
+ <button class="opt" data-a="comfort" ${m.cdC>0||m.busy?'disabled':''}>시민 위로 방문<small>${m.cdC>0?'다시 하려면 '+tm(m.cdC):'전 지역 만족도 +1'}</small></button>
+ <div class="clue">실종 수색: 실종·길 잃은 어린이 사건에 동행하면 성공률이 오릅니다${m.lv?'. 경찰견이 되어 효과가 더 커졌어요.':' (경찰견 훈련소를 지으면 더 강해져요).'}</div>
+ ${m.lv>=2?'<div class="clue">명예경찰 특별 이벤트: 가끔 무무 팬미팅 기부금이 들어옵니다.</div>':''}</div><div class="row"><button class="btn" data-a="mclose">닫기</button></div>`);sfx('bark');
+}
+function hireModal(){
+ if(!S.cands.length)for(let i=0;i<3;i++){const o=genOfficer(null);S.cands.push(o)}
+ const full=S.off.length>=STAGES[S.stage][2];
+ openModal(`<h3 class="dh">채용 공고</h3><p class="mut">채용비 ${fmt(hireCost())} · 정원 ${S.off.length}/${STAGES[S.stage][2]} · 후보는 매일 바뀝니다.</p><div class="lst">${S.cands.map((o,i)=>`<div class="pick"><img src="${thumb(lookOf(o))}" width="30" height="45" alt=""><span style="flex:1"><b>${esc(o.name)}</b> <small class="mut">${o.g==='f'?'여':'남'} · ${o.pers}</small><br><small class="mut">특기 ${STATN[o.spec]} ${o.st[o.spec]} · 판단력 ${o.st.judge} · 응대 ${o.st.civic}</small></span><button class="btn pri" data-a="hireok" data-i="${i}" ${full?'disabled':''}>채용</button></div>`).join('')}</div>
+ <div class="row"><button class="btn" data-a="recand">후보 새로 받기 50</button><button class="btn" data-a="mclose">닫기</button></div>${full?'<p class="ng">정원이 찼습니다. 경찰서를 승격시키면 늘어나요.</p>':''}`);
+}
+function facModal(f){
+ const lv=S.fac[f.id],staff=S.off.filter(o=>o.fac===f.id);
+ openModal(`${facCard(f)}${lv&&f.cap?`<p><b>근무자</b></p><div class="lst">${staff.length?staff.map(o=>`<button class="opt" data-a="off" data-id="${o.id}">${RANKS[o.rank]} ${esc(o.name)}<small>${offState(o)} · 피로 ${Math.round(o.fatigue)}</small></button>`).join(''):'<p class="mut">배치된 경찰관이 없습니다. 인사 탭에서 배치하세요.</p>'}</div>`:''}<div class="row"><button class="btn" data-a="mclose">닫기</button></div>`);
+}
+
+/* ================= ACTIONS ================= */
+function act(a,ds){
+ const id=ds.id,uid=+ds.u;
+ switch(a){
+ case 'start':start2();break;
+ case 'startfield':start2();closeModal();window.FIELD&&window.FIELD.open();break;
+ case 'field':closeSheet();window.FIELD&&window.FIELD.open();break;
+ case 'tab':if(RT.tab===ds.t)closeSheet();else sheet(ds.t);sfx('click');break;
+ case 'close':closeSheet();break;
+ case 'mclose':{const wasSel=RT.sel;closeModal();RT.sel=null;void wasSel;fillSheet();break}
+ case 'build':{const f=FM[id];if(S.fac[id]||f.st>S.stage)break;if(spend(f.c)){S.fac[id]=1;sfx('coin');toast(`${f.n} 건설 완료!`,'good');addXP(30);checkQA();if(RT.modal)closeModal();fillSheet()}break}
+ case 'upg':{const f=FM[id];if((S.fac[id]||0)>=5)break;if(spend(upCost(f))){S.fac[id]++;sfx('coin');toast(`${f.n} Lv.${S.fac[id]}`,'good');addXP(20);checkQA();if(RT.modal)facModal(f);fillSheet()}break}
+ case 'hire':hireModal();break;
+ case 'recand':if(spend(50)){S.cands=[];hireModal()}break;
+ case 'hireok':{if(S.off.length>=STAGES[S.stage][2])break;const o=S.cands[+ds.i];if(!o)break;if(!spend(hireCost()))break;S.cands.splice(+ds.i,1);
+  o.x=pick([-3,22]);o.y=17.5;const f=FAC.find(q=>S.fac[q.id]&&q.cap&&S.off.filter(x=>x.fac===q.id).length<q.cap);o.fac=f?f.id:null;S.off.push(o);goPost(o);
+  toast(`${o.name} 순경 채용! ${o.fac?FM[o.fac].n+' 배치':''}`,'good');sfx('win');checkQA();hireModal();fillSheet();break}
+ case 'off':officerModal(+id);break;
+ case 'assign':{const o=offById(+id),v=$('selFac').value||null;if(!o)break;o.fac=v;if(o.state!=='rest')o.state='work';S.off.forEach(goPostIfIdle);toast(`${o.name}: ${v?FM[v].n:'미배치'}`,'good');officerModal(o.id);fillSheet();break}
+ case 'train':{const o=offById(+id),k=$('selTr').value;if(!o||o.busy||o.train)break;if(!spend(150))break;o.train=k;o.tmin=120;o.state='train';goPost(o);toast(`${o.name} ${STATN[k]} 교육 시작 (2시간)`,'good');closeModal();fillSheet();break}
+ case 'rest':{const o=offById(+id);if(!o||o.busy)break;o.state='rest';goPost(o);toast(`${o.name} 휴식`,'good');closeModal();fillSheet();break}
+ case 'reward':{const o=offById(+id);if(!o)break;if(!spend(120))break;o.morale+=20;o.stress-=10;o.happy=6;o.salute=2;clampO(o);sfx('coin');officerModal(o.id);break}
+ case 'promote':{const o=offById(+id);if(!o||o.exp<promoNeed(o)||o.rank>=maxRank())break;if(!spend(promoCost(o)))break;o.exp-=promoNeed(o);o.rank++;o.morale=100;o.salute=3;SC.clear();TC.clear();sfx('fanfare');toast(`${o.name} ${RANKS[o.rank]} 승진!`,'good');checkQA();officerModal(o.id);fillSheet();break}
+ case 'fire':{const o=offById(+id);if(!o)break;openModal(`<h3 class="dh">${esc(o.name)} 전보</h3><p>다른 경찰서로 전보하면 되돌릴 수 없습니다.</p><div class="row"><button class="btn red" data-a="fireok" data-id="${o.id}">전보 확정</button><button class="btn" data-a="off" data-id="${o.id}">취소</button></div>`);break}
+ case 'fireok':{const o=offById(+id);if(!o||o.busy)break;S.off=S.off.filter(x=>x!==o);toast(`${o.name} 전보 완료`);closeModal();fillSheet();break}
+ case 'case':caseModal(uid);break;
+ case 'disp':{const c=S.cases.find(x=>x.uid===uid);if(!c||c.phase!=='new')break;const ids=[...document.querySelectorAll('input[name=tm]:checked')].map(e=>+e.value).filter(i=>{const o=offById(i);return o&&!o.busy&&!o.train});
+  if(!ids.length){toast('출동할 경찰관을 골라 주세요','bad');break}if(carsTotal()-carsOut()<=0){toast('출동 가능한 차량이 없습니다','bad');break}
+  const mm=$('tmM')&&$('tmM').checked;closeModal();dispatch(c,ids,mm);fillSheet();break}
+ case 'choose':{const c=S.cases.find(x=>x.uid===uid);if(!c||c.phase!=='scene')break;choose(c,+ds.i);closeModal();toast('수사 진행 중…','good');break}
+ case 'report':reportModal(uid);break;
+ case 'patrol':{const d=distOf(id),pc=150+S.stage*50;if(d.patrol)break;if(spend(pc)){d.patrol=1;d.sat=clamp(d.sat+1,0,100);toast(`${d.n} 순찰 강화`,'good');fillSheet()}break}
+ case 'research':{const r=RES.find(x=>x.id===id);if(!r||S.res[id]||r.st>S.stage)break;if(spend(r.c)){S.res[id]=true;sfx('coin');toast(`연구 완료: ${r.n}`,'good');addXP(40);fillSheet()}break}
+ case 'quests':listModal('q');break;
+ case 'ach':listModal('a');break;
+ case 'claim':{const L=ds.k==='q'?QUE:ACH,done=ds.k==='q'?S.qc:S.ac,x=L.find(q=>q[0]===id);if(!x||done[id]||x[3]()<x[4])break;done[id]=1;earn(x[5]);sfx('coin');toast(`보상 +${fmt(x[5])}`,'good');badges();listModal(ds.k);break}
+ case 'events':eventsModal();break;
+ case 'story':RT.story={id,i:0};storyModal();break;
+ case 'snext':if(RT.story){RT.story.i++;storyModal()}break;
+ case 'schoose':{const s=RT.story;if(!s)break;const ch=STORY.find(x=>x.id===s.id),c=ch.C[+ds.i];c[2]();S.off.forEach(clampO);S.dist.forEach(d=>{d.sat=clamp(d.sat,0,100);d.crime=clamp(d.crime,0,100)});
+  S.story.done[ch.id]=1;S.story.avail=S.story.avail.filter(x=>x!==ch.id);addXP(25);badges();SC.clear();TC.clear();sfx('win');
+  openModal(`<p class="mut">스토리 · ${ch.n}</p><h3 class="dh">${c[0]}</h3><p class="ok">${c[1]}</p><div class="row"><button class="btn pri" data-a="mclose">계속</button></div>`);RT.story=null;fillSheet();break}
+ case 'stats':statsModal();break;
+ case 'stage':{const n=STAGES[S.stage+1];openModal(`<h3 class="dh">경찰서 평가</h3><p class="big">${STAGES[S.stage][0]}</p><p>평가 점수 ${fmt(S.xp)}${n?` / 다음 단계 ${n[0]}까지 ${fmt(n[1])}`:' · 최고 단계'}</p>${n?`<div class="bar"><span style="width:${S.xp/n[1]*100}%;background:var(--y)"></span></div>`:''}<p class="mut">사건 해결, 시설 건설·업그레이드, 연구, 스토리로 평가 점수가 쌓입니다. 체포 실적이 아니라 시민 만족과 치안이 핵심입니다.</p><div class="lst">${STAGES.map((s,i)=>`<div class="pick"><span style="flex:1">${i+1}. ${s[0]}</span><span class="tag">${i<=S.stage?'달성':fmt(s[1])}</span></div>`).join('')}</div><div class="row"><button class="btn" data-a="mclose">닫기</button></div>`);break}
+ case 'speed':S.set.speed=[1,2,3,0][([1,2,3,0].indexOf(S.set.speed)+1)%4];hud();break;
+ case 'zin':zoomAt(Z*1.25,W/2,H/2);break;
+ case 'zout':zoomAt(Z/1.25,W/2,H/2);break;
+ case 'altoggle':RT.alOpen=!RT.alOpen;RT.alKey='';alerts();break;
+ case 'mumu':mumuModal();break;
+ case 'pat':if(S.mumu.cdP<=0){S.mumu.cdP=90;S.mumu.pats++;S.off.forEach(o=>{o.morale=clamp(o.morale+6,0,100);o.happy=4});sfx('bark');toast('무무: 왈! 모두 기운이 났어요','good');badges();mumuModal()}break;
+ case 'comfort':if(S.mumu.cdC<=0&&!S.mumu.busy){S.mumu.cdC=360;S.mumu.exp+=10;S.dist.forEach(d=>d.sat=clamp(d.sat+1,0,100));sfx('bark');toast('무무가 시민들을 위로했어요','good');mumuModal()}break;
+ case 'golang':save();break;
+ case 'sndtest':sfx(ds.n);break;
+ case 'radiotest':chatter(m=>toast('무전: '+m,'warn'));break;
+ case 'savenow':save();toast('저장했습니다','good');break;
+ case 'backup':{let code='';try{code=btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){}
+  openModal(`<h3 class="dh">백업 코드</h3><p class="mut">아래 코드를 복사해 보관하세요. 복원 메뉴에 붙여 넣으면 이 시점으로 돌아옵니다.</p><textarea id="bk" rows="5" readonly style="width:100%">${code}</textarea><div class="row"><button class="btn pri" data-a="copy">복사</button><button class="btn" data-a="mclose">닫기</button></div>`);break}
+ case 'copy':{const v=$('bk').value;navigator.clipboard.writeText(v).then(()=>toast('복사했습니다','good'),()=>{$('bk').select();toast('길게 눌러 직접 복사해 주세요','warn')});break}
+ case 'restore':openModal(`<h3 class="dh">백업 복원</h3><textarea id="rs" rows="5" style="width:100%" placeholder="백업 코드를 붙여 넣으세요"></textarea><div class="row"><button class="btn pri" data-a="restoreok">복원</button><button class="btn" data-a="mclose">취소</button></div>`);break;
+ case 'restoreok':{try{const d=JSON.parse(decodeURIComponent(escape(atob($('rs').value.trim()))));if(!d||d.v!==1||!d.off)throw 0;S=fix(d);SC.clear();TC.clear();RT.cars=[];closeModal();save();toast('복원했습니다','good');fillSheet()}catch(e){toast('올바른 백업 코드가 아닙니다','bad')}break}
+ case 'reset':openModal(`<h3 class="dh">처음부터 시작</h3><p>모든 진행 상황이 지워집니다. 먼저 백업 코드를 받아 두는 것을 권장해요.</p><div class="row"><button class="btn red" data-a="resetok">초기화</button><button class="btn" data-a="mclose">취소</button></div>`);break;
+ case 'resetok':closeModal();closeSheet();newGame();break;
+ }
+}
+function goPostIfIdle(o){if(!o.busy&&o.state!=='out')goPost(o)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;audioInit();act(t.dataset.a,t.dataset)});
+document.addEventListener('input',e=>{if(!S)return;if(e.target.id==='vM'){S.set.music=+e.target.value;setVol()}if(e.target.id==='vS'){S.set.sfx=+e.target.value;setVol()}if(e.target.id==='vB'){S.set.amb=+e.target.value;setVol()}});
+document.addEventListener('change',e=>{if(S&&e.target.id==='vA')S.set.auto=e.target.checked;if(S&&e.target.id==='vT')S.set.tts=e.target.checked});
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!RT.story&&!RT.lock)closeModal()});
+
+/* ================= INPUT ================= */
+const ptrs=new Map();let drag=null,pinch=null;
+function zoomAt(nz,sx,sy){nz=clamp(nz,.75,4);const wx=sx/Z+camX,wy=sy/Z+camY;Z=nz;camX=wx-sx/Z;camY=wy-sy/Z}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);
+ if(ptrs.size===1)drag={x:e.offsetX,y:e.offsetY,cx:camX,cy:camY,moved:0};
+ if(ptrs.size===2){const [a,c]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-c[0],a[1]-c[1]),z:Z};drag=null}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);
+ if(pinch&&ptrs.size===2){const [a,c]=[...ptrs.values()],d=Math.hypot(a[0]-c[0],a[1]-c[1]);zoomAt(pinch.z*d/pinch.d,(a[0]+c[0])/2,(a[1]+c[1])/2)}
+ else if(drag){const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y;drag.moved=Math.max(drag.moved,Math.abs(dx)+Math.abs(dy));camX=drag.cx-dx/Z;camY=drag.cy-dy/Z;clampCam()}});
+function up(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(drag&&drag.moved<8&&e.type==='pointerup')tap(e.offsetX,e.offsetY);if(!ptrs.size)drag=null}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Z*(e.deltaY<0?1.12:1/1.12),e.offsetX,e.offsetY)},{passive:false});
+function clampCam(){camX=clamp(camX,-420,420-W/Z);camY=clamp(camY,-120,420-H/Z)}
+function tap(sx,sy){
+ if(!S)return;audioInit();
+ const bx=sx/Z,by=sy/Z;
+ if(!S.mumu.busy){const p=P(RT.mumu.x,RT.mumu.y);if(bx>p[0]-8&&bx<p[0]+8&&by>p[1]-15&&by<p[1]+2){mumuModal();return}}
+ const hits=S.off.filter(o=>{if(o.state==='out')return false;const p=P(o.x,o.y);return bx>p[0]-7&&bx<p[0]+7&&by>p[1]-19&&by<p[1]+2}).sort((a,c)=>(c.x+c.y)-(a.x+a.y));
+ if(hits.length){officerModal(hits[0].id);return}
+ const ax=bx+cx,ay=by+cy,u=ax/16,v=ay/8,gx=(u+v)/2,gy=(v-u)/2,f=plotAt(gx,gy);
+ if(f){if(f.st>S.stage){toast(`${f.n}: ${STAGES[f.st][0]} 단계에서 열립니다`);return}facModal(f);sfx('click')}
+}
+
+/* ================= SAVE / BOOT ================= */
+const KEY='mumu-police-save-v1';
+function save(){if(!S)return;S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function fixName(n){if(/[\uAC00-\uD7A3]/.test(n))return n;const p=n.split(' ');const S={'Kim':'김','Lee':'이','Park':'박','Choi':'최','Jung':'정','Kang':'강','Cho':'조','Yoon':'윤','Jang':'장','Lim':'임','Han':'한','Oh':'오','Seo':'서','Shin':'신','Kwon':'권','Hwang':'황','Ahn':'안','Song':'송','Ryu':'류','Hong':'홍'},G={'Minjun':'민준','Seojun':'서준','Doyun':'도윤','Hyunwoo':'현우','Jiho':'지호','Junhyuk':'준혁','Taeyun':'태윤','Gunwoo':'건우','Sungmin':'성민','Donghyun':'동현','Jaewon':'재원','Seungho':'승호','Youngsoo':'영수','Sangchul':'상철','Seoyeon':'서연','Jiwoo':'지우','Haeun':'하은','Sua':'수아','Minseo':'민서','Jimin':'지민','Yerin':'예린','Chaewon':'채원','Yujin':'유진','Sohee':'소희','Dain':'다인','Eunbi':'은비','Mikyung':'미경','Junghee':'정희'};return p.length===2&&S[p[0]]?S[p[0]]+(G[p[1]]||p[1]):n}
+function fix(d){const n=newState();for(const k in n)if(d[k]===undefined)d[k]=n[k];
+ const NW=(v,cur,ko,en)=>{let i=ko.indexOf(v);if(i<0)i=en.indexOf(v);return i>=0?cur[i]:v};
+ d.weather=NW(d.weather,['맑음','흐림','비','눈','안개'],['\uB9D1\uC74C','\uD750\uB9BC','\uBE44','\uB208','\uC548\uAC1C'],['Clear','Cloudy','Rain','Snow','Fog']);
+ d.dist.forEach(x=>{const z=DIST.find(q=>q[0]===x.id);if(z)x.n=z[1]});d.cands=[];
+ d.off.forEach(o=>{o.pers=NW(o.pers,PERS,['\uC131\uC2E4\uD568','\uC5F4\uC815\uC801','\uCE68\uCC29\uD568','\uC720\uCF8C\uD568','\uAF3C\uAF3C\uD568','\uB2E4\uC815\uD568','\uACFC\uBB35\uD568'],['Diligent','Passionate','Calm','Cheerful','Meticulous','Kind','Reserved']);o.name=fixName(o.name)});d.off.forEach(o=>{o.path=o.path||[];if(o.state==='board'||(o.state==='out'&&!o.busy)){o.state='work'}});
+ d.cases.forEach(c=>{if(c.phase==='go'&&c.car==='wait')c.car='wait';if(c.car==='out'||c.car==='in')c.car=c.phase==='back'?'gone':'gone'});return d}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&d.v===1&&d.off)return fix(d)}}catch(e){}return null}
+function newGame(){
+ S=newState();
+ const a=genOfficer('situation'),c=genOfficer('civil');S.off.push(a,c);S.off.forEach(o=>{const s=spotFor(o);o.x=s[0];o.y=s[1]});
+ RT.cars=[];RT.cits=[];centerCam();save();RT.story={id:'s1',i:0};S.story.avail=[];storyModal();
+}
+function centerCam(){Z=W<600?2:2.5;const p=[(10-10)*16,(10.5+10)*8];camX=p[0]-W/2/Z;camY=p[1]-H/2/Z}
+let started=false,pending=null;
+function offline(){
+ const sec=(Date.now()-(S.last||Date.now()))/1000;if(sec<120)return;
+ const hrs=Math.min(8,sec/3600),g=Math.round(hrs*(40+S.stage*20+S.sat*.4));
+ S.off.forEach(o=>{if(!o.busy){o.fatigue=Math.max(0,o.fatigue-hrs*10)}});earn(g);
+ openModal(`<h3 class="dh">돌아오셨군요!</h3><p>자리를 비운 ${hrs>=1?Math.floor(hrs)+'시간':Math.round(sec/60)+'분'} 동안 경찰서가 조용히 운영되었습니다.</p><p class="big ok">예산 +${fmt(g)}</p><p class="mut">직원들의 피로도 회복되었어요. (최대 8시간까지 보상)</p><div class="row"><button class="btn pri" data-a="mclose">출근!</button></div>`);
+}
+function start2(){
+ $('title').hidden=true;audioInit();started=true;
+ if(pending){S=pending;pending=null;S.off.forEach(o=>{if(o.state!=='out')goPost(o)});centerCam();setVol();offline()}else{newGame();setVol()}
+ hud();alerts();badges();
+}
+function boot(data){
+ resize();
+ pending=data&&data.v===1&&data.off?fix(data):load();
+ $(LANG==='en'?'lgEn':'lgKo').classList.add('pri');
+ $('tBtn').textContent=pending?'경찰서 (이어하기)':'경찰서 경영';
+ const tc=$('tCv').getContext('2d');tc.imageSmoothingEnabled=false;
+ const ms=mumuSprite(0,false,2),dog=sprite({k:'patrol',s:SKIN[0],h:HAIR[0],f:true},'f',0,'salute',false),dog2=sprite({k:'det',s:SKIN[2],h:HAIR[1],f:false},'f',0,'idle',true);
+ tc.fillStyle='#1d2f63';tc.fillRect(0,62,96,18);tc.drawImage(ms,0,0,14,14,34,34,28,28);tc.drawImage(dog,0,0,12,18,8,26,24,36);tc.drawImage(dog2,0,0,12,18,64,26,24,36);
+ tc.fillStyle='#f5c518';for(const [x,y] of [[10,6],[80,10],[50,4],[30,14],[70,20]])tc.fillRect(x,y,1,1);
+ $('ver').textContent=`무무 경찰청 스토리 v${VER.v} · 업데이트 ${VER.date} ${VER.time} (한국시간) · 빌드 #${VER.build}`;
+ requestAnimationFrame(frame);
+}
+let lastT=performance.now();
+function frame(now){
+ const dt=Math.min(.1,(now-lastT)/1000);lastT=now;RT.t+=dt;
+ if(RT.field){requestAnimationFrame(frame);return}
+ if(S&&started){
+  const sp=S.set.speed;
+  if(!RT.modal&&sp>0)sim(dt*sp);
+  anim(dt*(sp||0));
+  RT.chatT=(RT.chatT??25)-dt;if(RT.chatT<=0){RT.chatT=35+Math.random()*45;if(!RT.modal&&S.set.sfx>0)chatter(m=>toast('무전: '+m))}
+  RT.hudT-=dt;if(RT.hudT<=0){RT.hudT=.3;hud();alerts();if(RT.tab==='disp'||RT.tab==='city')if(!document.activeElement||!$('shB').contains(document.activeElement))fillSheetSoft()}
+  RT.saveT+=dt;if(RT.saveT>15){RT.saveT=0;save()}
+ }
+ try{render()}catch(e){console.error(e)}
+ requestAnimationFrame(frame);
+}
+let softT=0;function fillSheetSoft(){softT++;if(softT%7===0)fillSheet()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+function backToStation(){RT.field=false;const n=S.pendingDays||0;S.pendingDays=0;for(let i=0;i<n;i++)endDay();resize();hud();alerts();badges()}
+window.MUMU={sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(d=>boot(d)):boot(window.claude?.hot?.data??null);
+}
+</script>
+<script src="field.js"></script>
+</body>
+</html>

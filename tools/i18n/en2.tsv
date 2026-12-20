@@ -1,0 +1,368 @@
+332	School safety class
+333	School-area satisfaction +4
+334	Not enough budget
+335	Station promoted!
+336	New facilities and case types unlocked. Max officers
+337	, max rank
+338	Great
+339	Control to Mumu 3, report your location.
+340	Mumu 3, patrolling the commercial district. Nothing to report.
+341	Control, Mumu 5. Residential noise call closed on scene.
+342	Control copies. Over.
+343	Control to all units: reports involving a white van, stay alert on patrol.
+344	Mumu 2, reading you loud and clear.
+345	Mumu 4, directing traffic in front of the school. Over.
+346	Control copies.
+347	Mumu 6, lost item at the subway station returned to its owner.
+348	Control, good work. Over.
+349	Control to all units, roads are slippery, drive safely.
+350	Mumu 2, copy.
+351	Mumu 2, returning to station for shift change.
+352	Control, Mumu 7. Foot patrol around the park, all clear.
+353	Control copies. Continue patrol.
+354	Control to Mumu 5, check a parking complaint at the tourist area.
+355	Mumu 5, en route.
+356	Mumu 8, patrolling outer industrial park. One street light out, please notify the district office.
+357	Control, received.
+358	Control to all units, step up night patrols in vulnerable areas. Watch for drunk driving around the nightlife district.
+359	Mumu 3, copy.
+360	Mumu 6, intoxicated person in the nightlife district sent home safely.
+361	Control to Mumu 4, report of a quarrel outside a convenience store. Please check.
+362	Mumu 4, en route.
+363	Yum
+364	Training
+365	New story:
+366	Mumu became a police dog!
+367	Call received:
+368	: on scene. Decision needed.
+369	Call not answered:
+370	(satisfaction down)
+371	dispatched!
+372	Solved!
+373	· Budget +
+374	Unsolved:
+375	Training done:
+376	daily report
+377	Solved
+378
+379	Unsolved
+380	Expired
+381	Gov. budget
+382	Salaries
+383	Facility upkeep
+384	Total income
+385	Total expenses
+386	Satisfaction
+387	· Safety index
+388	 ·
+389	Today's news ·
+390	 · Mumu fan meeting: citizens flocked in, donations +300
+391	Mumu fan meeting
+392	Donations +300
+393	New weather:
+394	Start next day
+395
+396	Paused
+397	New
+398	En route
+399	Decision needed
+400	Investigating
+401	Returning
+402	Report:
+403	· tap to view
+404	Left
+405	Fatigue
+406	Stress
+407	Morale
+408	On duty
+409	Resting
+410	Eating
+411	Boarding
+412	unlocks at this rank
+413	Upgrade
+414	Max level
+415	Upkeep
+416	/day
+417	· Staff
+418
+419	You can also tap an empty lot (yellow +) on the map to build.
+420	Officers
+421	View job posting
+422	Unassigned
+423	Fatigue
+424	· Morale
+425	· Specialty
+426	Cars available
+427	 · Officers on standby
+428	· Difficulty
+429	· Needs
+430	 · Reward
+431	Time left
+432	Dispatch
+433	Make decision
+434	View status
+435	No calls right now. The city is peaceful.
+436	Recent reports
+437	 · Reward
+438	Safety index
+439	· Satisfaction
+440	· Theft and noise rise at night (22–5h), accidents at rush hour.
+441	Pop.
+442	0k
+443	Crime
+444	Satisfaction
+445	Traffic
+446	Patrol boosted today
+447	Boost patrol
+448	Done
+449	rank required
+450	Music
+451	Sound effects
+452	Ambience (city, office, rain)
+453	Language
+454	한국어
+455	Read radio chatter aloud (radio static and effects still play when off)
+456	Play siren
+457	Radio chatter
+458	Mumu bark
+459	Promotion fanfare
+460	Radio
+461	If a scene decision waits too long, the team decides on its own
+462	Save now
+463	Backup code
+464	Restore
+465	New game
+466	How to play
+467	Tap a call card on the left, pick officers and dispatch them. On scene, read the clues and choose a response. Solving cases raises budget, satisfaction and rating; enough rating promotes your station. Drag to pan the map, pinch or use +/− to zoom. One day is 4 real minutes.
+468	Version v
+469	· Build #
+470	(KST). Progress is saved automatically in this browser.
+471	F
+472	M
+473	EXP
+474	· Daily pay
+475	Assignment
+476	Assign
+477	Training subject
+478	Train 150
+479	Reward 120
+480	Rank cap
+481	Promote
+482	Transfer
+483	This case has already been handled
+484	· Officers needed
+485	· Cars available
+486	 · Key skill
+487	· Fatigue
+488	No officers available.
+489	Mumu comes along (search success ↑)
+490	No cars
+491	Scene clues
+492	How will you respond?
+493	focus
+494	Status:
+495	Assigned:
+496	, Mumu
+497	Case report
+498	Case
+499	District
+500	Response
+501	Expected success
+502	Rating
+503	OK
+504	Story ·
+505	Next
+506	What will you do?
+507	· Reward
+508	Claim
+509	Story
+510	Start
+511	Locked
+512	Latest news
+513	No news yet. Random events happen when the day changes.
+514	Operations stats
+515	Today (
+516	)
+517	Income
+518	Expenses
+519	Last
+520	 days
+521	· Solved
+522	· Unsolved
+523	· Expired
+524	· Net
+525	Green = solved, red = unsolved/expired
+526	Daily stats build up as days end.
+527	Total solved
+528	· Total dispatches
+529	· Rating
+530	Station mascot
+531	Police dog
+532	Honorary officer
+533	· EXP
+534	· Times petted
+535	White fur, round face, sparkling eyes. The youngest member of our station, with a "Mumu" name tag on his chest.
+536	Pet him · restore officer morale
+537	Available again in
+538	All officers morale +6
+539	Visit and comfort citizens
+540	All districts satisfaction +1
+541	Search help: bring him on missing person and lost child calls to raise success
+542	. As a police dog he's even better now.
+543	(building the K-9 center makes him stronger).
+544	Honorary officer special: fan-meeting donations come in now and then.
+545	Job posting
+546	Hiring cost
+547	· Capacity
+548	· Candidates change daily.
+549	Specialty
+550	· Judgment
+551	· Civility
+552	Hire
+553	New candidates 50
+554	Station is full. Promote your station to raise capacity.
+555	Staff
+556	No officers assigned. Assign them in the Staff tab.
+557	built!
+558	hired as Officer!
+559	training started (2h)
+560	promoted!
+561	Transferring an officer to another station cannot be undone.
+562	Confirm transfer
+563	Cancel
+564	transferred
+565	Choose officers to dispatch
+566	No cars available
+567	Investigating…
+568	Research done:
+569	Reward +
+570	Continue
+571	Station rating
+572	/ next rank
+573	at
+574	· top rank
+575	Rating comes from solving cases, building and upgrading, research and stories. Citizen satisfaction and safety matter, not arrest counts.
+576	Reached
+577	Mumu: Woof! Everyone perked up
+578	Mumu comforted the citizens
+579	Radio:
+580	Saved
+581	Copy and keep this code. Paste it into Restore to come back to this point.
+582	Copy
+583	Copied
+584	Long-press to copy it manually
+585	Restore backup
+586	Paste a backup code
+587	Restored
+588	Not a valid backup code
+589	Start over
+590	All progress will be erased. Getting a backup code first is recommended.
+591	Reset
+592	unlocks at rank
+593	Welcome back!
+594	While you were away for
+595	, the station ran quietly.
+596	Budget +
+597	Staff fatigue also recovered. (Rewards up to 8 hours)
+598	Clock in!
+599	Station (continue)
+600	MUMU Police Story v
+601	· Updated
+602	(KST) · Build #
+603	Mumu Police Station
+604	Morning
+605	Avante
+606	Sonata
+607	Grandeur
+608	Sportage
+609	Carnival
+610	Import sedan
+611	Ray
+612	Tucson
+613	ABCDEFGHJKLMNPRSTUVWXYZABCDEFGHJKLMN
+614	Minjun,Seojun,Doyun,Hyunwoo,Jiho,Junhyuk,Taeyun,Gunwoo,Sungmin,Donghyun,Jaewon,Seungho,Youngsoo,Sangchul
+615	Seoyeon,Jiwoo,Haeun,Sua,Minseo,Jimin,Yerin,Chaewon,Yujin,Sohee,Dain,Eunbi,Mikyung,Junghee
+616	Office worker
+617	Shop owner
+618	Student
+619	Delivery rider
+620	Taxi driver
+621	Civil servant
+622	Nurse
+623	Salesperson
+624	Freelancer
+625	Homemaker
+626	Site manager
+627	Restaurant owner
+628	No license
+629	License suspended
+630	Valid
+631	Taxi
+632	City bus
+633	Porter truck
+634	Patrol car
+635	Police
+636	Mumu 2
+637	Mumu 4
+638	Mumu 6
+639	Mumu 8
+640	The suspect is running! Chase him
+641	Tackled
+642	Blocked with the patrol car
+643	Mumu blocked the way
+644	Suspect
+645	! Go over and arrest
+646	Lost the suspect on foot
+647	 stopped · awaiting test
+648	Red-light violation witnessed!
+649	— stop it with the siren
+650	Secondary crash! Protect the rear with a warning triangle and lights
+651	Control to Mumu 1, another rear-end crash behind the accident scene!
+652	The car pulled over. Get out and make the stop
+653	Backup unit
+654	Mumu 5
+655	Mumu 3
+656	, backup en route. Heading toward the fleeing car.
+657	Control copies. Join up with Mumu 1.
+658	Control to Mumu 1,
+659	fireworks festival crowd safety support needed. Large crowd gathering.
+660	Mumu 1, en route.
+661	Fireworks festival
+662	On scene at the fireworks festival. Starting road closures and crowd management.
+663	Control to Mumu 1, crowd crush risk at the subway-side exit! Disperse immediately!
+664	Control to Mumu 1, lost child reported at the festival. Boy, 7, yellow hat.
+665	Mumu 1, searching.
+666	N
+667	E
+668	W
+669	road closed
+670	Crowd crush risk
+671	x
+672	No crowd incidents
+673	Crowd guidance
+674	Lost child not found
+675	Fireworks over. Visitors have gone home, roads reopened.
+676	Fireworks festival safety
+677	The keys to large-event safety: cut off vehicle routes, spread the crowd across exits, and handle lost children and emergencies.
+678	Ask organizer to declare the end
+679	Request voluntary dispersal (police broadcast)
+680	1st dispersal order
+681	2nd dispersal order
+682	3rd dispersal order
+683	Direct dispersal (riot unit)
+684	Residents' livelihood rally (reported)
+685	Rally to halt construction (unreported, blocking road)
+686	reported outdoor rally about to start. Maintain order and manage traffic.
+687	unreported rally blocking the road. Check the scene.
+688	On scene at the rally. About
+689	 participants.
+690	Control to Mumu 1, scuffle at the rally! Act now!
+691	Control, Mumu 1. Some participants are pushing the police line with steel pipes.
+692	Control copies. Collect evidence, then arrest in the act.
+693	The organizers declared the rally over and dispersed on their own.
+694	Time ran out without dispersal; another unit took over.
+695	Peaceful reported rally:
+696	— infringes freedom of assembly
+697	Disperse immediately.
+698	A lawful rally is not subject to dispersal!
+699	Direct dispersal without a riot unit

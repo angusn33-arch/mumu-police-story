@@ -1,0 +1,574 @@
+700	A riot unit must be deployed first
+701	Procedure out of order:
+702	(next step:
+703	Wrong order. Next step is
+704	Attention organizers. Please declare this rally over.
+705	This rally was not reported and is occupying the roadway. Please disperse voluntarily.
+706	This is the 1st dispersal order. Disperse immediately.
+707	This is the 2nd dispersal order. Disperse immediately.
+708	This is the 3rd dispersal order. If you do not comply, we will disperse you directly.
+709	We are now beginning direct dispersal. Please move safely.
+710	Police broadcast:
+711	Lawful procedure followed (end request → voluntary dispersal → 3 orders → direct dispersal)
+712	The riot unit moved participants to the sidewalk along the police line. Dispersed with no injuries.
+713	Peaceful rally protected — no dispersal attempt
+714	Police line
+715	Dialogue police engaged
+716	No contact with organizers
+717	Scuffles
+718	No clashes
+719	Violent offenders not arrested
+720	Reporting end of rally situation.
+721	Reported rally kept orderly
+722	Unreported rally dispersed
+723	Under the Assembly and Demonstration Act, dispersal is only allowed for rallies that were not reported or can no longer be kept orderly due to violence, and must follow: request to declare the end → request voluntary dispersal → 3+ dispersal orders → direct dispersal. Peaceful rallies must be protected.
+724	Rally management
+725	· Tension
+726	% · Left
+727	s
+728	/2 · Dialogue
+729	not yet
+730	· Riot unit
+731	· Current step:
+732	none
+733	Request riot unit
+734	Waits behind the police line. Needed for direct dispersal
+735	Broadcast:
+736	next step
+737	Listened to demands, asked for safe cooperation
+738	Threatening warning raised tension
+739	Explained march route and times
+740	Tension
+741	Evidence of violence collected
+742	Evidence collected — you can arrest now
+743	Arrest without evidence
+744	Violent offender arrested in the act (Miranda warning)
+745	Violent offender taken in
+746	Requesting one riot police platoon.
+747	Riot unit arrived — waiting behind the police line
+748	Snowplow
+749	Plow 01
+750	Control to Mumu 1, escort the snowplow work zone. Follow behind with your lights on.
+751	Mumu 1, will escort.
+752	Snowplow escort stopped. Another unit takes over.
+753	Snowplow zone escort complete. Road reopened.
+754	Snowplow escort done! Budget +250 · Rating +20
+755	Mumu 1,
+756	pursuing a fleeing car! Requesting backup!
+757	Control copies, nearby units responding.
+758	You nearly hit a pedestrian! Field score −8
+759	Arrest violent offender
+760	Violent offender
+761	A participant pushing the police line with a steel pipe.
+762	Record video and photos as evidence
+763	Secure evidence first
+764	Arrest in the act — state the offense, reason for arrest and right to counsel
+765	Talk to the organizer (dialogue police)
+766	Talk to the organizer
+767	Organizer
+768	We reported this and we'll keep it peaceful. Are the police here to silence us?
+769	We can't live with this construction noise! The district office won't answer, so we came out to the road.
+770	Listen to their demands and ask for help keeping it safe
+771	Dialogue police
+772	Explain the march route, end time and use of sidewalks
+773	Warn: "Disperse now or everyone gets arrested"
+774	Set up police line (
+775	Police line set up
+776	Rally menu
+777	Protect lost child · hand over to guardian
+778	Lost child handed to guardian
+779	Lost child handed over to guardian.
+780	Mumu comforted the child. Handed over to the guardian
+781	Handed over to the guardian
+782	 road closure (
+783	 closed to traffic — cars turn back
+784	Guide the crowd (whistle)
+785	"Move slowly please! Spread out toward this exit!"
+786	Breath test
+787	Traffic stop
+788	Arrest
+789	Investigate
+790	Enter car
+791	Mumu hopped in too
+792	Stop the car first
+793	Control to all units, wanted vehicle
+794	plate
+795	driving in the area. Apprehend if spotted.
+796	Mumu 1, loud and clear.
+797	Following too closely
+798	Improper lane change
+799	Distracted driving
+800	call received. Respond.
+801	Secure dashcam (
+802	 car)
+803	 car driver statement
+804	Take photo ·
+805	 side (
+806	Place warning triangle
+807	Accident menu
+808	 side scene photo (
+809	Warning triangle placed — behind the crash
+810	Triangle placed (
+811	ahead of the crash,
+812	wrong lane,
+813	m) — 25–80 m behind, same lane is best
+814	Secure dashcam —
+815	 car
+816	Why do you want my dashcam? It wasn't my fault…
+817	Sure, take the footage if you need it.
+818	Voluntary submission with driver consent (sign form)
+819	Lawfully obtained evidence
+820	Pull the memory card without consent
+821	Get the footage from the insurer later
+822	That car
+823	cut in suddenly
+824	ran the light
+825	braked suddenly
+826	! I was driving normally.
+827	I was driving slowly in my lane and that car hit me.
+828	· Other car
+829	Alcohol screening:
+830	detected → test
+831	not detected
+832	Screen for alcohol with the contactless detector
+833	Always check accident drivers for alcohol
+834	Take a written statement and contact info
+835	Traffic accident
+836	· two-car crash ·
+837	Check for injuries
+838	Check drivers and passengers
+839	Call 119 ambulance
+840	Transport the injured
+841	Call a tow truck
+842	When damage is too heavy to drive away
+843	Have cars moved to the shoulder
+844	Minor crash, after photos
+845	Decide fault and close the scene
+846	Keep investigating
+847	Lights
+848	Triangle
+849	Injured
+850	Photos
+851	Dashcam
+852	Statements
+853	Tow/move
+854	2nd crash
+855	Patrol car parked behind with lights on
+856	(bad position)
+857	→ 119 transport
+858	→ someone is injured!
+859	(none)
+860	Scene photos
+861	/4 sides
+862	Dashcams
+863	Statements & alcohol check
+864	Tow or move vehicles
+865	Secondary crash
+866	 car dashcam not secured
+867	 car dashcam submitted voluntarily
+868	 car dashcam taken without consent (illegally obtained evidence)
+869	You'll get the dashcam footage later
+870	Dashcam footage secured:
+871	 car driver caught drunk (
+872	 car alcohol screening
+873	 car statement taken
+874	Car B passenger
+875	Car A driver
+876	Car B driver
+877	 complains of neck and back pain
+878	Nobody is hurt
+879	Traffic accident scene, 1 injured. Requesting 119.
+880	Ambulance
+881	119 ambulance arrived — transporting the injured
+882	Moved cars before photos (evidence lost)
+883	Towed (heavy damage)
+884	Towed (overkill for a minor crash)
+885	Requesting a tow truck.
+886	Tow truck
+887	Tow
+888	Tow truck arrived
+889	Crashed cars towed — lane reopened
+890	Drove a badly damaged car away
+891	Moved to shoulder, traffic restored quickly
+892	 car dashcam
+893	Decide fault
+894	No dashcam footage secured. You'll have to judge from statements and photos.
+895	/4 sides · Statements
+896	Car A (
+897	) at fault —
+898	Car B (
+899	Both at fault
+900	Investigate more
+901	Both cars change into the same lane at once and touch
+902	 car's driver was looking at a phone and rear-ended the slow
+903	 car
+904	 car slowed and the tailgating
+905	 car rear-ended it
+906	 car changed lanes without signaling and sideswiped
+907	 car
+908	Rear protected by patrol car lights
+909	No rear protection
+910	Warning triangle placed correctly
+911	Triangle badly placed
+912	No warning triangle
+913	 occurred
+914	Injury check skipped
+915	Injured left untreated (no 119)
+916	Injured transported via 119
+917	 car alcohol check skipped
+918	Crashed cars left in the road (jam continues)
+919	Correct fault decision (dashcam evidence)
+920	Correct fault decision (weak evidence)
+921	Wrong fault decision (answer:
+922	Car A
+923	Car B
+924	Both
+925	Traffic accident scene cleared. Traffic flowing.
+926	What happened
+927	1 injured.
+928	No injuries.
+929	Order: protect the rear (lights, triangle) → help the injured → preserve evidence with photos and dashcams → statements and alcohol checks → move or tow → decide fault.
+930	Yes, thanks for your work.
+931	Okay, I'll get out.
+932	Okay, I'll blow.
+933	…I'm sorry. It was my fault.
+934	Thank you. Have a good one.
+935	I didn't drink a single drop!
+936	Why? I really didn't drink.
+937	(reluctantly) Fine, I'll blow.
+938	No way. Isn't your machine broken?
+939	See? Told you I didn't drink.
+940	I had one drink with dinner, that's okay, right?
+941	I only had one glass…
+942	Okay, I'll try.
+943	I don't trust this reading. Please do a blood test.
+944	Phew, thank goodness.
+945	Ah… yes, yes.
+946	Yes… (hands trembling)
+947	Yes…
+948	(hangs head) I was going to call a designated driver…
+949	Oh, yes. Thank you.
+950	A checkpoint? I'm busy.
+951	Why should I get out?
+952	I'm not blowing. Why should I?
+953	I'm in a hurry, please be quick.
+954	Ugh, I'm in a rush…
+955	Yes, quickly please.
+956	Yes, thank you!
+957	The car smells of alcohol
+958	Flushed face and bloodshot eyes
+959	Slurred, drawn-out speech
+960	Strong smell of mouthwash
+961	Hands trembling, avoiding eye contact
+962	Not wearing a seatbelt
+963	Nothing unusual is visible
+964	Under 0.030% — below the legal limit
+965	0.030–0.080% — license suspension (100 points) · criminal charge
+966	0.080% or more — license revocation · criminal charge
+967	DUI checkpoint
+968	Traffic stop
+969	Suspect arrest
+970	Fled on foot
+971	Theft
+972	Theft suspect arrest
+973	· Time left
+974	Caller
+975	(the child sniffles) I can't… find my mom…
+976	Officer, over here!
+977	A car has stopped at the checkpoint. You walk up to the driver's window.
+978	Salute: "This is a DUI checkpoint. Thank you for your cooperation."
+979	Identify yourself and state the purpose
+980	Silently push the detector into the window
+981	Fast but rude
+982	Contactless alcohol detector
+983	● Alcohol detected
+984	● Not detected
+985	Pass — "Drive safely"
+986	When nothing is detected and no signs
+987	Ask them out → precise breathalyzer test
+988	When detected or there are signs of drinking
+989	Wait 30 s and screen again
+990	Check for false alarms from mouthwash or hand sanitizer
+991	Ask for and check the driver's license
+992	License check:
+993	The driver refuses the test. Warnings given
+994	Warn "Refusing the test means license revocation and criminal penalty", then ask again
+995	/3
+996	Treat as test refusal (arrest in the act)
+997	…Fine. I'll blow.
+998	The driver got out of the car. Choose what to do before the test.
+999	Have them rinse with water, then test
+1000	Prevents high readings from alcohol left in the mouth
+1001	Have them blow right away
+1002	You fit a new mouthpiece and tell them to blow long and steady.
+1003	Breathalyzer
+1004	Accept the blood test request and go to the hospital
+1005	Driver's right
+1006	"The breath test is enough" — refuse blood test
+1007	To the penalty decision
+1008	Final reading
+1009	(blood test result)
+1010	. Choose the penalty.
+1011	Send home
+1012	The driver can't drive any more. What about the car?
+1013	Call a designated driver or hand over to family
+1014	Tow it
+1015	Tell them to drive home carefully
+1016	You walk up to the driver's side of the pulled-over car.
+1017	Give your unit and name, explain why you stopped them
+1018	Notice required by the Police Duties Act
+1019	Demand the license right away
+1020	· Vehicle check:
+1021	Reported stolen
+1022	Clear
+1023	Grounds
+1024	Witnessed red-light violation
+1025	Speeding
+1026	 km/h measured (limit 60)
+1027	Issue red-light ticket (car ₩60,000)
+1028	Issue speeding ticket
+1029	Issue seatbelt ticket (₩30,000)
+1030	No license / stolen car → arrest in the act
+1031	All clear — remind them to drive safely
+1032	You approach the panting suspect.
+1033	Order: "Show your hands and sit down right there"
+1034	Ensure safety
+1035	Jump on him and pin him hard to the ground
+1036	You approach the stopped wanted car. The driver is still inside.
+1037	From a distance: "Turn off the engine and step out with your hands visible"
+1038	Open the door and drag them out
+1039	What are you doing…
+1040	State the alleged offense, reason for arrest, right to counsel and chance to explain
+1041	Miranda warning
+1042	Cuff first, talk later
+1043	Result
+1044	— report
+1045	Grade
+1046	pts
+1047	· Total field score
+1048	Response:
+1049	Case solved
+1050	Mumu helped search
+1051	· Case reward +
+1052	— passed on for further investigation.
+1053	Gave unit and reason
+1054	Demanded without explanation
+1055	Seatbelt ticket
+1056	Red-light ticket
+1057	Red-light ticket without grounds
+1058	Speeding ticket (
+1059	Speeding ticket without a reading
+1060	Stolen car recovered
+1061	Unlicensed driver caught
+1062	Car theft
+1063	Driving without a license
+1064	transport to the station
+1065	The suspect is in your patrol car.
+1066	.
+1067	Arrest attempt without grounds
+1068	Let go
+1069	Drunk driver missed
+1070	No alcohol screening
+1071	Kept distance · ordered out
+1072	Excessive force
+1073	Miranda warning given
+1074	No Miranda warning — arrest may be unlawful
+1075	Theft suspect caught
+1076	Theft suspect caught. Transporting.
+1077	Cuffed and taken in. Get in the patrol car and
+1078	Breath test of fleeing driver
+1079	Wanted car caught
+1080	Wanted car driver caught. Transporting.
+1081	Wanted
+1082	Polite notice
+1083	Rude manner
+1084	License check found
+1085
+1086	Let a drunk driver through
+1087	Quick and correct pass
+1088	License check skipped
+1089	Nothing
+1090	Precise test without grounds (complaint risk)
+1091	Test refusal handled after 3 warnings
+1092	Warnings given
+1093	 only — refusal may not hold up
+1094	Test refusal: license revoked · criminal charge
+1095	Tested after mouth rinse
+1096	Rinse skipped — reading may be distorted
+1097	Blood test request accepted
+1098	Accompanied to hospital for blood test (40 min)
+1099	Blood test refused — may be unlawful
+1100	Correct penalty decision
+1101	Wrong penalty decision (answer:
+1102	below limit
+1103	suspension
+1104	revocation
+1105	Rinse skipped, reading higher than actual
+1106	Designated driver / family handover
+1107	Handed the wheel back to a drunk driver
+1108	DUI test refusal · fleeing
+1109	DUI · fleeing
+1110	Actual level
+1111	· Measured
+1112	Road Traffic Act: driving at 0.03% or more is banned · 0.03–0.08% license suspension (100 points) · 0.08% or more, or refusal, license revocation. Key steps: mouth rinse before testing, honoring the driver's blood test request, and warning of the penalty for refusal.
+1113	 signaled to pull over
+1114	 rammed the fleeing car
+1115	Fleeing car stopped! Get out and arrest
+1116	Lost the fleeing car
+1117	Control to all units, snow has iced the roads. Slow down and watch your braking distance.
+1118	Mumu 1, copy.
+1119	Control to all units, rain has made roads slippery. Drive safely.
+1120	Control to all units, thick fog, poor visibility. Headlights on and slow down.
+1121	On scene at the traffic accident. Preventing secondary crashes.
+1122	call timed out — handed to another unit
+1123	Suspect handed over. Back on patrol.
+1124	Transport complete
+1125	The suspect was handed over for custody. (
+1126	Budget +300 · Field score +15
+1127	Awaiting test
+1128	Pulled over
+1129	Can arrest
+1130	Fleeing
+1131	Wanted car
+1132	Awaiting tow
+1133	Ran red
+1134	Roadblock
+1135	Close road
+1136	Crowd
+1137	Lost child
+1138	Rally (reported)
+1139	Unreported rally
+1140	Evidence taken
+1141	Violent
+1142	Snowplow escort
+1143	/35s
+1144	City map
+1145	Tap anywhere to set a GPS destination. Yellow = calls, red = wanted car, orange = DUI checkpoint.
+1146	Clear destination
+1147	Destination
+1148	 set as destination
+1149	· Left
+1150	— tap to set GPS
+1151	No pending calls. Patrol freely.
+1152	Recent radio
+1153	Field record
+1154	· Rating
+1155	· Calls handled
+1156	· Arrests
+1157	DUI tests
+1158	· Suspended
+1159	· Revoked
+1160	· Refused
+1161	· Missed
+1162	Sound
+1163	Sound effects (engine, siren)
+1164	Ambience (city, rain)
+1165	Read radio aloud
+1166	Request backup unit
+1167	A fellow patrol car chases and rams the fleeing car
+1168	Request roadblock
+1169	A backup car blocks the road ahead of the fleeing car
+1170	s until available
+1171	Volunteer for rally duty
+1172	Keep a reported rally orderly or respond to an unreported one (also happens automatically 1–5 PM)
+1173	Volunteer for event safety
+1174	Fireworks festival at tourist area/park (also happens automatically at 7:30 PM)
+1175	Change shift (day/night)
+1176	Shift change
+1177	Drunk drivers are caught most often 10 PM–4 AM around the nightlife district.
+1178	Day shift (09:00)
+1179	Night shift (21:00)
+1180	Late-night shift (00:30)
+1181	Keep the current time
+1182	Station
+1183	Field score
+1184	Interact
+1185	Siren
+1186	DUI
+1187	check
+1188	Map
+1189	buddy
+1190	GPS set
+1191	No backup units available right now
+1192	Backup unit is on its way
+1193	Police backup
+1194	A backup car is blocking the road ahead
+1195	Shift changed
+1196	Checkpoint closed · Budget +
+1197	No patrol car nearby
+1198	You need to be in a patrol car
+1199	End DUI checkpoint
+1200	Cars tested
+1201	Refusals
+1202	Fled the checkpoint
+1203	Drunk drivers missed
+1204	End checkpoint and pack up
+1205	Keep checking
+1206	Get out and stand on the road
+1207	Stand in the middle of a road (not an intersection) to set up
+1208	DUI checkpoint started.
+1209	DUI checkpoint set! Traffic stops in both directions
+1210	Mumu patrols with you (bonus on missing/child calls)
+1211	Mumu rests at the station
+1212	Return to the station?
+1213	Go straight to station management from here. Ongoing checkpoints and calls stay as they are.
+1214	To station management
+1215	Keep patrolling
+1216	On foot
+1217	Exit car
+1218	end
+1219	Rally ·
+1220	Reported rally
+1221	% · Police line
+1222	Dialogue & order
+1223	Fireworks safety ·
+1224	Road closures
+1225	/4 · Crowd
+1226	% · Guided
+1227	Find the lost child
+1228	Lights on, follow close behind the snowplow ·
+1229	Foot chase!
+1230	Suspect in black · get close to tackle (Mumu chases too)
+1231	Transporting
+1232	→ Mumu Police Station
+1233	Pursuit!
+1234	· ram it or block it to stop it
+1235	Fleeing car stopped
+1236	Get out, walk up and arrest
+1237	Searching for wanted car
+1238	· red dot on the map
+1239	m · Left
+1240	DUI checkpoint
+1241	Tested
+1242	 · walk up to stopped cars to test
+1243	Free patrol
+1244	· turn on the siren and follow a car to pull it over
+1245	Field duty begins
+1246	This is the yard of Mumu Police Station. Move with the left joystick, and next to a patrol car press
+1247	.
+1248	Stand in the middle of a road (not an intersection) and press
+1249	DUI check
+1250	→ walk up to stopped cars for a
+1251	Siren on in your patrol car and follow a car for 1 second to pull it over
+1252	Pursuit
+1253	Ram or block fleeing cars, then get out to arrest and transport. You can also request a roadblock on the radio
+1254	Protect the rear with your patrol car lights → triangle 25–80 m behind in the crash lane → check injuries/119 → photos from all sides → dashcams → statements/alcohol → tow → decide fault
+1255	Rallies
+1256	Protect peaceful reported rallies with a police line and dialogue. Only unreported or violent rallies: request end → request voluntary dispersal → 3 dispersal orders → direct dispersal. Collect evidence before arresting violent offenders
+1257	Seasonal events
+1258	7:30 PM fireworks festival: close roads on 4 sides, disperse the crowd hotspot, find the lost child. On snowy days, escort the snowplow with lights on
+1259	Traffic enforcement
+1260	Pull over red-light runners and speeders (orange tag overhead) with the siren and issue tickets
+1261	Keyboard: WASD/arrows move, E car, Q siren, F interact, C checkpoint, M map
+1262	Start shift
+1263	Shift log
+1264	 · field duty
+1265	Shift rating
+1266	Calls handled
+1267	Arrests & transport
+1268
+1269	DUI caught (suspension/revocation)
+1270	Tickets issued
+1271	Budget change
+1272	Your field score rises the more you follow procedure and look after public safety.
+1273	To the station

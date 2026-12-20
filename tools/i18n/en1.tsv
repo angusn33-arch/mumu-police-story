@@ -1,0 +1,332 @@
+0	MUMU Police Story
+1	Pixel-art police game. Run an isometric police station (build facilities, hire and promote officers, dispatch to cases) and drive a patrol car freely through a top-down GTA2-style city on field duty. Set up DUI checkpoints on any road and follow the real procedure from screening to mouth rinse, breath test and penalty; make traffic stops, chase fleeing cars, arrest and transport suspects. Mumu the white puppy mascot comes along.
+2	MUMU Police
+3	Budget
+4	Rank
+5	Police box
+6	Satisf.
+7	Safety
+8	Day 1
+9	Game speed
+10	Calls
+11	Quests
+12	Awards
+13	Events
+14	Stats
+15	Mumu
+16	Field
+17	Dispatch
+18	Zoom in
+19	Zoom out
+20	Close
+21	Build
+22	Staff
+23	City
+24	Research
+25	Settings
+26	From a tiny police box to the nation's top police agency. Solve cases, earn the public's trust and grow together with Mumu.
+27	Station management
+28	Field duty
+29	h
+30	min
+31	Precinct
+32	Small station
+33	Large station
+34	Regional HQ
+35	Provincial agency
+36	National Police
+37	Officer
+38	Senior Officer
+39	Sergeant
+40	Lieutenant
+41	Captain
+42	Major
+43	Superintendent
+44	Senior Superintendent
+45	Deputy Commissioner
+46	Senior Deputy Commissioner
+47	Commissioner General
+48	Stamina
+49	Investigation
+50	Observation
+51	Driving
+52	Civility
+53	Judgment
+54	Teamwork
+55	Diligent
+56	Passionate
+57	Calm
+58	Cheerful
+59	Meticulous
+60	Kind
+61	Reserved
+62	KLPCJKJYJIHOSSKHASRH
+63	Minjun,Seojun,Doyun,Hyunwoo,Jiho,Junhyuk,Taeyun,Gunwoo,Sungmin,Donghyun,Jaewon,Seungho
+64	Seoyeon,Jiwoo,Haeun,Sua,Minseo,Jimin,Yerin,Chaewon,Yujin,Sohee,Dain,Eunbi
+65	Spring
+66	Summer
+67	Autumn
+68	Winter
+69	Spring:[
+70	Clear
+71	Cloudy
+72	Rain
+73	Fog
+74	],Summer:[
+75	],Autumn:[
+76	],Winter:[
+77	Snow
+78	Control room
+79	Receives calls and issues dispatch orders. With staff assigned, call time limits grow 10% per level.
+80	Front desk
+81	Handles citizen requests. Each assigned officer raises district satisfaction a little every hour.
+82	Garage
+83	Stores patrol cars. Cars available at once = level + 1.
+84	Staff lounge
+85	Recovers fatigue and stress while resting. Faster recovery each level.
+86	Traffic unit
+87	Traffic accident and traffic control success +5%/level.
+88	Detectives
+89	Theft and missing person success +5%/level.
+90	Cafeteria
+91	Staff morale recovers a lot at lunchtime (12:00).
+92	Investigations
+93	Fraud and voice phishing success +5%/level.
+94	Holding cells
+95	Theft and fraud rewards +15%.
+96	Gym
+97	Training venue. Training +1, and stamina slowly grows while resting.
+98	Forensics lab
+99	All case success +3%/level, investigation time -15%.
+100	Evidence room
+101	Case rewards +5%/level.
+102	Chief's office
+103	Government budget +8%/level.
+104	Cyber unit
+105	Cybercrime success +5%/level.
+106	K-9 center
+107	Mumu becomes a police dog. Bonus when searching for missing people and lost children.
+108	Helipad
+109	Disaster rescue success +15%, faster response.
+110	Residential
+111	Commercial
+112	Dept. store
+113	School
+114	Park
+115	Bank
+116	Subway station
+117	Airport
+118	Industrial park
+119	Tourist area
+120	Nightlife
+121	Lost property
+122	A citizen lost a bag and asked for help.
+123	Last stop was near the subway ticket gates
+124	The station's lost-and-found is still open
+125	Check lost-and-found and found-item reports
+126	Request nearby CCTV footage
+127	Just take contact details and return
+128	Lost child
+129	A child has been separated from their guardian.
+130	The child is wearing a yellow hat
+131	Guardian says they got separated near the fountain
+132	Search around the fountain first
+133	Ask for a PA announcement
+134	Tell the guardian to go home
+135	Noise complaint
+136	A neighbor dispute over upstairs noise may turn into a fight.
+137	Repeated late-night calls
+138	The upstairs family is unpacking after moving in
+139	Mediate between both sides
+140	Check the schedule with building management
+141	Just post a warning notice and leave
+142	Traffic accident
+143	Two cars collided at an intersection.
+144	No injuries, minor damage
+145	Both cars have dashcams
+146	Check dashcams and scene photos
+147	Only listen to both statements
+148	Wait without moving the cars
+149	Theft
+150	A shop reported missing goods.
+151	Door lock was broken
+152	Nearby CCTV shows part of the escape route
+153	Analyze CCTV route, then canvass
+154	Ask forensics to check for traces
+155	Just file the damage report
+156	Traffic control
+157	A broken traffic signal has jammed an intersection.
+158	Rush-hour traffic surge
+159	Repair crew arrives in 40 minutes
+160	Direct the intersection by hand
+161	Put up detour signs
+162	Wait until it is fixed
+163	Missing person
+164	A family reports an elderly relative did not return from a walk.
+165	Usually walks the park trail
+166	Last transit card use: subway station
+167	Focused search from the station to the park
+168	Re-check the family's statement
+169	Wait until someone calls
+170	Voice phishing
+171	A bank reports a customer about to wire money after a call from someone posing as an official.
+172	The victim is still at the bank counter
+173	The caller ID impersonated a public agency
+174	Coordinate an immediate payment freeze with the bank
+175	Analyze call records
+176	Book a visit for the next day
+177	Fraud
+178	A complaint was filed over investment money that was never returned.
+179	Copy of the investment contract secured
+180	Three similar complaints
+181	Compare the contract with the money trail
+182	Compare victim statements
+183	Call it a civil matter and close
+184	Disaster rescue
+185	Emergency: citizens stranded by severe weather.
+186	Riverside trail flooded
+187	2 citizens stranded, reachable by phone
+188	Joint rescue with the fire service
+189	Secure a detour access route
+190	Wait for the water to recede
+191	Event safety
+192	Request for crowd safety support at a fireworks festival.
+193	100,000 visitors expected
+194	Crowd concentrated at one subway exit
+195	Spread exits and deploy guides
+196	Tighten entrance control
+197	Keep normal patrol staffing
+198	Cybercrime
+199	Several people were scammed by fake second-hand listings.
+200	Many complaints about the same bank account
+201	Post history is being preserved
+202	Secure account and post records, then coordinate
+203	Collect victim statements
+204	Just ask the site to delete the post
+205	Mobile reporting link
+206	Call time limits +25%
+207	Courtesy training
+208	Satisfaction gain from solved cases +20%
+209	New patrol cars
+210	Travel time -30%
+211	Forensic kits
+212	All case success +8%
+213	Energy saving
+214	Facility upkeep -15%
+215	Community policing
+216	Patrol boost effect x2
+217	Drone search
+218	Missing/child/disaster success +15%
+219	AI situation analysis
+220	Auto-decisions become much more accurate
+221	Build the team
+222	Have 4 officers
+223	First case solved
+224	Solve 1 case
+225	Need a break
+226	Build the staff lounge
+227	Reliable police box
+228	Solve 10 cases
+229	Precinct promotion
+230	Station rank: Precinct
+231	Open Detectives
+232	Build Detectives
+233	First promotion
+234	1 officer at Senior Officer or above
+235	Modern facilities
+236	Get one facility to Lv.3
+237	Public trust
+238	Satisfaction 70
+239	Station rank: Small station
+240	Veteran station
+241	Solve 50 cases
+242	Station rank: Regional HQ
+243	First dispatch
+244	Issue your first dispatch order
+245	25 cases solved
+246	100 cases solved
+247	One week on duty
+248	Reach day 8
+249	One month on duty
+250	Reach day 31
+251	10 officers
+252	Pet Mumu 30 times
+253	Perfect day
+254	A day with 0 expired and 5+ solved
+255	Honorary officer Mumu
+256	Mumu appointed honorary officer
+257	Safe city
+258	Safety index 75
+259	The rookie's first day
+260	Woof! (runs to the entrance wagging his tail)
+261	Chief
+262	A rookie officer starts at our police box today. Looks pretty nervous.
+263	Rookie
+264	Salute! I'm the new officer starting today. I'll do my best!
+265	Give the rookie a tour yourself
+266	Rookie morale +20, judgment +4
+267	Pair them with a veteran
+268	Rookie teamwork +6, all staff morale +5
+269	Mumu and the lost child
+270	Citizen
+271	A child is crying in the park! She lost her mom.
+272	Sniff sniff… woof woof! (smells the child's handkerchief and dashes off)
+273	Search for the guardian with Mumu
+274	Mumu EXP +50, park satisfaction +6
+275	Ask for a PA announcement first
+276	Park satisfaction +3, rating +60
+277	Rescue in the blizzard
+278	Control
+279	Heavy snow has stranded dozens of cars on the hill road. Some citizens are trapped!
+280	(ears perk up at the snowfield) Woof!
+281	Call in all staff
+282	All staff fatigue +15, all districts satisfaction +4, rating +120
+283	Handle it in shifts
+284	Fatigue +5, all districts satisfaction +2, rating +80
+285	The veteran detective's last month
+286	Veteran
+287	Thirty years as a detective, and this is my last month. Seeing the young ones puts my mind at ease.
+288	There's one last thing I'd like to ask of you, sir.
+289	Have him teach investigation know-how
+290	All staff investigation +2, observation +2
+291	Throw a big farewell party
+292	Budget -300, all staff morale +15
+293	Station anniversary
+294	Today marks exactly one year since our station opened.
+295	(wearing a tiny party hat, very excited) Woof woof!
+296	Open house for citizens
+297	Budget -200, all districts satisfaction +3
+298	Staff awards ceremony
+299	All staff morale +12
+300	A thank-you letter
+301	Chief, a handwritten letter arrived: "Thanks to you I got my lost bag back. Please thank Mumu too."
+302	Pin the letter on the board
+303	All staff morale +10
+304	Write back and visit to say thanks
+305	Residential satisfaction +4, rating +60
+306	National station contest
+307	HQ
+308	Your station has reached the finals of this year's national police station contest.
+309	What should the presentation focus on?
+310	Focus on safety results
+311	Budget +2000 if safety ≥ 60, otherwise +800
+312	Focus on citizen satisfaction stories
+313	Budget +2000 if satisfaction ≥ 65, otherwise +800
+314	Mumu's appointment ceremony
+315	For comforting citizens and finding missing people, Mumu is hereby appointed honorary police officer.
+316	(sees the "Mumu" name tag on his chest and wags hard) Woof!
+317	Pin the name tag on yourself
+318	Mumu becomes honorary officer, all staff morale +10
+319	Hold the ceremony in front of citizens
+320	Mumu becomes honorary officer, all districts satisfaction +3
+321	A citizen who got help sent a handwritten letter. All districts satisfaction +1.5
+322	Local news feature
+323	Featured as a friendly police station. Rating +40
+324	Equipment check day
+325	Old equipment was replaced. Budget -200
+326	Merchants' meeting
+327	Crime prevention cooperation in the commercial district improved. Commercial crime -5
+328	Flu season
+329	Staff are worn out. All staff fatigue +10
+330	Special grant
+331	A special government grant was paid. Budget +500
