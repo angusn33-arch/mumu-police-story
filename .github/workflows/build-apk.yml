@@ -19,8 +19,12 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npx cap sync android
-      - name: Build debug APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Version
+        run: |
+          echo "VERSION_CODE=$((100+${{ github.run_number }}))" >> $GITHUB_ENV
+          echo "VERSION_NAME=$(grep -o "v:'[0-9.]*'" www/index.html | head -1 | cut -d"'" -f2)" >> $GITHUB_ENV
+      - name: Build debug APK and release bundle
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug bundleRelease
       - name: Rename APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk mumu-police-story.apk
       - uses: actions/upload-artifact@v4
@@ -39,11 +43,11 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          mkdir /tmp/out && cp mumu-police-story.apk /tmp/out/
+          mkdir /tmp/out && cp mumu-police-story.apk /tmp/out/ && cp android/app/build/outputs/bundle/release/app-release.aab /tmp/out/mumu-police-story-unsigned.aab
           git checkout --orphan apk
           git rm -rf --cached . > /dev/null
           git clean -fdx > /dev/null
-          cp /tmp/out/mumu-police-story.apk .
-          git add mumu-police-story.apk
+          cp /tmp/out/* .
+          git add mumu-police-story.apk mumu-police-story-unsigned.aab
           git commit -m "APK build ${{ github.run_number }}"
           git push -f origin apk
