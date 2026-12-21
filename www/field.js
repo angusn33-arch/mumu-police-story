@@ -366,8 +366,8 @@ function rallyStart(r){r.state='active';me(`집회 현장 도착. 참가자 약 
  if(!r.lawful){(FS.barriers=FS.barriers||[]).push({x:r.x-78,y:r.by*BW+32,axis:'h',crowd:1},{x:r.x+78,y:r.by*BW+32,axis:'h',crowd:1})}}
 function rallyUpdate(r,dt){
  if(r.state==='call'){if(Math.hypot(PL.x-r.x,PL.y-r.y)<280)rallyStart(r);return}
- if(r.state!=='active')return;r.t+=dt;
- const lineOk=r.line[0]&&r.line[1];r.tension+=dt*((r.lawful?.35:1.1)+(lineOk?-.2:.4));r.tension=clamp(r.tension,0,100);
+ if(r.state!=='active')return;r.t+=dt;riotUpdate(r,dt);if(r.sh&&r.sh.push)r.t=Math.min(r.t,r.dur-5);
+ const lineOk=(r.line[0]&&r.line[1])||(r.sh&&r.sh.hp>20);r.tension+=dt*((r.lawful?.35:1.1)+(lineOk?-.2:.4));r.tension=clamp(r.tension,0,100);
  if(r.tension>=100){r.inc++;r.tension=70;M.sfx('thud');radio('상황실에서 무무 1호, 집회 현장 몸싸움 발생! 즉시 조치 바람!','bad')}
  if(!r.lawful&&r.tension>65&&!r.vio){r.vio=1;const ps=FS.peds.filter(p=>p.kind==='protest');for(let i=0;i<2&&ps.length;i++){const p=ps.splice(ri(0,ps.length-1),1)[0];p.violent=1;p.col='#2a2a33'}radio('상황실, 무무 1호. 참가자 일부가 쇠파이프를 들고 질서유지선 밀치는 중.','bad','상황실 확인. 채증 후 현행범 체포 바람.')}
  r.ch=(r.ch||0)-dt;if(r.ch<=0){r.ch=3.2;if(Math.hypot(PL.x-r.x,PL.y-r.y)<320)M.sfx('chant')}
@@ -381,9 +381,9 @@ function rallyBroadcast(r,k){const exp=r.step+1;
  r.step=Math.max(r.step,k);
  const say=['','주최자께 알립니다. 집회를 종결 선언해 주시기 바랍니다.','이 집회는 신고되지 않았고 차도를 점거하고 있습니다. 자진 해산해 주시기 바랍니다.','1차 해산명령입니다. 즉시 해산하십시오.','2차 해산명령입니다. 즉시 해산하십시오.','3차 해산명령입니다. 불응 시 직접 해산합니다.','지금부터 직접 해산을 시작합니다. 안전에 유의해 이동하십시오.'][k];
  M.radioSay(say);ftoast('경찰 방송: '+say,'warn');
- if(k>=2){const ps=FS.peds.filter(p=>p.kind==='protest'&&!p.violent);const go=Math.ceil(ps.length*(k===6?1:.22));for(let i=0;i<go;i++)ps[i].gone=1}
- if(k===6){r.pts.push(['적법 절차(종결선언 요청→자진해산 요청→해산명령 3회→직접 해산) 준수',r.wrong?5:25]);later(4,()=>rallyEnd(r,'기동대가 질서유지선을 따라 참가자들을 인도로 이동시켰습니다. 부상자 없이 해산 완료.'))}}
-function rallyEnd(r,msg){if(r.state==='done')return;r.state='done';const pts=r.pts;
+ if(k>=2&&k<6){const ps=FS.peds.filter(p=>p.kind==='protest'&&!p.violent);const go=Math.ceil(ps.length*.22);for(let i=0;i<go;i++)ps[i].gone=1}
+ if(k===6){r.pts.push(['적법 절차(종결선언 요청→자진해산 요청→해산명령 3회→직접 해산) 준수',r.wrong?5:25]);if(r.sh){r.sh.push=1;ftoast('방패 대열 전진 시작','warn')}else later(4,()=>rallyEnd(r,'기동대가 질서유지선을 따라 참가자들을 인도로 이동시켰습니다. 부상자 없이 해산 완료.'))}}
+function rallyEnd(r,msg){if(r.state==='done')return;r.state='done';const pts=r.pts;if(r.bus){r.bus.gone=FS.t+1;r.bus.dead=1}if(r.sh){pts.push([`방패 대열이 공격 ${r.shieldHits||0}회를 막아냄`,Math.min(10,(r.shieldHits||0)*2)]);r.sh=null}
  if(r.lawful&&!r.wrong)pts.push(['평화 집회 보호 — 해산 시도 없음',20]);
  pts.push([`질서유지선 ${r.line[0]+r.line[1]}/2`,(r.line[0]+r.line[1])*6-4]);
  pts.push([r.talk?'대화경찰 소통':'주최 측과 소통 없음',r.talk?10:-8]);
@@ -392,15 +392,42 @@ function rallyEnd(r,msg){if(r.state==='done')return;r.state='done';const pts=r.p
  FS.peds.forEach(p=>{if(p.kind==='protest'||p.kind==='leader'||p.kind==='riot')p.gone=1});FS.barriers=(FS.barriers||[]).filter(b=>!b.crowd&&!b.rally);FS.rally=null;
  const s=S();s.stats.solved++;s.today.solved++;s.field.calls++;const d=s.dist.find(z=>z.id===DK[DMAP[r.by][r.bx]]);if(d)d.sat=clamp(d.sat+(r.wrong||r.inc?-3:3),0,100);
  me('집회 상황 종료 보고.');done({title:r.lawful?'신고 집회 질서 유지':'미신고 집회 해산',pts},`<div class="clue">${esc(msg)}<br>집시법상 해산은 신고하지 않았거나 폭력 등으로 질서를 유지할 수 없는 집회 등에만 가능하고, 종결 선언 요청 → 자진 해산 요청 → 3회 이상 해산명령 → 직접 해산 순서를 지켜야 합니다. 평화 집회는 보호 대상입니다.</div>`)}
+function riotDeploy(r){r.riot=1;me('기동대 1개 제대(방패조·체포조·채증조) 배치 요청.');
+ const bus=mkCar({x:r.x-110,y:r.by*BW+16,ang:Math.PI/2,state:'parked',kind:'civ',vt:'rbus',l:40});bus.col='#22315a';bus.model='기동대 버스';bus.plate='경찰';FS.cars.push(bus);r.bus=bus;
+ later(5,()=>{if(FS.rally!==r)return;const y0=r.lawful?r.by*BW+66:r.by*BW+6;
+  for(const p of FS.peds)if(p.kind==='protest'&&!r.lawful&&p.y<y0+14)p.y=y0+16;
+  r.sh={x1:r.x-84,x2:r.x+84,y:y0,face:r.lawful?-1:1,push:0,hit:0,hp:100,men:[]};
+  for(let i=0;i<14;i++)r.sh.men.push({i,rank:0,x:r.bus.x,y:r.bus.y,ph:0});for(let i=0;i<6;i++)r.sh.men.push({i,rank:1,x:r.bus.x,y:r.bus.y,ph:0});
+  M.sfx('thud');ftoast('기동대 하차 — 방패 벽 형성 중','good');radio('기동대 1제대 현장 도착. 방패 대열 형성, 명령 대기.','good')});
+ r.tension=Math.min(100,r.tension+5)}
+function riotUpdate(r,dt){const L=r.sh;if(!L)return;L.hit=Math.max(0,L.hit-dt);
+ L.men.forEach(m=>{const tx=m.rank?L.x1+20+m.i*26:L.x1+m.i*12.9,ty=L.y-(m.rank?L.face*12:0),d=Math.hypot(tx-m.x,ty-m.y);if(d>1){const k=Math.min(1,dt*60/d);m.x+=(tx-m.x)*k;m.y+=(ty-m.y)*k;m.ph+=dt*8}m.mv=d>1});
+ if(L.push){L.y+=L.face*7*dt;}
+ const far=r.by*BW+(L.face>0?78:-14);
+ for(const p of FS.peds){if(p.kind!=='protest'||p.gone)continue;if(p.x<L.x1-8||p.x>L.x2+8)continue;
+  const rel=(p.y-L.y)*L.face;if(rel<12){p.y=L.y+L.face*12;if(L.push)p.home=[p.home[0],p.y+L.face*30]}
+  if(L.push&&(p.y-far)*L.face>0){p.leave=(p.leave||0)+dt;if(p.leave>1.5)p.gone=1}
+  if(p.violent&&!L.push&&rel<18){p.hitT=(p.hitT||0)-dt;if(p.hitT<=0){p.hitT=rnd(1.2,2.4);L.hit=.25;L.hp=Math.max(0,L.hp-3);M.sfx('thud');r.tension=Math.min(100,r.tension+2);r.shieldHits=(r.shieldHits||0)+1}}}
+ if(L.push&&!FS.peds.some(p=>p.kind==='protest'&&!p.gone)){L.push=0;rallyEnd(r,'방패 대열이 천천히 전진해 참가자들을 인도로 이동시켰습니다. 부상자 없이 해산 완료.')}}
+function drawRiot(r){const L=r.sh;if(!L)return;const sh=L.hit>0?(Math.random()-.5)*2:0;
+ for(const m of L.men){const [x,y]=[m.x-vx0+sh,m.y-vy0];chib({k:'patrol',s:'#efc39f',h:'#222',f:false,u:'#1e2f5c'},m.x+sh,m.y,L.face>0?Math.PI:0,m.mv,m.ph);
+  b.fillStyle='#e8ecf2';b.fillRect(Math.round(x-4),Math.round(y-18),9,4);b.fillStyle='#1b2340';b.fillRect(Math.round(x-4),Math.round(y-15),9,1);
+  if(!m.rank){const sx=Math.round(x-6),sy=Math.round(y-12+(L.face>0?2:0));b.fillStyle='rgba(190,215,240,.72)';b.fillRect(sx,sy,13,15);b.strokeStyle='#5f7390';b.lineWidth=1;b.strokeRect(sx+.5,sy+.5,12,14);b.fillStyle='rgba(255,255,255,.75)';b.fillRect(sx+2,sy+2,1,10);b.fillStyle='#1e2f5c';b.fillRect(sx+3,sy+6,7,2)}
+  else{b.fillStyle='#f5c518';b.fillRect(Math.round(x-4),Math.round(y-8),9,1)}}
+ if(L.push){const [a,c]=[L.x1-vx0,L.y-vy0];b.fillStyle='rgba(245,197,24,.85)';b.fillRect(Math.round(a),Math.round(c+L.face*-22),L.x2-L.x1,1)}}
 function rallyMenu(r){FS.proc={kind:'rally',r,step:'menu'};
  show(`<h3 class="dh">집회·시위 관리</h3><p class="mut">${esc(r.topic)} · 긴장도 ${Math.round(r.tension)}% · 남은 ${Math.max(0,Math.round(r.dur-r.t))}초</p>
  <div class="clue" style="font-size:13px">질서유지선 ${r.line[0]+r.line[1]}/2 · 대화 ${r.talk?'완료':'안 함'} · 기동대 ${r.riot?'배치':'미배치'} · 진행 단계: ${r.step?DSTEP[r.step]:'없음'}</div>
- <div class="lst">${r.riot?'':opt('riot','기동대 배치 요청','질서유지선 뒤 대기. 직접 해산에 필요')}${[1,2,3,4,5,6].map(k=>opt('d'+k,'방송: '+DSTEP[k],k===r.step+1?'다음 순서':'')).join('')}${opt('close','닫기')}</div>`)}
+ <div class="lst">${r.riot?'':opt('riot','기동대 배치 요청','방패조·체포조·채증조 — 직접 해산에 필요')}${r.sh?(r.sh.push?opt('hold','방패 대열 정지 — 방어 유지',''):opt('push','방패 대열 전진 — 밀어내기','3차 해산명령 이후에만 적법')):''}${r.sh&&FS.peds.some(p=>p.violent&&!p.gone)?opt('grab','체포조 투입 — 폭력 행위자 검거','채증된 대상만 적법'):''}${[1,2,3,4,5,6].map(k=>opt('d'+k,'방송: '+DSTEP[k],k===r.step+1?'다음 순서':'')).join('')}${opt('close','닫기')}</div>`)}
 function rallyFx(v){const P=FS.proc,r=P.r;
  if(v==='close'){FS.proc=null;M.RT.lock=false;M.closeModal();return}
  if(P.step==='talk'){r.talk=1;if(v==='t1'){r.tension=Math.max(0,r.tension-35);r.pts.push(['요구사항 경청·안전 협조 요청',8])}else if(v==='t2'){r.tension=Math.min(100,r.tension+25);r.pts.push(['위협적인 경고로 긴장 고조',-12])}else{r.tension=Math.max(0,r.tension-15);r.pts.push(['행진 경로·시간 안내',5])}FS.proc=null;M.RT.lock=false;M.closeModal();ftoast(`긴장도 ${Math.round(r.tension)}%`,v==='t2'?'bad':'good');return}
  if(P.step==='vio'){const p=P.p;if(v==='ev'){p.ev=1;r.ev++;M.sfx('shutter');FS.flash=.18;r.pts.push(['폭력 행위 채증',6]);ftoast('채증 완료 — 이제 체포할 수 있어요','good')}else if(v==='arr'){if(!p.ev)r.pts.push(['채증 없이 체포',-6]);M.sfx('cuff');p.gone=1;r.arr++;r.pts.push(['폭력 행위자 현행범 체포 (미란다 고지)',12]);S().field.arrests++;r.tension=Math.max(0,r.tension-15);ftoast('폭력 행위자 연행','good')}FS.proc=null;M.RT.lock=false;M.closeModal();return}
- if(v==='riot'){r.riot=1;me('기동대 1개 제대 배치 요청.');later(6,()=>{for(let i=0;i<8;i++){const p=spawnPed('riot',r.x-56+i*16,r.by*BW+(r.lawful?66:4));p.kind='riot';p.fixed=1;p.col='#1e2f5c'}ftoast('기동대 도착 — 질서유지선 뒤에 대기','good')});r.tension=Math.min(100,r.tension+5);FS.proc=null;M.RT.lock=false;M.closeModal();return}
+ if(v==='riot'){riotDeploy(r);FS.proc=null;M.RT.lock=false;M.closeModal();return}
+ if(v==='push'){FS.proc=null;M.RT.lock=false;M.closeModal();if(r.lawful||r.step<5){r.wrong++;r.pts.push(['해산명령 절차 없이 방패로 밀어내기',-25]);r.tension=Math.min(100,r.tension+30);ftoast(r.lawful?'신고된 평화 집회를 밀어낼 수 없습니다!':'3차 해산명령까지 마친 뒤에만 밀어낼 수 있어요','bad');return}
+  r.sh.push=1;r.step=6;r.pts.push(['적법 절차(종결선언 요청→자진해산 요청→해산명령 3회→직접 해산) 준수',r.wrong?5:25]);M.radioSay('지금부터 직접 해산을 시작합니다. 안전에 유의해 인도로 이동하십시오.');ftoast('방패 대열 전진 — “밀지 말고 걸어서 밀착!”','warn');return}
+ if(v==='hold'){r.sh.push=0;FS.proc=null;M.RT.lock=false;M.closeModal();ftoast('방패 대열 정지','good');return}
+ if(v==='grab'){FS.proc=null;M.RT.lock=false;M.closeModal();const vs=FS.peds.filter(p=>p.violent&&!p.gone);for(const p of vs){if(!p.ev)r.pts.push(['채증 없이 체포조 투입',-6]);p.gone=1;r.arr=(r.arr||0)+1;r.pts.push(['체포조 — 폭력 행위자 현행범 체포',10]);S().field.arrests++}r.tension=Math.max(0,r.tension-20);M.sfx('cuff');ftoast(`체포조가 ${vs.length}명 검거`,'good');return}
  if(v[0]==='d'){FS.proc=null;M.RT.lock=false;M.closeModal();rallyBroadcast(r,+v.slice(1));return}
 }
 /* ---------- 폭설 제설차 호위 ---------- */
@@ -496,6 +523,11 @@ function cpValid(){if(PL.car)return null;const tx=PL.x>>4,ty=PL.y>>4;if(tx<0||ty
 function radio(m,k,reply){m=LOCR(m);reply=reply&&LOCR(reply);window.RLANG=RL();FS.msg.unshift(m);if(reply)FS.msg.unshift(reply);FS.msg=FS.msg.slice(0,8);ftoast('무전: '+m,k||'warn');M.radioSay(m,reply?()=>setTimeout(()=>{M.radioSay(reply);ftoast('무전: '+reply)},250):null)}
 function me(m){radio('무무 1호, '+m,'good','상황실 확인. 이상.')}
 function blocksOf(d){const out=[];for(let by=0;by<NB;by++)for(let bx=0;bx<NB;bx++)if(DK[DMAP[by][bx]]===d)out.push([bx,by]);return out}
+const CASEV={"lost": {"code": 2, "people": ["rep", "staff"], "esc": "신고자 재신고: “아직 아무도 안 왔어요, 가방 안에 회사 서류도 있어요!”", "acts": [["return", "본인 확인(신분증·내용물 대조) 후 습득물 인계", "유실물법"], ["lost112", "유실물 통합포털(LOST112) 등록·안내", "유실물법"], ["theftcase", "점유이탈물횡령 사건 접수, CCTV 확보·형사팀 인계", "형법 제360조(점유이탈물횡령)"], ["close", "분실 아님 확인 — 안내 후 종결", "현장 종결"]], "v": [{"truth": "누군가 습득해 역무실에 맡겨 둠", "say": {"rep": "검은 백팩인데 노트북이 들어 있어요. 30분 전에 개찰구 옆 의자에 두고 왔어요.", "staff": "아까 학생 한 명이 가방을 맡기고 갔어요. 보관실에 있어요."}, "ev": {"cctv": "개찰구 CCTV: 학생이 가방을 들고 역무실로 들어감"}, "ok": ["return"], "alt": ["lost112"], "danger": 0}, {"truth": "모르는 남성이 가방을 들고 가 버림", "say": {"rep": "검은 백팩인데 노트북이 들어 있어요. 의자에 두고 화장실 다녀왔더니 없어요.", "staff": "회색 점퍼 입은 남자가 가방 들고 2번 출구로 나가는 걸 봤어요."}, "ev": {"cctv": "회색 점퍼 남성이 가방을 들고 2번 출구로 나감 — 얼굴 식별 가능"}, "ok": ["theftcase"], "alt": ["lost112"], "danger": 0}, {"truth": "가방을 처음부터 집에 두고 나옴", "say": {"rep": "분명히 들고 나온 것 같은데… 개찰구 쪽에서 없어진 것 같아요.", "staff": "그 시간에 가방 놓고 간 분은 없었어요."}, "ev": {"cctv": "신고자가 가방 없이 개찰구를 통과하는 장면", "call": "가족과 통화 — 집 현관에 가방이 있음"}, "ok": ["close"], "alt": ["lost112"], "danger": 0}]}, "child": {"code": 1, "people": ["kid", "wit"], "esc": "목격자 재신고: “아이가 울면서 차도 쪽으로 걸어가요!”", "acts": [["verified", "보호자 신분증·관계(가족사진·등본) 확인 후 인계", "실종아동법"], ["quick", "보호자라는 사람에게 바로 인계", "확인 절차 생략"], ["prereg", "지문 등 사전등록 정보 조회로 보호자 연락", "실종아동법(지문 등 사전등록)"], ["station", "지구대에서 보호, 182 실종아동 접수", "실종아동법"]], "v": [{"truth": "보호자가 근처에서 아이를 찾고 있었음", "say": {"kid": "엄마랑 풍선 사러 왔어요… 이름은 지민이, 일곱 살이에요.", "wit": "아까 빨간 옷 입은 엄마가 “지민아” 부르면서 분수대로 갔어요."}, "ev": {"search": "분수대 근처에서 아이를 찾는 보호자 발견 — 휴대폰에 아이 사진"}, "ok": ["verified"], "alt": ["station"], "danger": 0}, {"truth": "보호자가 근처에 없음, 사전등록 정보 있음", "say": {"kid": "(계속 운다) 몰라요… 엄마 전화번호 몰라요…", "wit": "한 시간 넘게 혼자 있었어요. 어른은 못 봤어요."}, "ev": {"search": "주변 30분 수색 — 보호자 없음", "kics": "지문 사전등록 조회 — 보호자 연락처 확인"}, "ok": ["prereg"], "alt": ["station"], "danger": 0}, {"truth": "모르는 남성이 보호자인 척 접근", "say": {"kid": "저 아저씨 몰라요… 무서워요.", "wit": "아까부터 어떤 남자가 아이 손을 잡으려고 했어요.", "self": "제 조카예요. 그냥 데려가면 돼요."}, "ev": {"kics": "자칭 보호자 신원조회 — 아이와 관계 확인 안 됨", "cctv": "남성이 30분 전부터 아이 주변을 맴도는 장면"}, "ok": ["station"], "alt": [], "danger": 1}]}, "noise": {"code": 2, "people": ["rep", "opp", "mgr"], "esc": "신고자 재신고: “위층에 올라가서 따지겠다는 사람이 있어요, 싸움 날 것 같아요!”", "acts": [["mediate", "양측 분리 청취 후 계도·생활시간 조율", "현장 계도"], ["warn", "구두 경고 — 재발 시 처벌 고지", "경범죄처벌법 고지"], ["fine", "경범죄처벌법(인근소란 등) 범칙금 통고", "경범죄처벌법 제3조 제1항 제21호"], ["center", "층간소음 이웃사이센터 안내 + 보복 행위 경고", "공동주택관리법·이웃사이센터"]], "v": [{"truth": "이사 짐 정리로 생긴 일시적 소음", "say": {"rep": "저녁 내내 쿵쿵거려서 못 쉬겠어요.", "opp": "오늘 이사 와서 짐 정리 중이었어요. 정말 죄송합니다.", "mgr": "이사 신고 되어 있어요. 오늘까지예요."}, "ev": {"measure": "측정 — 간헐적 충격음, 밤 9시 이전"}, "ok": ["mediate"], "alt": ["warn"], "danger": 0}, {"truth": "상습 심야 음주 소란", "say": {"rep": "새벽마다 노래 부르고 소리 질러요. 이번 달만 다섯 번째예요.", "opp": "내 집에서 내가 노는데 무슨 상관이야!", "mgr": "그 집 민원이 계속 들어와요."}, "ev": {"measure": "측정 — 자정 넘어 고성·음악 계속"}, "ok": ["fine"], "alt": ["warn"], "danger": 0}, {"truth": "생활소음 수준, 신고자가 보복을 예고", "say": {"rep": "한 번만 더 하면 올라가서 가만 안 둬요.", "opp": "애들 다 자고 있어요… 저희도 무서워요.", "mgr": "두 집이 몇 달째 갈등이 있어요."}, "ev": {"measure": "측정 — 일상 생활소음 수준"}, "ok": ["center"], "alt": ["mediate"], "danger": 0}]}, "theft": {"code": 1, "people": ["own", "wit"], "esc": "점주 재신고: “방금 그 사람이 또 근처를 서성여요!”", "acts": [["case", "절도 사건 접수, CCTV 원본 확보·형사팀 인계", "형법 제329조(절도)"], ["insider", "내부자 소행 의심 — 고소 절차 안내·수사팀 인계", "형법 제356조(업무상횡령)"], ["error", "결제 오류 확인 — 사건 아님, 종결", "현장 종결"], ["blame", "수상해 보이는 손님을 범인으로 지목해 연행", "근거 없는 연행"]], "v": [{"truth": "외부 절도범이 물건을 들고 도주", "say": {"own": "진열대 물건이 통째로 사라졌어요.", "wit": "후드티 입은 남자가 가방을 불룩하게 해서 나갔어요."}, "ev": {"cctv": "후드티 남성이 진열대 물건을 가방에 넣고 나감", "kics": "인상착의 조회 — 동일 수법 전과자 수배 중"}, "ok": ["case"], "alt": [], "danger": 0}, {"truth": "마감 직원이 물건을 빼돌림", "say": {"own": "요즘 마감 후에 재고가 자꾸 비어요.", "wit": "손님은 별로 없었어요. 직원분만 계셨어요."}, "ev": {"cctv": "마감 시간 직원이 물건을 챙겨 뒷문으로 나감", "record": "재고 기록 — 특정 근무일에만 손실"}, "ok": ["insider"], "alt": ["case"], "danger": 0}, {"truth": "결제 단말기 오류로 생긴 착오", "say": {"own": "돈을 안 내고 간 손님이 있어요!", "wit": "그분 카드로 결제하는 거 봤는데요?"}, "ev": {"cctv": "손님이 계산대에서 카드로 결제하는 장면", "record": "결제 기록 — 승인 완료, 포스 연동 오류"}, "ok": ["error"], "alt": [], "danger": 0}]}, "missing": {"code": 1, "people": ["fam", "nbr"], "esc": "가족 재신고: “날이 어두워지는데 아직 연락이 없어요…”", "acts": [["alert", "실종 경보 문자·인근 순찰차·드론 공조 수색", "실종아동법·치매환자 실종 경보"], ["search", "주변만 도보 수색", "현장 수색"], ["found", "소재 확인 — 가족 연결 후 종결", "현장 종결"], ["wait", "24시간이 지나야 접수된다고 안내", "잘못된 안내 — 실종은 즉시 접수"]], "v": [{"truth": "치매 초기 어르신이 버스를 타고 이동", "say": {"fam": "아버지가 치매 초기세요. 휴대폰은 두고 나가셨어요.", "nbr": "오후에 버스정류장 쪽으로 가시는 걸 봤어요."}, "ev": {"cctv": "버스정류장 CCTV — 오후 3시 2번 버스 탑승", "gps": "배회감지기 위치 — 하천 산책로"}, "ok": ["alert"], "alt": ["search"], "danger": 0}, {"truth": "복지관 친구 집에 놀러 감", "say": {"fam": "어머니가 저녁 시간이 지났는데 안 들어오세요.", "nbr": "아까 복지관 친구분 댁에 간다고 하셨어요."}, "ev": {"call": "복지관 친구와 통화 — 함께 있음"}, "ok": ["found"], "alt": ["search"], "danger": 0}]}, "phishing": {"code": 1, "people": ["rep", "tel"], "esc": "은행 재신고: “피해자분이 다시 송금하겠다고 창구로 가요!”", "acts": [["stop", "인출 중단 — 통화 차단, 원격제어 앱 삭제", "전기통신금융사기 피해 환급법"], ["freeze", "지급정지 요청·피해구제 신청 안내·수사팀 인계", "전기통신금융사기 피해 환급법(지급정지)"], ["sting", "현금 수거책 현장 검거 — 잠복 배치", "형법 제347조(사기)"], ["ignore", "개인 금융 문제라며 안내만 하고 돌아간다", "직무 소홀"]], "v": [{"truth": "송금 직전, 기관 사칭 전화", "say": {"rep": "검찰청이라는데 제 계좌가 범죄에 연루됐대요. 안전계좌로 옮기래요.", "tel": "3천만 원을 현금으로 찾겠다고 하셨어요."}, "ev": {"call": "통화 내역 — 070 번호, 원격제어 앱 설치됨"}, "ok": ["stop"], "alt": ["freeze"], "danger": 0}, {"truth": "이미 이체 — 아직 인출 전", "say": {"rep": "벌써 이체했어요… 어떡해요.", "tel": "20분 전에 다른 은행으로 이체됐어요."}, "ev": {"bank": "수취 계좌 — 아직 출금 전"}, "ok": ["freeze"], "alt": [], "danger": 0}, {"truth": "수거책이 현금을 받으러 올 예정", "say": {"rep": "금감원 직원이 10분 뒤에 은행 앞으로 돈 받으러 온대요.", "tel": "현금 인출 중이에요. 지금 막으면 돼요."}, "ev": {"call": "메신저 대화 — 만날 장소·시간 확인"}, "ok": ["sting"], "alt": ["stop"], "danger": 0}]}, "fraud": {"code": 2, "people": ["cmp", "wit"], "esc": "고소인 재연락: “상대방이 해외로 나간다는 말을 들었어요!”", "acts": [["complaint", "고소장 접수·증거 목록 작성·경제팀 인계", "형법 제347조(사기)"], ["civil", "민사 절차 안내 — 지급명령·소액심판", "민사 분쟁 안내"], ["arrest", "상대방을 바로 체포하러 간다", "요건 없는 체포"]], "v": [{"truth": "같은 수법 다수 피해 — 투자 사기", "say": {"cmp": "월 10% 수익을 보장한다고 해서 2천만 원을 넣었어요.", "wit": "저도 같은 사람한테 당했어요."}, "ev": {"docs": "계약서·입금 내역 — 같은 계좌로 다른 피해자 3명"}, "ok": ["complaint"], "alt": [], "danger": 0}, {"truth": "사업 실패로 못 갚은 돈 — 기망 정황 없음", "say": {"cmp": "빌려준 돈을 1년째 안 갚아요. 사기 아닌가요?", "wit": "가게가 망해서 그런 거래요. 갚겠다고 각서도 썼대요."}, "ev": {"docs": "차용증·변제 각서 — 기망 정황 없음"}, "ok": ["civil"], "alt": ["complaint"], "danger": 0}]}, "disaster": {"code": 0, "people": ["ff", "nbr"], "esc": "119 재요청: “수위가 계속 올라갑니다, 통제 인력 더 필요합니다!”", "acts": [["joint", "위험구역 통제·주민 대피, 119 구조 공조 (직접 입수 금지)", "재난안전법 — 위험구역 통제"], ["swim", "직접 물에 들어가 구조", "2차 사고 위험"], ["wait", "119가 알아서 하도록 두고 순찰 복귀", "직무 소홀"]], "v": [{"truth": "하천 산책로 고립 2명, 수위 상승 중", "say": {"ff": "구조 보트 준비 중입니다. 구경꾼 접근만 막아 주세요.", "nbr": "저기 다리 밑에 두 사람이 있어요!"}, "ev": {"scene": "물살 빠름, 수위 계속 상승 — 입수 위험"}, "ok": ["joint"], "alt": [], "danger": 1}, {"truth": "축대 붕괴 위험, 주택 3가구 고립", "say": {"ff": "축대에 금이 가고 있어요. 주민 대피가 먼저입니다.", "nbr": "어르신 혼자 사시는 집이 있어요!"}, "ev": {"scene": "축대 균열 확대, 토사 유출 — 2차 붕괴 우려"}, "ok": ["joint"], "alt": [], "danger": 1}]}, "control": {"code": 2, "people": ["drv", "wit"], "esc": "운전자 재신고: “교차로에서 차들이 서로 엉켜 접촉사고 날 뻔했어요!”", "acts": [["hand", "수신호 배치·우회 안내·신호 관리팀 복구 요청", "도로교통법 제5조(경찰공무원 신호)"], ["cone", "라바콘으로 차로만 줄이고 철수", "부분 조치"], ["wait", "신호가 고쳐질 때까지 지켜본다", "통제 공백"]], "v": [{"truth": "정전으로 신호기 꺼짐, 복구 40분", "say": {"drv": "신호가 다 꺼져서 누가 먼저 가야 할지 모르겠어요.", "wit": "출근 차량이 계속 밀려들고 있어요."}, "ev": {"record": "신호 관리팀 — 정전 복구까지 약 40분"}, "ok": ["hand"], "alt": ["cone"], "danger": 0}]}};
+const CROLE={"rep": "신고자", "opp": "상대방", "wit": "목격자", "mgr": "관리사무소", "fam": "가족", "nbr": "이웃", "tel": "은행 직원", "kid": "아이", "staff": "역무원", "own": "점주", "emp": "직원", "cmp": "고소인", "ff": "119 구조대", "drv": "운전자", "self": "자칭 보호자"};
+const CEV={"cctv": "CCTV 확인", "kics": "신원·수배 조회", "call": "통화·연락 확인", "search": "주변 수색", "measure": "소음 측정", "record": "기록 확인", "gps": "위치 조회", "bank": "이체 내역 확인", "docs": "서류·증거 검토", "scene": "현장 위험 평가", "photo": "현장 사진 촬영"};
+const CODEN=['최긴급','긴급','비긴급','출동 불요'];
+function caseInit(call){const C=CASEV[call.type];if(!C)return;call.cv=pick(C.v);call.code=C.code}
 function newCall(force){
  const s=S();
  if(!force&&!FS.suspect&&Math.random()<.28){
@@ -523,8 +555,9 @@ function newCall(force){
  else if(MAJ[id])mkMajor(call);
  else call.props.push(spawnPed('rep',x+6,y));
  if(stc!==undefined)call.story=stc;
+ caseInit(call);
  FS.calls.push(call);if(!FS.target)FS.target=call;
- if(call.story!==undefined&&!AD.on){}if(call.maj){M.sfx('radio');radio(`상황실에서 전 순찰차, 코드 0. ${dname(dd)} ${T.n}. ${MAJ[id].call}`,'bad','무무 1호, 최우선 출동. 사이렌 켜고 이동.');FS.target=call}else radio(`상황실에서 무무 1호, ${dname(dd)} ${T.n} 신고 접수. 출동 바람.`,'warn','무무 1호, 출동.');
+ if(call.story!==undefined&&!AD.on){}if(call.maj){M.sfx('radio');radio(`상황실에서 전 순찰차, 코드 0. ${dname(dd)} ${T.n}. ${MAJ[id].call}`,'bad','무무 1호, 최우선 출동. 사이렌 켜고 이동.');FS.target=call}else radio(`상황실에서 무무 1호, ${call.code!=null?'코드 '+call.code+'. ':''}${dname(dd)} ${T.n} 신고 접수. 출동 바람.`,call.code<=1?'bad':'warn','무무 1호, 출동.');
 }
 function sceneCenter(sc){return [sc.x,sc.y]}
 function nearScene(){let best=null,bd=420;for(const c of FS.calls){if(!c.scene)continue;const d=Math.hypot(c.scene.x-PL.x,c.scene.y-PL.y);if(d<bd){bd=d;best=c.scene}}return best}
@@ -627,10 +660,20 @@ function startDUI(c,ctx){
 function startStop(c){if(!c.drv)c.drv=genDriver(distAt(c.x,c.y),c);FS.proc={kind:'stop',car:c,d:c.drv,step:'greet',pts:[],title:'교통 검문'};render2()}
 function startArrest(c){if(!c.drv)c.drv=genDriver(distAt(c.x,c.y),c);FS.proc={kind:'arrest',car:c,d:c.drv,step:'approach',pts:[],title:'피의자 체포'};render2()}
 function startArrestPed(p){const d=genDriver(distAt(p.x,p.y),{model:'도보 도주',col:'#2a2a33',plate:'—'});d.look.u='#2a2a33';d.why=p.majWhy||'절도';if(p.maj)d.name=p.maj.name;FS.proc={kind:'arrest',ped:p,car:null,d,step:'approach',pts:[],title:p.majWhy?`${p.majWhy} 피의자 체포`:'절도 용의자 체포'};render2()}
-function startCall(call){FS.proc={kind:'call',call,step:'scene',pts:[]};render2()}
+function startCall(call){if(!call.arr){call.arr=1;call.arrT=call.max-call.left}FS.proc={kind:'call',call,step:call.cv?'arrive':'scene',pts:[],heard:{},chk:{},title:M.CT[call.type].n};render2()}
 function render2(){
  const P=FS.proc;if(!P)return;const d=P.d,L=d?PERS_LINES[d.pers]:null;let h='';
- if(P.kind==='call'){const T=M.CT[P.call.type];
+ if(P.kind==='call'&&P.call.cv){const T=M.CT[P.call.type],C=CASEV[P.call.type],v=P.call.cv,c=P.call;
+  h=`<h3 class="dh">${T.n}</h3><p class="mut">${dname(c.dist)} · 출동 코드 <b>${c.code}</b> (${CODEN[c.code]}) · 도착 ${M.tm(c.arrT||0)}${c.esc?' · <b class="ng">재신고</b>':''}</p>`;
+  if(P.step==='arrive')h+=`<p>${T.desc}</p><p><b>현장 도착 — 어떻게 접근할까요?</b></p><div class="lst">${opt('k_safe','도착 보고 후 현장 안전 확인 (주변·흉기·2차 위험)')}${opt('k_rush','바로 신고자에게 다가간다')}</div>`;
+  if(P.step==='talk'){const ppl=C.people.concat(v.say.self?['self']:[]);
+   h+=`<p><b>진술 청취 — 누구부터 이야기를 들을까요?</b></p>${ppl.filter(r=>P.heard[r]).map(r=>say(CROLE[r],v.say[r])).join('')}<div class="lst">${(['noise','theft','fraud'].includes(c.type)&&!P.sep&&!Object.keys(P.heard).length)?opt('k_sep','당사자를 서로 떨어뜨려 따로 듣는다'):''}${ppl.filter(r=>!P.heard[r]&&v.say[r]).map(r=>opt('k_h_'+r,CROLE[r])).join('')}${opt('k_next','사실 확인으로')}</div>`}
+  if(P.step==='check'){if(!P.evs){const rel=Object.keys(v.ev),oth=['cctv','kics','search','record','call','photo'].filter(e=>!rel.includes(e)).sort(()=>Math.random()-.5).slice(0,Math.max(2,4-rel.length));P.evs=rel.concat(oth).sort(()=>Math.random()-.5)}const evs=P.evs;
+   h+=`<p><b>사실 확인 — 무엇을 확인할까요?</b></p>${Object.keys(P.chk).map(e=>`<div class="clue"><b>${CEV[e]}</b> ${v.ev[e]||'특이사항 없음'}</div>`).join('')}<div class="lst">${evs.filter(e=>!P.chk[e]).map(e=>opt('k_e_'+e,CEV[e])).join('')}${opt('k_next2','판단과 조치로')}</div>`}
+  if(P.step==='act'){if(!P.ord)P.ord=C.acts.map((a,i)=>i).sort(()=>Math.random()-.5);
+   h+=`<p><b>판단과 조치 — 어떻게 처리할까요?</b></p>${Object.keys(P.heard).map(r=>say(CROLE[r],v.say[r])).join('')}${Object.keys(P.chk).map(e=>`<div class="clue"><b>${CEV[e]}</b> ${v.ev[e]||'특이사항 없음'}</div>`).join('')}<div class="lst">${P.ord.map(i=>opt('k_a_'+C.acts[i][0],C.acts[i][1],C.acts[i][2])).join('')}</div>`}
+ }
+ else if(P.kind==='call'){const T=M.CT[P.call.type];
   h=`<h3 class="dh">${T.n}</h3><p class="mut">${dname(P.call.dist)} · 남은 시간 ${M.tm(P.call.left)}</p><p>${T.desc}</p>${say('신고자',P.call.type==='child'?'(아이가 울먹인다) 엄마가… 안 보여요…':'경찰관님, 이쪽이에요!')}
   <p><b>현장 단서</b></p>${T.cl.map(x=>`<div class="clue">${x}</div>`).join('')}<p><b>어떻게 대응할까요?</b></p><div class="lst">${T.o.map((q,i)=>opt('c'+i,q[0],M.STATN[q[1]]+' 중심')).join('')}</div>`;
  }
@@ -685,6 +728,21 @@ function done(P,extra){
 function fx(v){
  const P=FS.proc;if(!P)return;const s=S();
  if(v==='close'){FS.proc=null;M.RT.lock=false;M.closeModal();return}
+ if(P.kind==='call'&&P.call.cv&&v.startsWith('k_')){const c=P.call,C=CASEV[c.type],cv=c.cv,T=M.CT[c.type];
+  if(v==='k_safe'||v==='k_rush'){const f=c.arrT/c.max;if(f<.35)add(P,'신속 출동',c.code<=1?10:5);if(c.esc)add(P,'늦은 도착 — 상황 악화',-8);
+   if(v==='k_safe')add(P,'안전 확인 후 접근',6);else if(cv.danger)add(P,'위험 상황에 무방비 접근',-12);else add(P,'안전 확인 없이 접근',-2);P.step='talk';return render2()}
+  if(v==='k_sep'){P.sep=1;add(P,'당사자 분리',5);return render2()}
+  if(v.startsWith('k_h_')){P.heard[v.slice(4)]=1;add(P,'진술 청취',3);return render2()}
+  if(v==='k_next'){if(!Object.keys(P.heard).length)add(P,'진술을 한 명도 듣지 않음',-10);P.step='check';return render2()}
+  if(v.startsWith('k_e_')){const e=v.slice(4);P.chk[e]=1;if(cv.ev[e])add(P,'증거 확인',5);else add(P,'증거 확인',1);return render2()}
+  if(v==='k_next2'){if(!Object.keys(cv.ev).some(e=>P.chk[e]))add(P,'확인 없이 판단',-8);P.step='act';return render2()}
+  if(v.startsWith('k_a_')){const a=v.slice(4),act=C.acts.find(x=>x[0]===a),good=cv.ok.includes(a),alt=cv.alt.includes(a);
+   add(P,good?'정확한 판단':alt?'수용 가능한 판단':'잘못된 판단',good?25:alt?10:-15);const dd=s.dist.find(z=>z.id===c.dist),ok=good||alt;
+   if(ok){if(dd){dd.sat=clamp(dd.sat+T.s*(good?1:.5),0,100);dd.crime=clamp(dd.crime-2,0,100)}s.stats.solved++;s.today.solved++;M.earn(Math.round(T.rw*(good?1:.6)))}else{if(dd)dd.sat=clamp(dd.sat-T.s/2,0,100);s.stats.failed++;s.today.failed++}
+   finishCall(c);S().field.calls++;const no='MUMU-'+(2026+Math.floor((s.day||1)/365))+'-'+String(c.id*37%100000).padStart(5,'0');
+   radio(`무무 1호, ${T.n} 현장 조치 완료. ${act[1]}.`,ok?'good':'warn','상황실 확인.');
+   done(P,`<div class="cd" style="display:block"><p><b>사건 보고서</b> · 사건번호 ${no}</p><p><b>출동</b> 코드 ${c.code} · ${M.tm(c.arrT||0)} · <b>청취 진술</b> ${Object.keys(P.heard).length} · <b>확인 증거</b> ${Object.keys(P.chk).length}</p><p><b>사실관계</b> ${cv.truth}</p><p><b>조치</b> ${act[1]}</p><p><b>적용</b> ${act[2]}</p><p class="${ok?'ok':'ng'}"><b>${ok?'사건 해결':'미해결 — 재처리 필요'}</b></p></div>`);return}
+ }
  if(P.kind==='call'){
   const i=+v.slice(1),T=M.CT[P.call.type],fit=T.o[i][2];let p=[.15,.55,.9][fit+1];if(FS.mumuOn&&T.mumu)p+=.1;const ok=Math.random()<p;
   const dd=s.dist.find(z=>z.id===P.call.dist);
@@ -1150,10 +1208,15 @@ const GEAR=[['shoes','기동화','도보 이동·추격 속도 +16%',600],['cam'
  ['tteam','팀 테이저건','동행·지원 경찰관도 테이저건 휴대 — 도주자 40m 안에서 각자 발사',1500],['spike','스파이크 스트립','도주 차량 진행 방향에 지원 경찰관이 타이어 펑크 띠 설치',1800],
  ['shield','진압 방패·헬멧','동행 경찰관 방패 대형 — 집회 긴장도·인파 밀집 빠르게 완화',1000],['tdrone','드론 운용팀','숨은 용의자·수배 차량이 생기면 팀이 드론을 자동으로 띄움',2000],['cone','라바콘·경광봉 세트','단속조가 라바콘 차로 유도 — 측정 시간 25% 단축',400]];
 const GR=k=>(S().field.gear||{})[k];
-function gearPanel(){const s=S(),g=s.field.gear=s.field.gear||{};show(`<h3 class="dh">장비 보급</h3><p class="mut">예산 ${fmt(s.budget)} · 경찰서 예산으로 구매합니다.</p><div class="lst">${GEAR.map(([k,n,d,c])=>g[k]?`<div class="clue">✅ ${n} — ${d}</div>`:opt('gb-'+k,`${n} · ${fmt(c)}`,d)).join('')}${opt('close','닫기')}</div>`);FS.proc={kind:'gear'}}
+function gearPanel(){const s=S(),g=s.field.gear=s.field.gear||{};if(g.taser&&(FS.tzCart??2)<2){FS.tzCart=2;ftoast('테이저 카트리지 2개 보급 완료','good')}show(`<h3 class="dh">장비 보급</h3><p class="mut">예산 ${fmt(s.budget)} · 경찰서 예산으로 구매합니다.</p><div class="lst">${GEAR.map(([k,n,d,c])=>g[k]?`<div class="clue">✅ ${n} — ${d}</div>`:opt('gb-'+k,`${n} · ${fmt(c)}`,d)).join('')}${opt('close','닫기')}</div>`);FS.proc={kind:'gear'}}
 function gearBuy(k){const s=S(),it=GEAR.find(x=>x[0]===k);if(!it)return;if(s.budget<it[3]){ftoast('예산이 부족합니다','warn');M.sfx('fail');return}s.budget-=it[3];(s.field.gear=s.field.gear||{})[k]=1;M.sfx('cash');ftoast(`${it[1]} 보급 완료`,'good');M.save()}
-function taser(p){if(FS.t<(FS.tzCd||0)){ftoast(`테이저건 재사용까지 ${Math.ceil(FS.tzCd-FS.t)}초`,'warn');return}FS.tzCd=FS.t+20;FS.tz={x:p.x,y:p.y,t:.35};M.sfx('shutter');M.sfx('thud');
- p.state='caught';p.run=0;p.fixed=1;FS.footSus=null;p.down=2.5;ftoast('테이저건 명중! 용의자 제압 — 다가가서 체포하세요','good');radio('무무 1호, 테이저건 사용. 용의자 제압, 부상 확인 후 체포.','warn')}
+function taser(p){if(FS.t<(FS.tzCd||0)){ftoast(`테이저건 재사용까지 ${Math.ceil(FS.tzCd-FS.t)}초`,'warn');return}
+ if(FS.tzCart==null)FS.tzCart=2;if(FS.tzCart<=0){ftoast('테이저 카트리지 소진 — 경찰서 장비실에서 보급받으세요','warn');M.sfx('dryfire');return}
+ FS.tzCart--;FS.tzCd=FS.t+6;M.radioSay&&M.radioSay('테이저! 테이저!');ftoast('“테이저! 테이저!” 경고 후 발사 (카트리지 '+FS.tzCart+'개 남음)','warn');
+ const d=Math.hypot(p.x-PL.x,p.y-PL.y),pr=clamp(1.05-d/(((SK().shoot||0)>=70?58:45)*1.6),.35,.95);FS.tz={x:p.x,y:p.y,t:.35};M.sfx('shutter');
+ if(Math.random()>pr){ftoast('빗나감 — 탐침 한 개가 옷에 걸려 전류가 통하지 않았어요','bad');radio('무무 1호, 테이저 불발. 계속 추격 중.','warn');return}
+ M.sfx('thud');p.state='caught';p.run=0;p.fixed=1;FS.footSus=null;p.down=5;FS.tzUse=(FS.tzUse||0)+1;
+ ftoast('명중 — 5초 통전. 수갑을 채운 뒤 탐침 제거·의료진 확인이 필요해요','good');radio('무무 1호, 테이저 사용. 대상자 제압, 탐침 제거 후 119 확인 요청. 물리력 사용 보고서 작성 예정.','warn')}
 function droneUp(){if(FS.t<(FS.drCd||0)){ftoast(`드론 재사용까지 ${Math.ceil(FS.drCd-FS.t)}초`,'warn');return false}FS.drCd=FS.t+60;M.sfx('radio');
  const hid=FS.peds.filter(p=>p.kind==='thief'&&!p.gone&&p.state!=='caught').concat(FS.cars.filter(c=>(c.wanted||c===FS.suspect)&&!c.dead&&c.state!=='impound'));
  FS.drone={t:22,list:hid};if(!hid.length){radio('드론 상공 수색 완료. 특이사항 없음.','good');return true}
@@ -1224,19 +1287,19 @@ function drawHelis(b,S2,T){for(const h of FS.helis||[]){const [x,y]=S2(h.x,h.y),
  if(!pol){b.fillStyle='#e23b3b';b.fillRect(-1,-1,2,5);b.fillRect(-3,1,6,1)}b.strokeStyle='rgba(30,30,30,.75)';b.lineWidth=1;const r=T*(h.alt>0?24:3);b.beginPath();for(let i=0;i<2;i++){const ang=r+i*Math.PI/2;b.moveTo(Math.cos(ang)*-16,Math.sin(ang)*-16);b.lineTo(Math.cos(ang)*16,Math.sin(ang)*16)}b.stroke();b.fillStyle=(T*4|0)%2?'#ff3030':'#ffffff';b.fillRect(-1,-3,2,1);b.restore()}}
 /* ================= 건물 내부 (사건 현장·경찰서) ================= */
 const INMAP={
- murder:{n:'원룸 (사건 현장)',m:['##############','#bb...t..kkkk#','#bb..tt......#','#............#','#......V.....#','#..E.....E...#','#...........w#','#######X######'],
+ murder:{n:'원룸 (사건 현장)',m:['##############','#bb...t..kkkk#','#bb..tt......#','#l..........p#','#......V.....#','#..E.....E...#','#...........w#','#######X######'],
   hs:{V:['피해자 상태 확인','aid'],E:['증거 표시·사진 촬영','ev'],w:['창문·침입 흔적 확인','ev2']}},
  robbery:{n:'편의점 (사건 현장)',m:['##############','#SSSS..SSSS..#','#............#','#SSSS..SSSS..#','#............#','#cccccc..L...#','#..M..c..C...#','#######X######'],
   hs:{C:['점원 상태 확인·진정','aid'],L:['계산대 지문 보존','line'],M:['매장 CCTV 확인','cctv']}},
- domestic:{n:'가정집 (사건 현장)',m:['##############','#ss...#..K.bb#','#ss...#.....b#','#.....D......#','#..V.........#','#.......O..kk#','#.........t.k#','#######X######'],
+ domestic:{n:'가정집 (사건 현장)',m:['##############','#ss...#..K.bb#','#ss...#.....b#','#.....D......#','#..V.........#','#.......O..kk#','#p........t.k#','#######X######'],
   hs:{V:['피해자 분리·부상 확인','sep'],O:['가해자 체포','arr'],K:['아이 방 — 아동 안전 확인','kid']}},
  drug:{n:'클럽 화장실 앞 (사건 현장)',m:['############','#..........#','#.LL..LL...#','#..........#','#....P.....#','#.ssssss...#','#####X######'],hs:{P:['대상자 의식 확인','safe'],L:['소지품 확인 (동의)','ask']}},
- station:{n:'무무 경찰서 1층',m:['##################','#P......#I.....I.#','#.......#........#','#...RR..D........#','#.......##########','#.......#c.c.c.c.#','#..E....D........#','#.......##########','#.......D....T...#','########X#########'],
+ station:{n:'무무 경찰서 1층',m:['####################','#P.W..lllF.#I.....I#','#..........#..tt...#','#.dd..dd...D.......#','#..........#########','#.dd..dd...#c.c.c.c#','#..........D.......#','#p........p#########','#..........#p....l.#','#RRR...fff.D...T...#','#.......g..#.f.g...#','#vE..Q....p#.....pQ#','#########X##########'],
   hs:{P:['상황판 — 무전·신고 현황','radio'],R:['민원 데스크','desk'],I:['조사실','intg'],c:['유치장','cell'],E:['장비실 — 장비 보급','gear'],T:['훈련장 문','train']}}};
 function inEnter(kind,call){const D=INMAP[kind];if(!D)return;const m=D.m;let sx=0,sy=0;m.forEach((r,y)=>{const i=r.indexOf('X');if(i>=0){sx=i;sy=y}});
  if(AP.on)apStop();FS.inside={kind,call,D,ret:[PL.x,PL.y],W:m[0].length,H:m.length,tgt:null,ev:{}};PL.x=sx*16+8;PL.y=(sy-1)*16+8;PL.ang=0;M.sfx('door');ftoast(`${D.n} — 들어왔습니다`,'good')}
 function inExit(){const I=FS.inside;if(!I)return;PL.x=I.ret[0];PL.y=I.ret[1];FS.inside=null;M.sfx('door');ftoast('밖으로 나왔습니다')}
-function inSolid(x,y){const I=FS.inside,tx=Math.floor(x/16),ty=Math.floor(y/16);if(tx<0||ty<0||tx>=I.W||ty>=I.H)return true;return '#bktSsc'.includes(I.D.m[ty][tx])}
+function inSolid(x,y){const I=FS.inside,tx=Math.floor(x/16),ty=Math.floor(y/16);if(tx<0||ty<0||tx>=I.W||ty>=I.H)return true;return '#bktSscdevfglFQWpR'.includes(I.D.m[ty][tx])}
 function inHot(){const I=FS.inside;let best=null,bd=22;I.D.m.forEach((r,y)=>{for(let x=0;x<r.length;x++){const c=r[x];if(!I.D.hs[c]&&c!=='X')continue;const d=Math.hypot(x*16+8-PL.x,y*16+8-PL.y);if(d<bd){bd=d;best={c,x,y}}}});return best}
 function inCtx(){const h=inHot();if(!h)return null;if(h.c==='X')return {t:'🚪 밖으로 나가기',f:inExit};const [t,k]=FS.inside.D.hs[h.c];return {t,f:()=>inAct(h,k)}}
 function inAct(h,k){const I=FS.inside,call=I.call;
@@ -1279,7 +1342,9 @@ function inRender(T,bw,bh){const I=FS.inside,D=I.D;b.fillStyle='#0b0d12';b.fillR
 function rotI(img,x,y,a){b.save();b.translate(Math.round(x),Math.round(y));b.rotate(a);b.drawImage(img,-img.width/2|0,-img.height/2|0);b.restore()}
 /* ---------- 실내 아이소메트릭 렌더 ---------- */
 const ISOL={me:{k:'patrol',s:'#efc39f',h:'#2a1f18',f:false},pt:{k:'patrol',s:'#f7d6b8',h:'#3a2a1a',f:true},desk:{k:'patrol',s:'#dba981',h:'#1a1a1a',f:false},chief:{k:'chief',s:'#efc39f',h:'#444',f:false},det:{k:'det',s:'#f7d6b8',h:'#2a1f18',f:false},sus:{k:'cit',s:'#efc39f',h:'#111',f:false,u:'#3a3a44',p:'#1c1c26'},clerk:{k:'cit',s:'#f7d6b8',h:'#5a3010',f:true,u:'#3fcf8e',p:'#2b3350'},kid:{k:'cit',s:'#f7d6b8',h:'#3a2a1a',f:true,u:'#f08aa0',p:'#4ab0d9'},vic:{k:'cit',s:'#dba981',h:'#2a1f18',f:false,u:'#4a6fb0',p:'#334a3a'},cell:{k:'cit',s:'#c48b62',h:'#111',f:false,u:'#9aa0aa',p:'#2b3350'}};
-const ISOV=['s','fq','f','fq','s','bq','b','bq'],ISOF=[0,0,0,1,1,1,0,0];
+const ISOV=['s','fq','f','fq','s','bq','b','bq'],ISOF=[0,0,0,1,1,1,0,0];ISOL.clerk2={k:'patrol',s:'#f7d6b8',h:'#5a3010',f:true};
+const WLOOK=[{k:'patrol',s:'#efc39f',h:'#1a1a1a',f:false},{k:'patrol',s:'#f7d6b8',h:'#5a3010',f:true},{k:'det',s:'#dba981',h:'#2a1f18',f:false},{k:'patrol',s:'#c48b62',h:'#111',f:false},{k:'det',s:'#f7d6b8',h:'#3a2a1a',f:true},{k:'patrol',s:'#efc39f',h:'#6a4a2a',f:false}];
+const IBUB=['좋은 아침!','출동 준비 완료','보고서 작성 중…','CCTV 확인했습니다','커피 한 잔 할까요?','오늘도 안전하게!','신고 접수했습니다','순찰 다녀오겠습니다','완벽해!','서류 결재 부탁드려요'];
 function isoView(dx,dy){const sx=dx-dy,sy=(dx+dy)/2;if(Math.hypot(sx,sy)<.01)return null;let k=Math.round(Math.atan2(sy,sx)/(Math.PI/4));k=((k%8)+8)%8;return k}
 function inScale(){const I=FS.inside;return Math.max(2.5,Math.min(3.4,W*.98/((I.W+I.H)*16)))}
 function inTapScreen(X,Y){const I=FS.inside,s=inScale(),ix=(X-W/2)/s+I.cx,iy=(Y-H*.5)/s+I.cy,gx=(ix/16+iy/8)/2,gy=(iy/8-ix/16)/2;I.tgt=[gx*16,gy*16]}
@@ -1293,7 +1358,12 @@ function inRenderIso(T){const I=FS.inside,D=I.D,s=inScale(),c=ctx;c.setTransform
  const box=(x,y,w,d,h,top,lc,rc)=>{poly([P(x,y+d),P(x+w,y+d),P(x+w,y+d,h),P(x,y+d,h)],lc);poly([P(x+w,y),P(x+w,y+d),P(x+w,y+d,h),P(x+w,y,h)],rc);poly([P(x,y,h),P(x+w,y,h),P(x+w,y+d,h),P(x,y+d,h)],top)};
  const shade=(col,a)=>sh(col,a);
  // floor
- for(let y=0;y<I.H;y++)for(let x=0;x<I.W;x++){const ch=D.m[y][x];if(ch==='#')continue;tile(x,y,ch==='X'?'#3c8a52':ch==='D'?'#a3804f':fl[(x+y)%2])}
+ {const hz=P(1,1,46)[1];c.fillStyle='rgba(120,160,190,.55)';for(let i=0;i<26;i++){const bw2=18+((i*53)%30),bh2=20+((i*97)%60),bx2=(i*41*1.7+((I.cx*.2)|0))%(W+60)-30;c.fillRect(bx2,hz-bh2,bw2,bh2+4)}c.fillStyle='rgba(160,195,220,.6)';for(let i=0;i<20;i++){const bw2=14+((i*31)%24),bh2=10+((i*71)%40),bx2=(i*57*1.3)%(W+40)-20;c.fillRect(bx2,hz-bh2+6,bw2,bh2)}}
+ for(let y=0;y<I.H;y++)for(let x=0;x<I.W;x++){const ch=D.m[y][x];if(ch==='#')continue;
+  if(I.kind==='station'){const off=x<11&&y<8,lob=x<11&&y>=8;if(ch==='X'){tile(x,y,'#3c8a52');continue}if(ch==='D'){tile(x,y,'#a3804f');continue}
+   if(off){tile(x,y,(x+y)%2?'#a8784e':'#b08254');c.strokeStyle='rgba(70,40,20,.28)';c.lineWidth=1;for(let i=1;i<3;i++){const a=P(x,y+i/3),b2=P(x+1,y+i/3);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b2[0],b2[1]);c.stroke()}}
+   else if(lob)tile(x,y,(x+y)%2?'#9ea3ad':'#c3c7cf');else tile(x,y,(x+y)%2?'#cdd6e2':'#d9e0ea');continue}
+  tile(x,y,ch==='X'?'#3c8a52':ch==='D'?'#a3804f':fl[(x+y)%2])}
  // back walls (row 0 / col 0)
  const wallC=I.kind==='station'?'#eef1f6':I.kind==='drug'?'#2a2236':'#f1ece2',wh=46;
  for(let x=0;x<I.W;x++){if(D.m[0][x]!=='#')continue;poly([P(x,1),P(x+1,1),P(x+1,1,wh),P(x,1,wh)],shade(wallC,-.08),'rgba(0,0,0,.08)');if(x%3===1&&I.kind!=='drug'){poly([P(x+.2,1,14),P(x+.8,1,14),P(x+.8,1,38),P(x+.2,1,38)],'#8fd0f0');poly([P(x+.47,1,14),P(x+.53,1,14),P(x+.53,1,38),P(x+.47,1,38)],'#fff')}}
@@ -1311,18 +1381,35 @@ function inRenderIso(T){const I=FS.inside,D=I.D,s=inScale(),c=ctx;c.setTransform
   if(ch==='c'){if(I.kind==='station')add(dp,()=>{box(x,y,1,1,2,'#666','#555','#444');c.strokeStyle='#3a3d44';c.lineWidth=2;for(let i=0;i<=4;i++){const a=P(x+i/4,y+1),b2=P(x+i/4,y+1,40);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b2[0],b2[1]);c.stroke()}});else add(dp,()=>box(x,y,1,1,16,'#f4f4f8','#c9ccd6','#b8bcc6'))}
   if(ch==='M')add(dp,()=>{box(x+.1,y+.1,.8,.8,14,'#cfd3da','#aab0ba','#959ba6');box(x+.3,y+.3,.4,.15,12,'#222','#222','#111');const on=(T*2|0)%2;poly([P(x+.3,y+.3,16),P(x+.7,y+.3,16),P(x+.7,y+.3,24),P(x+.3,y+.3,24)],on?'#4af':'#38c')});
   if(ch==='L')add(dp,()=>{box(x,y,1,1,16,'#f4f4f8','#c9ccd6','#b8bcc6');box(x+.3,y+.3,.4,.4,6,'#555','#444','#333')});
-  if(ch==='R')add(dp,()=>{box(x,y+.1,1,.8,14,'#9a6a44','#7a5236','#6a4630');box(x+.35,y+.2,.3,.1,10,'#222','#222','#111')});
+  if(ch==='R'&&I.kind!=='station')add(dp,()=>{box(x,y+.1,1,.8,14,'#9a6a44','#7a5236','#6a4630');box(x+.35,y+.2,.3,.1,10,'#222','#222','#111')});
   if(ch==='P'&&I.kind==='station')add(dp,()=>{box(x,y+.6,1,.15,36,'#1d2a44','#1d2a44','#14203a');for(let i=0;i<4;i++)poly([P(x+.15+i*.2,y+.6,18+i%2*8),P(x+.25+i*.2,y+.6,18+i%2*8),P(x+.25+i*.2,y+.6,22+i%2*8),P(x+.15+i*.2,y+.6,22+i%2*8)],['#f5c518','#e0574f','#3fcf8e','#4ab0d9'][i])});
   if(ch==='I')add(dp,()=>box(x+.15,y+.15,.7,.7,13,'#9aa0aa','#7d828c','#6a6f78'));
   if(ch==='E'&&I.kind==='station')add(dp,()=>{box(x,y+.3,1,.5,36,'#3a4a6a','#2e3c58','#263248');poly([P(x+.2,y+.8,20),P(x+.8,y+.8,20),P(x+.8,y+.8,22),P(x+.2,y+.8,22)],'#f5c518')});
   if(ch==='E'&&I.kind!=='station')add(dp-.1,()=>{if(I.ev[x+','+y]){box(x+.35,y+.35,.3,.3,6,'#f5c518','#d4a612','#b88f0a')}else{const p=P(x+.5,y+.5);c.fillStyle='#8a1a1a';c.beginPath();c.ellipse(p[0],p[1],5*s,2*s,0,0,7);c.fill()}});
   if(ch==='T')add(dp,()=>{box(x,y+.7,1,.1,40,'#3a5a8a','#2e4870','#263c60');poly([P(x+.4,y+.8,10),P(x+.6,y+.8,10),P(x+.6,y+.8,30),P(x+.4,y+.8,30)],'#f5c518')});
   if(ch==='w')add(dp,()=>box(x+.8,y,.2,1,34,'#9fd0ff','#8fc0ef','#7fb0df'));
+  const bx3=(x0,y0,z,w,d,h,top,lc,rc)=>{poly([P(x0,y0+d,z),P(x0+w,y0+d,z),P(x0+w,y0+d,z+h),P(x0,y0+d,z+h)],lc);poly([P(x0+w,y0,z),P(x0+w,y0+d,z),P(x0+w,y0+d,z+h),P(x0+w,y0,z+h)],rc);poly([P(x0,y0,z+h),P(x0+w,y0,z+h),P(x0+w,y0+d,z+h),P(x0,y0+d,z+h)],top)};
+  const fr=(x0,y0,z0,w,h,col)=>poly([P(x0,y0,z0),P(x0+w,y0,z0),P(x0+w,y0,z0+h),P(x0,y0,z0+h)],col);
+  if(ch==='d'||ch==='e'){const seat=ch==='d',lk=WLOOK[(x*7+y*3)%WLOOK.length],ph=(x*13+y*7)%10;
+   add(dp-.45,()=>{bx3(x+.32,y-.18,6,.36,.12,14,'#2e3138','#3a3d46','#2a2d34');bx3(x+.3,y-.05,5,.4,.3,2,'#3a3d46','#2e3138','#24272d')});
+   if(seat)add(dp-.4,()=>{const im=M.sprite(lk,'fq',((T*6+ph)|0)%4,'work',0),p=P(x+.5,y+.05),k=s*1.35;c.drawImage(im,Math.round(p[0]-im.width*k/2),Math.round(p[1]-im.height*k+2*k),Math.round(im.width*k),Math.round(im.height*k))});
+   add(dp,()=>{bx3(x+.04,y+.2,0,.92,.62,11,'#c9a77a','#8f6d46','#7a5a38');fr(x+.12,y+.82,2,.3,7,'#a3825a');fr(x+.6,y+.82,2,.3,7,'#a3825a');poly([P(x+.12,y+.82,5.5),P(x+.42,y+.82,5.5),P(x+.42,y+.82,6),P(x+.12,y+.82,6)],'#5a4028');
+    bx3(x+.28,y+.3,11,.44,.06,11,'#2b2e36','#33363f','#24272d');const gl=(T*2+x)%3<1.5;fr(x+.31,y+.36,12,.38,9,gl?'#5aa8ff':'#4a90e8');fr(x+.34,y+.36,15,.2,1,'rgba(255,255,255,.7)');fr(x+.34,y+.36,17,.14,1,'rgba(255,255,255,.5)');bx3(x+.46,y+.36,11,.08,.08,0,'#222','#222','#222');
+    bx3(x+.3,y+.5,11,.4,.14,1,'#e8eaee','#c9ccd4','#b8bcc6');poly([P(x+.75,y+.3,11.2),P(x+.9,y+.3,11.2),P(x+.9,y+.5,11.2),P(x+.75,y+.5,11.2)],'#f8f8f8');bx3(x+.1,y+.32,11,.1,.1,4,'#f5f5f5','#d8d8d8','#c8c8c8')})}
+  if(ch==='p')add(dp,()=>{bx3(x+.3,y+.3,0,.4,.4,8,'#7a4a2e','#a0623a','#8a5230');const q=P(x+.5,y+.5,14);c.fillStyle='#2f7a3a';for(const [dx,dy,r] of [[0,-6,7],[-6,-2,6],[6,-2,6],[-3,-10,5],[4,-11,5]]){c.beginPath();c.ellipse(q[0]+dx*s*.7,q[1]+dy*s*.7,r*s*.7,r*s*.55,0,0,7);c.fill()}c.fillStyle='#4aa056';for(const [dx,dy] of [[-2,-8],[3,-5],[-5,-3]]){c.beginPath();c.ellipse(q[0]+dx*s*.7,q[1]+dy*s*.7,2.5*s*.7,2*s*.7,0,0,7);c.fill()}});
+  if(ch==='v')add(dp,()=>{bx3(x+.1,y+.25,0,.8,.6,34,'#c22a2a','#d83a34','#a82424');fr(x+.18,y+.85,8,.64,22,'#f2f4f8');for(let r=0;r<4;r++)for(let k2=0;k2<4;k2++)fr(x+.22+k2*.15,y+.85,12+r*5,.09,3,['#2f5bb7','#f5c518','#3fcf8e','#e0574f'][(r+k2)%4]);fr(x+.25,y+.85,3,.5,3,'#222')});
+  if(ch==='W')add(dp,()=>{fr(x+.15,y+.6,0,.04,26,'#8a8f99');fr(x+.85,y+.6,0,.04,26,'#8a8f99');fr(x+.08,y+.6,14,.84,18,'#9aa0aa');fr(x+.11,y+.6,15,.78,16,'#fbfbfd');for(let i=0;i<4;i++)fr(x+.16,y+.6,26-i*3.2,.3+((i*37)%30)/100,.8,i%2?'#e0574f':'#2f5bb7');fr(x+.6,y+.6,18,.2,5,'rgba(224,87,79,.6)')});
+  if(ch==='l')add(dp,()=>{bx3(x+.05,y+.55,0,.9,.4,30,'#8a5f3c','#a06e46','#6e4a2e');for(let r=0;r<3;r++){fr(x+.08,y+.95,3+r*9,.84,7,'#5a3c24');for(let k2=0;k2<7;k2++)fr(x+.1+k2*.115,y+.95,3.5+r*9,.08,5+((k2*r+k2)%3),['#e0574f','#2f5bb7','#f5c518','#3fcf8e','#e8edf7','#7a3a8a','#f08a24'][(k2+r*2)%7])}});
+  if(ch==='F')add(dp,()=>{bx3(x+.15,y+.4,0,.7,.5,22,'#b8bec8','#9aa0aa','#848a94');for(let r=0;r<3;r++){fr(x+.18,y+.9,2+r*7,.64,.6,'#6a707a');fr(x+.42,y+.9,5+r*7,.16,1,'#3a3d44')}});
+  if(ch==='Q')add(dp,()=>{bx3(x+.3,y+.3,0,.4,.4,16,'#e8eaee','#cfd3da','#b8bcc6');const q=P(x+.5,y+.5,24);c.fillStyle='rgba(90,170,240,.8)';c.beginPath();c.ellipse(q[0],q[1],5*s*.7,7*s*.7,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.6)';c.fillRect(q[0]-2*s*.7,q[1]-4*s*.7,1.5*s*.7,5*s*.7)});
+  if(ch==='f')add(dp,()=>{bx3(x,y+.2,0,1,.7,6,'#5a7ab0','#4a6aa0','#3e5a8a');bx3(x,y+.15,0,1,.18,14,'#6a8ac0','#4a6aa0','#3e5a8a');poly([P(x+.08,y+.35,6.5),P(x+.92,y+.35,6.5),P(x+.92,y+.85,6.5),P(x+.08,y+.85,6.5)],'#7a9ad0')});
+  if(ch==='g')add(dp,()=>{bx3(x+.15,y+.15,0,.7,.7,6,'rgba(200,225,240,.85)','#9aa0aa','#848a94');const q=P(x+.5,y+.5,7);c.fillStyle='#fff';c.fillRect(q[0]-3*s*.7,q[1]-2*s*.7,6*s*.7,3*s*.7)});
+  if(ch==='R'&&I.kind==='station')add(dp+.01,()=>{bx3(x,y+.55,0,1,.4,13,'#c9a77a','#f4f4f8','#d8dbe2');fr(x,y+.95,3,1,2,'#2f5bb7');bx3(x+.3,y+.45,13,.4,.06,9,'#2b2e36','#33363f','#24272d');fr(x+.33,y+.51,14,.34,7,'#4a90e8')});
   // people at hotspots
   const spr=(Lk,view,pose,flip,sc2,ox,oy,fr)=>{const im=M.sprite(ISOL[Lk],view,fr??((T*4|0)%4),pose,flip);const p=P(x+.5+(ox||0),y+.5+(oy||0));const k=s*1.35*(sc2||1);c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(p[0],p[1],6*k,2.5*k,0,0,7);c.fill();c.drawImage(im,Math.round(p[0]-im.width*k/2),Math.round(p[1]-im.height*k+2*k),Math.round(im.width*k),Math.round(im.height*k))};
-  if(ch==='R')add(dp+.5,()=>spr('desk','fq','work',0,1,.1,-.5));
+  if(ch==='R'&&(x===2||I.kind!=='station'))add(dp-.2,()=>spr(x===2?'clerk2':'desk','fq','work',0,1,0,-.1));
   if(ch==='P'&&I.kind==='station')add(dp+.5,()=>spr('chief','fq','walk',1,1,0,-.1,0));
-  if(ch==='c'&&I.kind==='station'&&(x===10||x===14))add(dp-.5,()=>spr('cell','f','rest',0,.9,0,-.6,0));
+  if(ch==='c'&&I.kind==='station'&&(x===12||x===16))add(dp-.5,()=>spr('cell','f','rest',0,.9,0,-.6,0));
   if(ch==='C')add(dp,()=>spr('clerk','fq','walk',0,1,0,0,0));
   if(ch==='K')add(dp,()=>spr('kid','fq','walk',1,.75,0,0,0));
   if(ch==='O'){const m=I.call&&I.call.maj;if(m&&!m.arrested)add(dp,()=>spr('sus','fq','walk',1,1,0,0,(T*2|0)%2))}
@@ -1336,6 +1423,12 @@ function inRenderIso(T){const I=FS.inside,D=I.D,s=inScale(),c=ctx;c.setTransform
  if(I.px!==undefined)L.push([I.px/16+I.py/16,()=>drawP('pt',I.px/16,I.py/16,I.pv??2,I.pmov,(T*6|0)%4)]);
  L.push([PL.x/16+PL.y/16,()=>drawP('me',PL.x/16,PL.y/16,I.vk??2,I.mov,(PL.ph|0)%4)]);
  L.sort((a,b)=>a[0]-b[0]);for(const [,f] of L)f();
+ if(I.kind==='station'){const ws=[];D.m.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]==='d'||(r[x]==='R'&&x===2))ws.push([x,y])});
+  I.bubT=(I.bubT??1)-1/60;if(I.bubT<=0){I.bubT=2.2;const w=ws[(Math.random()*ws.length)|0];I.bubs=(I.bubs||[]).filter(b=>b.t>0);I.bubs.push({x:w[0],y:w[1],t:3,txt:IBUB[(Math.random()*IBUB.length)|0],fx:Math.random()<.5})}
+  for(const bb of I.bubs||[]){bb.t-=1/60;const p=P(bb.x+.5,bb.y+.05,30),a=Math.min(1,bb.t*2);c.globalAlpha=a;
+   if(bb.fx&&bb.t>1.6){const yy=p[1]-8*s-(3-bb.t)*12;c.fillStyle='#f5c518';c.strokeStyle='#8a6a00';c.lineWidth=2;c.beginPath();c.arc(p[0]-10,yy,7,0,7);c.fill();c.stroke();c.font='bold 13px "Do Hyeon",sans-serif';c.textAlign='left';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#1b2040';c.strokeText('+'+(1+((bb.x+bb.y)%3)),p[0],yy);c.fillStyle='#fff';c.fillText('+'+(1+((bb.x+bb.y)%3)),p[0],yy)}
+   else{c.font='13px "Do Hyeon",sans-serif';const tw=c.measureText(bb.txt).width+16,bx=p[0]-tw/2,by=p[1]-12*s;c.fillStyle='#eef6ff';c.strokeStyle='#2a3a5a';c.lineWidth=2;c.beginPath();c.moveTo(bx+8,by);c.arcTo(bx+tw,by,bx+tw,by+22,8);c.arcTo(bx+tw,by+22,bx,by+22,8);c.lineTo(p[0]+4,by+22);c.lineTo(p[0],by+28);c.lineTo(p[0]-4,by+22);c.arcTo(bx,by+22,bx,by,8);c.arcTo(bx,by,bx+tw,by,8);c.closePath();c.fill();c.stroke();c.fillStyle='#1b2040';c.textAlign='center';c.textBaseline='middle';c.fillText(bb.txt,p[0],by+11)}
+   c.globalAlpha=1}}
  // hotspot highlight & labels
  const h=inHot(),seen=new Set();D.m.forEach((r,y)=>{for(let x=0;x<r.length;x++){const ch=r[x];if(!D.hs[ch])continue;const hot0=h&&h.x===x&&h.y===y;if(ch!=='E'&&seen.has(ch)&&!hot0)continue;seen.add(ch);const hot=h&&h.x===x&&h.y===y;const p=P(x+.5,y+.5,hot?50:44);const t=D.hs[ch][0].split(/ — |·/)[0];c.font=`${hot?14:12}px "Do Hyeon",sans-serif`;const w=c.measureText(t).width+14;c.fillStyle=hot?'#f5c518':'rgba(255,255,255,.92)';c.strokeStyle=hot?'#b8920c':'#2f5bb7';c.lineWidth=2;const bx=p[0]-w/2,by=p[1]-22;c.beginPath();c.moveTo(bx+8,by);c.arcTo(bx+w,by,bx+w,by+20,8);c.arcTo(bx+w,by+20,bx,by+20,8);c.arcTo(bx,by+20,bx,by,8);c.arcTo(bx,by,bx+w,by,8);c.closePath();c.fill();c.stroke();c.beginPath();c.moveTo(p[0]-4,by+20);c.lineTo(p[0],by+26);c.lineTo(p[0]+4,by+20);c.fill();c.fillStyle=hot?'#1b1400':'#1d2a44';c.textAlign='center';c.textBaseline='middle';c.fillText(t,p[0],by+10)}});
  if(h){const ch=D.m[h.y][h.x];if(ch!=='X'){c.strokeStyle='#f5c518';c.lineWidth=3;c.beginPath();[P(h.x,h.y),P(h.x+1,h.y),P(h.x+1,h.y+1),P(h.x,h.y+1)].forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.stroke()}}
@@ -1739,7 +1832,7 @@ function update(dt){
  FS.chatT=(FS.chatT??12)-dt;if(FS.chatT<=0){FS.chatT=rnd(22,48);const c=(RL()===UIL&&CTRY()==='kr')?M.chatter():null;if(c){FS.msg.unshift(c[0]);FS.msg=FS.msg.slice(0,8);ftoast('무전: '+c[0])}else if(!c){const q=pick(['상황실에서 전 순찰차, 관내 이상 무. 순찰 강화 바람.','무무 3호, 신호위반 차량 계도 후 순찰 재개.','상황실, 무무 5호 현장 종결, 복귀 중.','무무 7호, 주취자 1명 귀가 조치 완료.','상황실에서 전 순찰차, 미귀가자 인상착의 전파. 발견 시 보고 바람.']);radio(q,'good')}}
  // calls
  FS.callT-=dt;if(FS.callT<=0){FS.callT=rnd(35,70);if(FS.calls.length<3)newCall()}
- for(const c of FS.calls){if(c.type==='bolo'){if(c.car){c.x=c.car.x;c.y=c.car.y}continue}if(c.scene&&!c.scene.arrived&&Math.hypot(c.x-PL.x,c.y-PL.y)<160){c.scene.arrived=1;me('교통사고 현장 도착. 2차 사고 방지 조치 중.')}if((!c.scene||!c.scene.arrived)&&!(c.maj&&c.maj.arr))c.left-=dt*2;if(c.left<=0){radio(`${M.CT[c.type].n} 신고 시간 초과 — 다른 순찰차가 인계`,'bad');FS.score-=5;const dd=s.dist.find(z=>z.id===c.dist);if(dd)dd.sat=clamp(dd.sat-2,0,100);s.stats.expired++;s.today.expired++;c.story=undefined;c.dead=1}}
+ for(const c of FS.calls){if(c.type==='bolo'){if(c.car){c.x=c.car.x;c.y=c.car.y}continue}if(c.cv&&!c.esc&&!c.arr&&c.left<c.max*.45){c.esc=1;radio('상황실에서 무무 1호, 재신고. '+CASEV[c.type].esc,'bad','무무 1호, 거의 다 왔다.')}if(c.cv&&!c.arr&&Math.hypot(c.x-PL.x,c.y-PL.y)<60){c.arr=1;c.arrT=c.max-c.left}if(c.scene&&!c.scene.arrived&&Math.hypot(c.x-PL.x,c.y-PL.y)<160){c.scene.arrived=1;me('교통사고 현장 도착. 2차 사고 방지 조치 중.')}if((!c.scene||!c.scene.arrived)&&!(c.maj&&c.maj.arr))c.left-=dt*2;if(c.left<=0){radio(`${M.CT[c.type].n} 신고 시간 초과 — 다른 순찰차가 인계`,'bad');FS.score-=5;const dd=s.dist.find(z=>z.id===c.dist);if(dd)dd.sat=clamp(dd.sat-2,0,100);s.stats.expired++;s.today.expired++;c.story=undefined;c.dead=1}}
  for(const c of FS.calls.filter(c=>c.dead))finishCall(c);
  // custody
  if(FS.custody&&inStation(PL.x,PL.y)){const cu=FS.custody;FS.custody=null;FS.target=FS.calls.find(c=>c.type!=='bolo')||null;M.earn(300);M.addXP(40);FS.score+=15;me('피의자 인계 완료. 순찰 복귀.');s.stats.solved++;s.today.solved++;M.sfx('fanfare');
@@ -1823,6 +1916,7 @@ function render(){
   for(const [x,y,v] of [[X0-5,Y0-5,1],[X0+67,Y0+67,1],[X0+67,Y0-5,0],[X0-5,Y0+67,0]]){const [sx,sy]=S2(x,y);if(sx<-5||sy<-5||sx>bw+5||sy>bh+5)continue;b.fillStyle='#16181e';b.fillRect(sx-1,sy-3,4,8);b.fillStyle=C[sig(i,j,!!v)];b.fillRect(sx,sy+(sig(i,j,!!v)==='g'?2:sig(i,j,!!v)==='y'?0:-2),2,2)}}
  // player & mumu
  for(const f of FS.fires||[]){if(f.lvl<=0)continue;const [x,y]=S2(f.x,f.y);if(x<-60||y<-60||x>bw+60||y>bh+60)continue;const n=f.lvl*46;for(let i=0;i<n;i++){const a=Math.random();b.fillStyle=a<.4?'#ff5a1a':a<.75?'#ffb020':'#fff1a0';const r=Math.random();b.fillRect(x-24+Math.random()*48|0,y-2-r*r*34*f.lvl|0,2+(Math.random()<.3),2)}b.fillStyle='rgba(90,90,90,.4)';for(let i=0;i<9;i++)b.fillRect(x-10+Math.sin(T*1.7+i)*12|0,y-26-i*6,8+i,5)}
+ if(FS.rally&&FS.rally.sh)drawRiot(FS.rally);
  for(const o of FS.svcO||[]){const [x,y]=S2(o.x,o.y);chib(ofcL(o),o.x,o.y,o.ang,o.mv!==0,o.ph);b.fillStyle=o.role==='ff'?'#f5d300':'#ffffff';b.fillRect(x-4,y-6,9,1);if(o.spr){const fx=Math.sin(o.ang),fy=-Math.cos(o.ang);b.fillStyle='rgba(150,210,255,.85)';for(let i=0;i<8;i++){const k=4+i*3+Math.random()*2;b.fillRect(x+fx*k+(Math.random()-.5)*3|0,y+fy*k+(Math.random()-.5)*3|0,1,1)}}}
  for(const c of FS.cars){if(c.state!=='svc'||c.kind!=='amb'||!c.loaded)continue;const cr=c.crew;if(cr.length===2){const [a,q]=S2((cr[0].x+cr[1].x)/2,(cr[0].y+cr[1].y)/2);b.fillStyle='#f4f4f4';b.fillRect(a-5,q-2,10,4);b.fillStyle='#e03030';b.fillRect(a-1,q-1,2,2)}}
  for(const o of allOfc()){const [x,y]=S2(o.x,o.y);if(x<-10||y<-10||x>bw+10||y>bh+10)continue;chib(ofcL(o),o.x,o.y,o.ang,true,o.ph);
@@ -2160,5 +2254,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('신고 처리',(f.calls||0)-h.calls+'건')}${row('교통사고 처리',(f.acc||0)-h.acc+'건')}${row('체포·호송',(f.arrests||0)-h.arr+'명')}${row('음주 측정',(du.checked||0)-h.chk+'대')}${row('음주 적발 (정지·취소)',((du.susp||0)+(du.rev||0))-h.det+'명')}${row('범칙금 통고',(f.tickets||0)-h.tk+'건')}${row('예산 변화',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">현장 평가는 절차를 지킬수록, 시민 안전을 챙길수록 높아집니다.</p><div class="row"><button class="btn pri" data-a="mclose">경찰서로</button></div>`)}
 }
-window.FIELD={inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={startCall,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }

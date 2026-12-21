@@ -71,7 +71,7 @@ button{border:0;background:none;cursor:pointer;padding:0}
 <button data-a="events">Events<s id="bdE"></s></button>
 <button data-a="stats">Stats</button>
 <button data-a="mumu">Mumu</button>
-<button data-a="field" style="background:#7a1c1c;border-color:var(--r)">Field<br>Dispatch</button>
+<button data-a="field" style="background:#7a1c1c;border-color:var(--r)">Field<br>Response</button>
 </nav>
 <div id="zoom"><button data-a="zin" aria-label="Zoom in">+</button><button data-a="zout" aria-label="Zoom out">−</button></div>
 <div id="toasts"></div>
@@ -114,7 +114,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 <nav id="tabs">
 <button data-a="tab" data-t="build"><svg viewBox="0 0 11 11" fill="currentColor"><rect x="1" y="4" width="9" height="7"/><rect x="3" y="1" width="5" height="3"/><rect x="2" y="5" width="2" height="2" fill="#131d3f"/><rect x="7" y="5" width="2" height="2" fill="#131d3f"/><rect x="4" y="8" width="3" height="3" fill="#131d3f"/></svg>Build</button>
 <button data-a="tab" data-t="staff"><svg viewBox="0 0 11 11" fill="currentColor"><rect x="3" y="0" width="5" height="2"/><rect x="2" y="2" width="7" height="1"/><rect x="3" y="3" width="5" height="3"/><rect x="2" y="7" width="7" height="4"/></svg>Staff</button>
-<button data-a="tab" data-t="disp"><svg viewBox="0 0 11 11" fill="currentColor"><rect x="3" y="2" width="5" height="6"/><rect x="4" y="1" width="3" height="1"/><rect x="1" y="8" width="9" height="2"/><rect x="0" y="2" width="2" height="1"/><rect x="9" y="2" width="2" height="1"/><rect x="5" y="3" width="1" height="3" fill="#131d3f"/></svg>Dispatch</button>
+<button data-a="tab" data-t="disp"><svg viewBox="0 0 11 11" fill="currentColor"><rect x="3" y="2" width="5" height="6"/><rect x="4" y="1" width="3" height="1"/><rect x="1" y="8" width="9" height="2"/><rect x="0" y="2" width="2" height="1"/><rect x="9" y="2" width="2" height="1"/><rect x="5" y="3" width="1" height="3" fill="#131d3f"/></svg>Response</button>
 <button data-a="tab" data-t="city"><svg viewBox="0 0 11 11" fill="currentColor"><rect x="0" y="5" width="3" height="6"/><rect x="4" y="1" width="3" height="10"/><rect x="8" y="3" width="3" height="8"/><rect x="5" y="3" width="1" height="1" fill="#131d3f"/><rect x="5" y="6" width="1" height="1" fill="#131d3f"/></svg>City</button>
 <button data-a="tab" data-t="res"><svg viewBox="0 0 11 11" fill="currentColor"><rect x="4" y="0" width="3" height="4"/><rect x="3" y="4" width="5" height="2"/><rect x="2" y="6" width="7" height="2"/><rect x="1" y="8" width="9" height="3"/><rect x="3" y="8" width="2" height="1" fill="#131d3f"/></svg>Research</button>
 <button data-a="tab" data-t="set"><svg viewBox="0 0 11 11" fill="currentColor"><rect x="4" y="0" width="3" height="11"/><rect x="0" y="4" width="11" height="3"/><rect x="2" y="2" width="7" height="7"/><rect x="4" y="4" width="3" height="3" fill="#131d3f"/></svg>Settings</button>
@@ -168,7 +168,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'1.12.0',date:'2026-12-22',time:'08:10',build:'022'};
+const VER={v:'1.13.0',date:'2026-12-22',time:'09:30',build:'023'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -830,7 +830,7 @@ function bars(o){return `<div class="bars">${Object.keys(STATN).map(k=>`<span>${
 const STN={work:'On duty',rest:'Resting',eat:'Eating',train:'Training',board:'Boarding',out:'En route'};
 function offState(o){return o.busy?'En route':STN[o.state]||'On duty'}
 function sheet(t){RT.tab=t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
- const ttl={build:'Build',staff:'Staff',disp:'Dispatch',city:'City',res:'Research',set:'Settings'};$('shT').textContent=ttl[t];$('sheet').hidden=false;fillSheet()}
+ const ttl={build:'Build',staff:'Staff',disp:'Response',city:'City',res:'Research',set:'Settings'};$('shT').textContent=ttl[t];$('sheet').hidden=false;fillSheet()}
 function closeSheet(){$('sheet').hidden=true;RT.tab=null;document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'))}
 function facCard(f){
  const lv=S.fac[f.id],lock=f.st>S.stage,n=S.off.filter(o=>o.fac===f.id).length;
