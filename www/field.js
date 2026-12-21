@@ -178,7 +178,7 @@ function thiefAI(p,dt){
  for(const a of [Math.sin(FS.t*1.3)*.4,.45,-.45,.9,-.9,1.35,-1.35,1.8,-1.8,2.3,-2.3,2.8]){const c=Math.cos(a),s2=Math.sin(a),vx=dx*c-dy*s2,vy=dx*s2+dy*c;if(free(p.x+vx*st,p.y+vy*st)){p.x+=vx*st;p.y+=vy*st;p.ang=Math.atan2(vx,-vy);break}}
  p.ph+=dt*12;
  const dp=Math.hypot(p.x-PL.x,p.y-PL.y);let by=null;
- if(!PL.car&&dp<10)by='제압';else if(PL.car&&dp<18&&Math.hypot(PL.car.vx,PL.car.vy)<70)by='순찰차로 막아 제압';else if(FS.mumuOn&&!PL.car&&Math.hypot(p.x-MU.x,p.y-MU.y)<9)by='무무가 앞을 막아섬';else{const o=ofcNear(p.x,p.y,9);if(o){by=`${o.name} 경찰관이 제압`;p.by=o}}
+ if(!PL.car&&dp<10)by='제압';else if(PL.car&&dp<18&&Math.hypot(PL.car.vx,PL.car.vy)<70)by='순찰차로 막아 제압';else if(FS.mumuOn&&!PL.car&&Math.hypot(p.x-MU.x,p.y-MU.y)<9)by='무무가 앞을 막아섬';else{const o=ofcNear(p.x,p.y,9);if(o){by=`${o.name}에게 제압됨`;p.by=o}}
  if(by){p.state='caught';p.run=0;p.fixed=1;FS.footSus=null;M.sfx('win');ftoast(`용의자 ${by}! 다가가서 체포하세요`,'good');if(by.startsWith('무무'))M.sfx('bark');if(p.by&&AS().arrest)later(3,()=>autoArrestPed(p,p.by));return}
  if(dp>450){p.lost=(p.lost||0)+dt;if(p.lost>15){p.gone=1;FS.footSus=null;FS.score-=8;radio('도보 도주 용의자를 놓쳤습니다','bad')}}else p.lost=0;
 }
@@ -375,8 +375,8 @@ function carHits(c,x,y,a){const fx=Math.sin(a),fy=-Math.cos(a),rx2=Math.cos(a),r
  for(const [u,w] of [[hl,hw],[hl,-hw],[-hl,hw],[-hl,-hw],[0,hw],[0,-hw]])if(solid(x+fx*u+rx2*w,y+fy*u+ry2*w))return true;return false}
 function drive(c,dt,ix,iy){
  const a=c.ang,fx=Math.sin(a),fy=-Math.cos(a),rxa=Math.cos(a),rya=Math.sin(a);
- let v=c.vx*fx+c.vy*fy,lat=c.vx*rxa+c.vy*rya;const thr=-iy,wx=S().weather,snow=wx==='눈',wet=wx==='비',MAX=(c.siren?240:195)*(snow?.8:1);
- if(thr>.1){if(v<-5)v+=thr*320*dt;else v+=thr*(snow?105:150)*dt*(1-Math.max(0,v)/MAX*.55)}
+ let v=c.vx*fx+c.vy*fy,lat=c.vx*rxa+c.vy*rya;const thr=-iy,wx=S().weather,snow=wx==='눈',wet=wx==='비',MAX=(c.siren?240:195)*(snow?.8:1)*(c===PL.car&&GR('car')?1.15:1);
+ if(thr>.1){if(v<-5)v+=thr*320*dt;else v+=thr*(snow?105:150)*(c===PL.car&&GR('car')?1.15:1)*dt*(1-Math.max(0,v)/MAX*.55)}
  else if(thr<-.1){if(v>5)v+=thr*(snow?170:wet?260:330)*dt;else v+=thr*90*dt}
  else v-=Math.sign(v)*Math.min(Math.abs(v),50*dt);
  v=clamp(v,-70,MAX);
@@ -416,6 +416,7 @@ function context(){
  const p=nearest(FS.cars,30,o=>o.state==='pulled');if(p)return {t:'검문',f:()=>startStop(p)};
  const s=nearest(FS.cars,32,o=>o.state==='caught');if(s)return {t:'체포',f:()=>startArrest(s)};
  const th=nearest(FS.peds,24,o=>o.kind==='thief'&&o.state==='caught');if(th)return {t:'체포',f:()=>startArrestPed(th)};
+ if(GR('taser')&&!PL.car&&FS.footSus&&FS.footSus.run&&Math.hypot(FS.footSus.x-PL.x,FS.footSus.y-PL.y)<45)return {t:'⚡ 테이저건',f:()=>taser(FS.footSus)};
  const mj=nearest(FS.calls,46,o=>o.maj);if(mj)return {t:'현장 조치',f:()=>majPanel(mj)};
  const k=nearest(FS.calls,30,o=>o.type!=='bolo'&&!o.scene&&!o.maj);if(k)return {t:'현장 조사',f:()=>startCall(k)};
  const pc=nearest(FS.cars,24,o=>o.kind==='police'&&o.state==='parked');if(pc)return {t:'탑승',f:()=>enter(pc)};
@@ -607,6 +608,7 @@ function render2(){
  show(h);
 }
 function done(P,extra){
+ if(GR('cam')&&!P.camB){P.camB=1;P.pts.push(['바디캠 영상 기록',5])}
  let sc=P.pts.reduce((a,p)=>a+p[1],0);const s=S();FS.score+=sc;
  const reward=Math.max(0,Math.round(sc*4));if(reward)M.earn(reward);M.addXP(Math.max(5,Math.round(sc/2)));
  const g=sc>=50?'S':sc>=30?'A':sc>=10?'B':'C';
@@ -994,7 +996,7 @@ function majAct(call,k){const m=call.maj,D=m.D,A=D.a.find(a=>a[0]===k),T=D.trap.
  if(k==='bcast'){radio(`전 순찰차, ${M.CT[call.type].n} 용의자 검은 후드티·170cm 남성, ${dname(call.dist)}에서 도보 도주 중. 발견 시 검거.`,'warn');if(m.sus&&!m.sus.gone)m.sus.slowT=FS.t+25}
  if(k==='f119'){radio('119 상황실, 다세대주택 화재 공조 요청. 진입로 확보하겠다.','warn','119 출동. 4분 내 도착.');later(10,()=>{m.fire=.5;radio('소방차 도착, 진압 개시.','good')});later(24,()=>{m.fire=0;radio('화재 완진. 인명 피해 없음.','good')})}
  if(k==='evac'){FS.score+=0;ftoast('“불이야! 계단으로 내려오세요! 엘리베이터 타지 마세요!”','good')}
- if(k==='stop'){const sq=allOfc().filter(o=>Math.hypot(o.x-call.x,o.y-call.y)<120).length;if(sq>=2)m.pts.push(['동료와 함께 안전하게 제지',6]);else if(!sq)m.pts.push(['혼자 제지 — 위험 감수',-4]);if(m.sus)m.sus.fight=0;if(m.f2)m.f2.fight=0;M.sfx('whistle')}
+ if(k==='stop'){const sq=allOfc().filter(o=>Math.hypot(o.x-call.x,o.y-call.y)<120).length;if(sq>=2)m.pts.push(['동료와 함께 안전하게 제지',6]);else if(!sq&&!GR('vest'))m.pts.push(['혼자 제지 — 위험 감수',-4]);if(m.sus)m.sus.fight=0;if(m.f2)m.f2.fight=0;M.sfx('whistle')}
  if(k==='arr'&&m.sus&&!m.sus.gone){if(m.sus.kind==='thief'&&m.sus.state!=='caught'){m.done[k]=0;m.pts.pop();ftoast('먼저 용의자를 붙잡아야 합니다','warn');return}m.sus.gone=1;m.arrested=1;S().field.arrests++;M.sfx('cuff');FS.custody={name:m.name,why:D.why};ftoast(`${m.name} 현행범 체포 · 미란다 원칙 고지`,'good')}
  if(k==='kit'){ftoast('간이시약 검사 결과: 메스암페타민 양성','warn')}
  if(k==='part'){ftoast('흰색 도료·헤드램프 파편 — 중형 세단 추정')}
@@ -1012,7 +1014,7 @@ function majCheck(call){const m=call.maj,D=m.D;if(!FS.calls.includes(call))retur
  if(m.nfs&&!m.nfsDone){m.wait='국과수 감정 결과 대기';return}
  const s=S();const sum=m.pts.reduce((a,p)=>a+p[1],0);
  if(m.kcsi)m.pts.push(['과학수사 감식 결과 확보',8]);if(m.arrested)m.pts.push([`용의자 ${m.name} 검거`,25]);
- finishCall(call);s.stats.solved++;s.today.solved++;S().field.calls++;const dd=s.dist.find(z=>z.id===call.dist);if(dd){dd.crime=clamp(dd.crime-4,0,100);dd.sat=clamp(dd.sat+3,0,100)}
+ finishCall(call);s.stats.solved++;s.today.solved++;S().field.calls++;S().field.major=(S().field.major||0)+1;const dd=s.dist.find(z=>z.id===call.dist);if(dd){dd.crime=clamp(dd.crime-4,0,100);dd.sat=clamp(dd.sat+3,0,100)}
  (FS.kc||[]).forEach(o=>o.gone=1);FS.kc=(FS.kc||[]).filter(o=>!o.gone);void sum;
  me(`${M.CT[call.type].n} 현장 인계 완료. 수사 이관.`);
  {const sc=m.pts.reduce((a,p)=>a+p[1],0),f=F0();if(m.arrested&&!m.lost&&(call.type==='murder'||(sc>=70&&['robbery','arson','hitrun'].includes(call.type)))&&f.rank<6&&!AD.on){later(3,()=>promote(1,'특별 승진 (강력범 검거 공적)'))}else if(m.arrested&&sc>=50){later(3,()=>{M.earn(500);radio(`${M.CT[call.type].n} 해결 공로로 경찰서장 표창 수여.`,'good');ftoast('🏅 경찰서장 표창 · 예산 +500','good')})}}
@@ -1025,6 +1027,7 @@ function majUpdate(dt){
    if(m.pendingFlee){m.pendingFlee=0;const s=spawnPed('thief',call.x+20,call.y+10);s.col='#15151a';s.hair='#111';s.maj=m;s.majWhy=m.D.why;s.run=1;s.fixed=0;FS.footSus=s;m.sus=s;ftoast('강도 용의자가 매장에서 뛰쳐나와 달아납니다!','bad');M.sfx('radio')}}
   if(m.sus&&m.sus.kind==='thief'&&m.sus.gone&&m.sus.state==='caught'&&!m.arrested){m.arrested=1;ftoast(`${M.CT[call.type].n} 용의자 검거 — 남은 현장 조치를 마치세요`,'good');majCheck(call)}
   if(m.sus&&m.sus.lostFlag){}
+  if(m.arrested&&!m.done.hand&&m.D.a.some(x=>x[0]==='hand')&&Math.hypot(call.x-PL.x,call.y-PL.y)>300&&m.D.a.filter(x=>x[5]&&x[0]!=='hand').every(x=>m.done[x[0]])&&(!m.kcsi||m.kcsi.done)&&!m.handR){m.handR=1;later(4,()=>{if(!FS.calls.includes(call)||m.done.hand)return;m.done.hand=1;m.pts.push(['형사팀이 현장 인계 (무전 지휘)',10]);radio(`형사팀, ${M.CT[call.type].n} 현장 인수 완료. 피의자 호송 바람.`,'good');majCheck(call)})}
   if(m.car&&!m.arrested&&(m.car.state==='impound'||m.car.dead&&m.car.state==='impound')){m.arrested=1;majCheck(call)}
   if(m.car&&m.car.dead&&!m.arrested&&m.car.state!=='impound'){m.pts.push(['뺑소니 차량 놓침',-20]);m.arrested=1;m.car=null;majCheck(call)}
   if(m.sus&&m.sus.gone&&m.sus.state!=='caught'&&!m.arrested){m.pts.push(['용의자 놓침',-25]);m.arrested=1;m.lost=1;majCheck(call)}
@@ -1064,6 +1067,29 @@ function storyShow(t,L,btn){if(AD.on){L.forEach((x,i)=>later(i*4,()=>radio(`${x[
  M.sfx('radio');show(`<h3 class="dh">📖 ${esc(t)}</h3>${L.map(x=>say(x[0],x[1])).join('')}<div class="lst">${opt('close',btn||'계속')}</div>`);FS.proc={kind:'story'}}
 function storyDone(call){const f=F0(),st=f.st;if(!st||call.story!==st.ch)return;const E=STORY[st.ch];st.ch++;st.open=0;st.reissue=0;FS.stT=FS.t+150;M.earn(1000);M.addXP(40);FS.score+=20;
  later(4,()=>storyShow(E.t+' — 에필로그',E.a.concat([['','📖 스토리 보상: 예산 +1,000 · 현장 평가 +20']]),'계속'))}
+/* ---------- 장비 · 오늘의 지시 · 훈장 ---------- */
+const GEAR=[['shoes','기동화','도보 이동·추격 속도 +16%',600],['cam','바디캠','모든 현장 처리 평가 +5 (증거·적법성 기록)',800],['vest','방검복','혼자 제지·체포 저항 감점 없음',900],
+ ['taser','테이저건','도주자 45m 안에서 발사해 즉시 제압 (재사용 20초)',1200],['drone','경찰 드론','숨은 용의자·수배 차량 위치를 즉시 찾아냄 (재사용 60초)',2500],['car','고성능 순찰차','최고 속도·가속 +15%',3000]];
+const GR=k=>(S().field.gear||{})[k];
+function gearPanel(){const s=S(),g=s.field.gear=s.field.gear||{};show(`<h3 class="dh">장비 보급</h3><p class="mut">예산 ${fmt(s.budget)} · 경찰서 예산으로 구매합니다.</p><div class="lst">${GEAR.map(([k,n,d,c])=>g[k]?`<div class="clue">✅ ${n} — ${d}</div>`:opt('gb-'+k,`${n} · ${fmt(c)}`,d)).join('')}${opt('close','닫기')}</div>`);FS.proc={kind:'gear'}}
+function gearBuy(k){const s=S(),it=GEAR.find(x=>x[0]===k);if(!it)return;if(s.budget<it[3]){ftoast('예산이 부족합니다','warn');M.sfx('fail');return}s.budget-=it[3];(s.field.gear=s.field.gear||{})[k]=1;M.sfx('cash');ftoast(`${it[1]} 보급 완료`,'good');M.save()}
+function taser(p){if(FS.t<(FS.tzCd||0)){ftoast(`테이저건 재사용까지 ${Math.ceil(FS.tzCd-FS.t)}초`,'warn');return}FS.tzCd=FS.t+20;FS.tz={x:p.x,y:p.y,t:.35};M.sfx('shutter');M.sfx('thud');
+ p.state='caught';p.run=0;p.fixed=1;FS.footSus=null;p.down=2.5;ftoast('테이저건 명중! 용의자 제압 — 다가가서 체포하세요','good');radio('무무 1호, 테이저건 사용. 용의자 제압, 부상 확인 후 체포.','warn')}
+function droneUp(){if(FS.t<(FS.drCd||0)){ftoast(`드론 재사용까지 ${Math.ceil(FS.drCd-FS.t)}초`,'warn');return false}FS.drCd=FS.t+60;M.sfx('radio');
+ const hid=FS.peds.filter(p=>p.kind==='thief'&&!p.gone&&p.state!=='caught').concat(FS.cars.filter(c=>(c.wanted||c===FS.suspect)&&!c.dead&&c.state!=='impound'));
+ FS.drone={t:22,list:hid};if(!hid.length){radio('드론 상공 수색 완료. 특이사항 없음.','good');return true}
+ const n=hid.sort((a,b)=>Math.hypot(a.x-PL.x,a.y-PL.y)-Math.hypot(b.x-PL.x,b.y-PL.y))[0];FS.target={x:n.x,y:n.y,label:'드론 포착',ref:n};
+ radio(`드론 열화상 포착. 용의 대상 ${hid.length}건, 가장 가까운 대상 ${dname(distAt(n.x,n.y))} 방면. 위치 전송.`,'warn');return true}
+const DTASK=[['dui','음주운전 적발',3,f=>(f.dui.susp||0)+(f.dui.rev||0)],['arrest','피의자 체포',2,f=>f.arrests],['calls','신고 처리',4,f=>f.calls],['tickets','범칙금 통고',3,f=>f.tickets||0],['sent','검찰 송치',1,f=>f.sent||0],['major','강력 사건 해결',1,f=>f.major||0]];
+function daily(){const s=S(),f=s.field;if(!f.daily||f.daily.day!==s.day){const pick3=[...DTASK].sort(()=>Math.random()-.5).slice(0,3);f.daily={day:s.day,t:pick3.map(t=>[t[0],t[3](f)]),done:[]};}return f.daily}
+function dailyTick(){const f=S().field,d=daily();d.t.forEach(([k,b])=>{const T=DTASK.find(x=>x[0]===k);if(!d.done.includes(k)&&T[3](f)-b>=T[2]){d.done.push(k);M.earn(400);FS.score+=10;M.sfx('fanfare');ftoast(`📋 오늘의 지시 완료: ${T[1]} ${T[2]}건 · 예산 +400`,'good');
+  if(d.done.length===3){M.earn(1000);FS.score+=20;later(2,()=>{radio('서장실에서 무무 1호, 오늘 지시 사항 전부 완수. 수고 많았다.','good');ftoast('📋 오늘의 지시 전부 완수 · 예산 +1,000 · 평가 +20','good')})}}});
+ const m=MEDAL.find(x=>!(f.medal||[]).includes(x[0])&&x[2](f));if(m){(f.medal=f.medal||[]).push(m[0]);M.earn(m[3]);M.sfx('fanfare');FS.flash=.2;later(1,()=>radio(`무무 1호, ${m[1]} 수여 결정. 축하한다.`,'good'));ftoast(`🎖 ${m[1]} · 예산 +${fmt(m[3])}`,'good')}}
+const MEDAL=[['m1','경찰서장 표창 (체포 10건)',f=>f.arrests>=10,500],['m2','시·도경찰청장 표창 (신고 처리 30건)',f=>f.calls>=30,1000],['m3','음주운전 근절 유공 표창 (적발 20건)',f=>((f.dui.susp||0)+(f.dui.rev||0))>=20,1000],
+ ['m4','경찰청장 표창 (강력 사건 5건 해결)',f=>(f.major||0)>=5,2000],['m5','국무총리 표창 (송치 15건)',f=>(f.sent||0)>=15,3000],['m6','녹조근정훈장 (체포 50건)',f=>f.arrests>=50,5000],['m7','홍조근정훈장 (강력 사건 20건)',f=>(f.major||0)>=20,8000]];
+function dailyPanel(){const f=S().field,d=daily();show(`<h3 class="dh">📋 오늘의 지시 · 훈장</h3><p class="mut">서장 지시 — 매일 3가지, 하나마다 예산 +400, 모두 완수 시 +1,000</p>
+ <div class="lst">${d.t.map(([k,b])=>{const T=DTASK.find(x=>x[0]===k),n=Math.min(T[2],T[3](f)-b);return `<div class="clue">${d.done.includes(k)?'✅':'⬜'} ${T[1]} ${n}/${T[2]}</div>`}).join('')}</div>
+ <p><b>표창·훈장</b></p><div class="lst">${MEDAL.map(m=>`<div class="clue ${(f.medal||[]).includes(m[0])?'':'mut'}">${(f.medal||[]).includes(m[0])?'🎖':'·'} ${m[1]}</div>`).join('')}</div><div class="lst">${opt('gear','장비 보급')}${opt('close','닫기')}</div>`);FS.proc={kind:'daily'}}
 /* ---------- 피의자 조사 · 신병 처리 · 검찰 송치 ---------- */
 const SERIOUS=/살인|강도|방화|도주치상|마약|스토킹|절도·도주|차량 절도/;
 function intgStart(cu){FS.proc={kind:'intg',cu,step:0,pts:[],ser:SERIOUS.test(cu.why),title:'피의자 조사'};intgRender()}
@@ -1141,6 +1167,7 @@ function adUpdate(dt){if(!AD.on)return;AD.think-=dt;if(AD.hold>0){AD.hold-=dt}
  if(su&&su.state==='caught'){if(!adGo(su.x+Math.cos(su.ang)*14,su.y+Math.sin(su.ang)*14,22,'정지 차량 접근'))return;if(!adStopCar())return;AD.st='피의자 체포';if(AD.job!==su){AD.job=su;AD.t=FS.t}if(FS.t-AD.t>2.2){AD.job=null;adArrestCar(su)}return}
  // 3. 도보 도주자
  const th=FS.footSus&&FS.footSus.run?FS.footSus:null;
+ if(th&&GR('taser')&&!PL.car&&Math.hypot(th.x-PL.x,th.y-PL.y)<45&&FS.t>=(FS.tzCd||0)){taser(th);return}
  if(th){if(PL.car&&Math.hypot(th.x-PL.x,th.y-PL.y)<70){if(!adStopCar())return}AD.st='도보 도주자 추격';if(!PL.car){if(!AP.on||!AP.dest||Math.hypot(AP.dest[0]-th.x,AP.dest[1]-th.y)>20)apGo(th.x,th.y)}else if(!AP.on||!AP.dest||Math.hypot(AP.dest[0]-th.x,AP.dest[1]-th.y)>60)apGo(th.x,th.y);return}
  const tc=FS.peds.find(p=>p.kind==='thief'&&p.state==='caught'&&!p.gone&&Math.hypot(p.x-PL.x,p.y-PL.y)<400);
  if(tc){if(!adGo(tc.x,tc.y,16,'제압된 용의자에게',true))return;if(!adStopCar())return;if(AD.job!==tc){AD.job=tc;AD.t=FS.t}AD.st='수갑 채우는 중';if(FS.t-AD.t>2){AD.job=null;autoArrestPed(tc,null);const call=FS.calls.find(c=>c.thief===tc);if(call)finishCall(call);FS.custody={name:'절도 피의자',why:'절도'};FS.target={x:STN.x+64,y:STN.y+100,label:'경찰서로 호송'}}return}
@@ -1149,7 +1176,7 @@ function adUpdate(dt){if(!AD.on)return;AD.think-=dt;if(AD.hold>0){AD.hold-=dt}
  if(pu){if(!adGo(pu.x+Math.cos(pu.ang)*13,pu.y+Math.sin(pu.ang)*13,20,'정차 차량 검문'))return;if(!adStopCar())return;if(AD.job!==pu){AD.job=pu;AD.t=FS.t;AD.st='면허 확인·음주 감지'}if(FS.t-AD.t>4){AD.job=null;AD.tsT=FS.t+35;adStop(pu)}return}
  const fl=FS.cars.find(c=>c.state==='pull');if(fl&&PL.car){AD.st='정차 유도';PL.car.siren=true;if(!AP.on||AP.follow!==fl)apGo(fl.x,fl.y,{follow:fl});return}
  // 5a. 수배 차량 (교통 단속보다 우선)
- const bo=FS.calls.find(c=>c.type==='bolo'&&c.car&&!c.car.dead);if(bo){if(!adCar())return;AD.st='수배 차량 수색';PL.car.siren=Math.hypot(bo.car.x-PL.x,bo.car.y-PL.y)<420;if(!AP.on||AP.follow!==bo.car)apGo(bo.car.x,bo.car.y,{follow:bo.car});return}
+ const bo=FS.calls.find(c=>c.type==='bolo'&&c.car&&!c.car.dead);if(bo&&GR('drone')&&FS.t>=(FS.drCd||0))droneUp();if(bo){if(!adCar())return;AD.st='수배 차량 수색';PL.car.siren=Math.hypot(bo.car.x-PL.x,bo.car.y-PL.y)<420;if(!AP.on||AP.follow!==bo.car)apGo(bo.car.x,bo.car.y,{follow:bo.car});return}
  // 5. 교통법규 위반 차량 → 사이렌 정차
  const vi=PL.car&&FS.t>(AD.tsT||0)&&!FS.calls.some(c=>c.type!=='bolo'&&!c.disp)&&FS.cars.find(c=>c.state==='drive'&&(c.viol||c.seenSpd)&&!c.adDone&&c.kind!=='police'&&Math.hypot(c.x-PL.x,c.y-PL.y)<380);
  if(vi){AD.st=`${vi.viol?'신호위반':'과속'} 차량 추적`;PL.car.siren=true;if(!AP.on||AP.follow!==vi)apGo(vi.x,vi.y,{follow:vi});if(!vi.adT)vi.adT=FS.t;if(FS.t-vi.adT>40)vi.adDone=1;return}
@@ -1173,7 +1200,8 @@ function adUpdate(dt){if(!AD.on)return;AD.think-=dt;if(AD.hold>0){AD.hold-=dt}
  if(PL.car)PL.car.siren=false;
  if(!AP.on){if(!adCar())return;let k=0,x,y;do{x=clamp(Math.round((PL.x-32)/BW)+ri(-4,4),0,NB)*BW+32;y=clamp(Math.round((PL.y-32)/BW)+ri(-4,4),0,NB)*BW+32;k++}while(Math.hypot(x-PL.x,y-PL.y)<300&&k<10);
   AD.st=`${dname(distAt(x,y))} 방면 순찰`;apGo(x,y)}}
-function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){entryPanel();return}rankChk();storyTick();
+function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){entryPanel();return}rankChk();storyTick();if(FS.t>(FS.dlT||0)){FS.dlT=FS.t+1;dailyTick()}
+ if(FS.drone){FS.drone.t-=dt;if(FS.drone.t<=0)FS.drone=null}if(FS.tz){FS.tz.t-=dt;if(FS.tz.t<=0)FS.tz=null}
  for(const c of FS.cars)if(c.state==='disp')dispCar(c,dt);
  if(A.cmd&&prank()>=6&&FS.t>(FS.dispT||0)){FS.dispT=FS.t+3;const cl=FS.calls.find(k=>!k.disp&&k.type!=='bolo'&&k!==FS.target);if(cl)dispatchCall(cl)}
  FS.squad=(FS.squad||[]).filter(o=>o.post===F0().post);if(!FS.squad.length&&!FS.pairSaid&&A.squad){FS.pairSaid=1;later(2,()=>{const o=FS.squad[0];if(o)radio((F0().post==='crime'||F0().post==='cid')&&A.squad>=3?`강력팀 ${A.squad}명 집합 완료. 팀장님 지시 대기.`:`${o.name}, 오늘 2인 1조로 같이 근무합니다. 잘 부탁드립니다.`,'good')})}
@@ -1220,7 +1248,7 @@ function update(dt){
      if(al>15&&al<85&&lat<16){o.po+=dt;if(o.po>1.2){o.state='pull';const rv=DV[(o.dir+1)%4];o.pullLane=o.lane+(o.dir%2===1?rv[0]:rv[1])*11;FS.pull=o;if(!o.drv)o.drv=genDriver(distAt(o.x,o.y),o);ftoast(`${o.model} ${o.plate}에 정차 신호`);break}}else o.po=Math.max(0,o.po-dt)}}}
  }else{
   if(window.SND)SND.stopLoops();
-  const m=Math.hypot(ix,iy),sp=m>.9?82:58;let nx=PL.x+ix*sp*dt,ny=PL.y+iy*sp*dt;
+  const m=Math.hypot(ix,iy),sp=(m>.9?82:58)*(GR('shoes')?1.16:1);let nx=PL.x+ix*sp*dt,ny=PL.y+iy*sp*dt;
   const ok=(x,y)=>!solid(x-3,y-3)&&!solid(x+3,y-3)&&!solid(x-3,y+3)&&!solid(x+3,y+3);
   if(ok(nx,PL.y))PL.x=nx;if(ok(PL.x,ny))PL.y=ny;if(m>.1){PL.ang=Math.atan2(ix,-iy);PL.ph+=dt*sp/6;FS.stepT=(FS.stepT||0)-dt;if(FS.stepT<=0){FS.stepT=m>.9?.27:.36;M.sfx('step')}}
  }
@@ -1302,6 +1330,8 @@ function render(){
  if(FS.fest&&FS.fest.state==='active'){const f=FS.fest,[x,y]=S2(f.hx,f.hy),r=10+f.hot/6|0;b.fillStyle=`rgba(255,${200-f.hot*1.6|0},60,${.25+f.hot/250})`;b.fillRect(x-r,y-r,r*2,r*2)}
  // markers
  for(const c of FS.calls){if(c.type==='bolo')continue;const [x,y]=S2(c.x,c.y),r=8+Math.sin(T*5)*2|0;b.strokeStyle='#f5c518';b.lineWidth=2;b.strokeRect(x-r,y-r,r*2,r*2)}
+ if(FS.drone)for(const o of FS.drone.list){if(o.gone||o.dead)continue;const [x,y]=S2(o.x,o.y);b.strokeStyle=`rgba(255,80,80,${.5+.5*Math.sin(T*8)})`;b.lineWidth=1;b.strokeRect(x-9,y-9,18,18);b.beginPath();b.moveTo(x-13,y);b.lineTo(x-5,y);b.moveTo(x+5,y);b.lineTo(x+13,y);b.moveTo(x,y-13);b.lineTo(x,y-5);b.moveTo(x,y+5);b.lineTo(x,y+13);b.stroke()}
+ if(FS.tz){const [a,c]=S2(PL.x,PL.y),[x,y]=S2(FS.tz.x,FS.tz.y);b.strokeStyle='#ffe95a';b.lineWidth=1;b.beginPath();b.moveTo(a,c);for(let i=1;i<=6;i++){const k=i/6;b.lineTo(a+(x-a)*k+(Math.random()-.5)*4,c+(y-c)*k+(Math.random()-.5)*4)}b.stroke()}
  for(const c of FS.calls){const m=c.maj;if(!m)continue;const [x,y]=S2(c.x,c.y);if(x<-80||y<-80||x>bw+80||y>bh+80)continue;
   if(m.done.line){b.strokeStyle='#f5d300';b.setLineDash([4,3]);b.lineWidth=1;b.strokeRect(x-36,y-28,72,56);b.setLineDash([]);b.fillStyle='#f5d300';b.fillRect(x-37,y-29,3,3);b.fillRect(x+34,y-29,3,3);b.fillRect(x-37,y+26,3,3);b.fillRect(x+34,y+26,3,3)}
   if(m.kcsi&&m.kcsi.done){for(let i=0;i<3;i++){b.fillStyle='#f5d300';b.fillRect(x-14+i*12,y+12-(i%2)*20,4,3);b.fillStyle='#222';b.fillRect(x-13+i*12,y+13-(i%2)*20,2,1)}}
@@ -1446,7 +1476,7 @@ function radioPanel(){
  <p><b>최근 무전</b></p>${FS.msg.slice(0,4).map(m=>`<div class="clue">${esc(m)}</div>`).join('')||'<p class="mut">-</p>'}
  <p><b>현장 실적</b> · 평가 ${fmt(FS.score)} · 신고 처리 ${f.calls} · 체포 ${f.arrests} · 송치 ${f.sent||0}</p><p class="mut">음주단속 측정 ${du.checked||0} · 정지 ${du.susp||0} · 취소 ${du.rev||0} · 측정거부 ${du.ref||0} · 놓침 ${du.miss||0}</p>
  <p><b>사운드</b></p><label class="cd">배경음악 <input type="range" min="0" max="1" step=".05" id="vM" value="${S().set.music}"></label><label class="cd">효과음 (엔진·사이렌) <input type="range" min="0" max="1" step=".05" id="vS" value="${S().set.sfx}"></label><label class="cd">환경음 (도시·빗소리) <input type="range" min="0" max="1" step=".05" id="vB" value="${S().set.amb??.5}"></label><label class="pick"><input type="checkbox" id="vT" ${S().set.tts!==false?'checked':''}> 무전 교신 음성 읽기</label><label class="pick"><input type="checkbox" data-a="fbtn" data-v="joy" ${S().set.joy!==false?'checked':''}> 조이스틱 표시 (끄면 화면 터치로만 이동)</label><div class="row"><a class="btn" href="index.html" data-a="golang">한국어</a><a class="btn" href="en.html" data-a="golang">English</a></div>
- <div class="lst">${FS.suspect&&FS.suspect.state==='flee'&&FS.cars.filter(c=>c.state==='unit').length<2?opt('unit','순찰차 지원 요청','동료 순찰차가 도주 차량을 쫓아 들이받습니다'):''}${FS.suspect&&FS.suspect.state==='flee'?opt('block','도로 봉쇄 요청','지원 순찰차가 도주 차량 앞을 막습니다'+(FS.t<(FS.blockCd||0)?` · ${Math.ceil(FS.blockCd-FS.t)}초 후 가능`:'')):''}${FS.rally?'':opt('rally','집회 현장 지원 자원','신고 집회 질서 유지 또는 미신고 집회 대응 (낮 1~5시에도 자동 발생)')}${FS.fest?'':opt('fest','행사 안전관리 지원 자원','관광지·공원 불꽃축제 (밤 7시 반에도 자동 발생)')}${opt('sup',`지원 요청 (순찰차 ${AS().sup}대 출동)`,'현 위치로 순찰차가 출동해 경찰관이 하차·배치됩니다')}${(FS.supC||[]).length?opt('supret','지원 인력 복귀'):''}${FS.calls.some(c=>c.maj)?'':opt('mjlist','강력 사건 자원 출동','살인·강도·가정폭력·폭행·방화·스토킹·마약·뺑소니')}${opt('cmdp','지휘 · 계급 · 자동화')}${opt('shift','근무 시간 바꾸기 (주간·야간)')}${opt('close','닫기')}</div>`);FS.proc={kind:'radio'};
+ <div class="lst">${FS.suspect&&FS.suspect.state==='flee'&&FS.cars.filter(c=>c.state==='unit').length<2?opt('unit','순찰차 지원 요청','동료 순찰차가 도주 차량을 쫓아 들이받습니다'):''}${FS.suspect&&FS.suspect.state==='flee'?opt('block','도로 봉쇄 요청','지원 순찰차가 도주 차량 앞을 막습니다'+(FS.t<(FS.blockCd||0)?` · ${Math.ceil(FS.blockCd-FS.t)}초 후 가능`:'')):''}${FS.rally?'':opt('rally','집회 현장 지원 자원','신고 집회 질서 유지 또는 미신고 집회 대응 (낮 1~5시에도 자동 발생)')}${FS.fest?'':opt('fest','행사 안전관리 지원 자원','관광지·공원 불꽃축제 (밤 7시 반에도 자동 발생)')}${opt('sup',`지원 요청 (순찰차 ${AS().sup}대 출동)`,'현 위치로 순찰차가 출동해 경찰관이 하차·배치됩니다')}${(FS.supC||[]).length?opt('supret','지원 인력 복귀'):''}${FS.calls.some(c=>c.maj)?'':opt('mjlist','강력 사건 자원 출동','살인·강도·가정폭력·폭행·방화·스토킹·마약·뺑소니')}${opt('daily','📋 오늘의 지시 · 훈장 · 장비')}${GR('drone')?opt('drone','🚁 드론 띄우기','숨은 용의자·수배 차량 탐색'):''}${opt('cmdp','지휘 · 계급 · 자동화')}${opt('shift','근무 시간 바꾸기 (주간·야간)')}${opt('close','닫기')}</div>`);FS.proc={kind:'radio'};
 }
 function shiftPanel(){show(`<h3 class="dh">근무 교대</h3><p>음주 운전은 밤 10시~새벽 4시, 유흥가 주변에서 많이 적발됩니다.</p><div class="lst">${opt('sh9','주간 근무 (09:00)')}${opt('sh21','야간 근무 (21:00)')}${opt('sh0','심야 근무 (00:30)')}${opt('close','지금 시각 그대로')}</div>`);FS.proc={kind:'shift'}}
 
@@ -1507,6 +1537,10 @@ function fxh(v){
  if(v==='supret'){FS.proc=null;M.RT.lock=false;M.closeModal();supReturn();return}
  if(v==='cmdp')return cmdPanel();
  if(v==='exam')return examPanel();
+ if(v==='daily')return dailyPanel();
+ if(v==='gear')return gearPanel();
+ if(P&&P.kind==='gear'&&v.startsWith('gb-')){gearBuy(v.slice(3));return gearPanel()}
+ if(v==='drone'){FS.proc=null;M.RT.lock=false;M.closeModal();droneUp();return}
  if(P&&P.kind==='exam'&&v.startsWith('ex')){const E=FS.exam;if(v==='ex0'){E.ok++;M.sfx('coin')}else M.sfx('fail');E.i++;if(E.i<3)return examQ();const f=F0();f.examDay=S().day;
   if(E.ok>=2){FS.proc=null;M.RT.lock=false;M.closeModal();promote(1,'시험 승진')}else{show(`<h3 class="dh">승진 시험 불합격</h3><p>${E.ok}/3 정답. 내일 다시 응시할 수 있어요.</p><div class="lst">${opt('cmdp','지휘 화면으로')}${opt('close','닫기')}</div>`);FS.proc={kind:'result'}}return}
  if(v==='posts'){const f=F0(),r=prank();show(`<h3 class="dh">보직 변경</h3><p class="mut">현재 ${POSTS[f.post].n} · ${PRANK[r]}</p><div class="lst">${Object.entries(POSTS).map(([k,o])=>r>=o.need?opt('po-'+k,(f.post===k?'● ':'')+o.n,o.d):`<div class="clue mut">🔒 ${o.n} — ${PRANK[o.need]}부터 · ${o.d}</div>`).join('')}${opt('cmdp','지휘 화면으로')}</div>`);FS.proc={kind:'posts'};return}
@@ -1611,5 +1645,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('신고 처리',(f.calls||0)-h.calls+'건')}${row('교통사고 처리',(f.acc||0)-h.acc+'건')}${row('체포·호송',(f.arrests||0)-h.arr+'명')}${row('음주 측정',(du.checked||0)-h.chk+'대')}${row('음주 적발 (정지·취소)',((du.susp||0)+(du.rev||0))-h.det+'명')}${row('범칙금 통고',(f.tickets||0)-h.tk+'건')}${row('예산 변화',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">현장 평가는 절차를 지킬수록, 시민 안전을 챙길수록 높아집니다.</p><div class="row"><button class="btn pri" data-a="mclose">경찰서로</button></div>`)}
 }
-window.FIELD={intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }

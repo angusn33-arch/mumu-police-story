@@ -13,6 +13,7 @@ T.update(json.load(open('/home/claude/tr/en4.json',encoding='utf-8')))
 T.update(json.load(open('/home/claude/tr/en5.json',encoding='utf-8')))
 T.update(json.load(open('/home/claude/tr/en6.json',encoding='utf-8')))
 T.update(json.load(open('/home/claude/tr/en7.json',encoding='utf-8')))
+T.update(json.load(open('/home/claude/tr/en8.json',encoding='utf-8')))
 T['언어 · Language']='Language · 언어'
 def smart(e):
     e=e.replace("'","’")
