@@ -168,7 +168,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'1.10.0',date:'2026-12-21',time:'22:20',build:'020'};
+const VER={v:'1.11.0',date:'2026-12-22',time:'00:20',build:'021'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1017,7 +1017,7 @@ $('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!RT.story&&!RT
 
 /* ================= INPUT ================= */
 const ptrs=new Map();let drag=null,pinch=null;
-function zoomAt(nz,sx,sy){nz=clamp(nz,.75,4);const wx=sx/Z+camX,wy=sy/Z+camY;Z=nz;camX=wx-sx/Z;camY=wy-sy/Z}
+function zoomAt(nz,sx,sy){nz=clamp(nz,.75,6);const wx=sx/Z+camX,wy=sy/Z+camY;Z=nz;camX=wx-sx/Z;camY=wy-sy/Z}
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);
  if(ptrs.size===1)drag={x:e.offsetX,y:e.offsetY,cx:camX,cy:camY,moved:0};
  if(ptrs.size===2){const [a,c]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-c[0],a[1]-c[1]),z:Z};drag=null}});
@@ -1054,7 +1054,7 @@ function newGame(){
  const a=genOfficer('situation'),c=genOfficer('civil');S.off.push(a,c);S.off.forEach(o=>{const s=spotFor(o);o.x=s[0];o.y=s[1]});
  RT.cars=[];RT.cits=[];centerCam();save();RT.story={id:'s1',i:0};S.story.avail=[];storyModal();
 }
-function centerCam(){Z=W<600?2:2.5;const p=[(10-10)*16,(10.5+10)*8];camX=p[0]-W/2/Z;camY=p[1]-H/2/Z}
+function centerCam(){Z=W<600?3.6:4.2;const p=[(10-10)*16,(10.5+10)*8];camX=p[0]-W/2/Z;camY=p[1]-H/2/Z}
 let started=false,pending=null;
 function offline(){
  const sec=(Date.now()-(S.last||Date.now()))/1000;if(sec<120)return;
