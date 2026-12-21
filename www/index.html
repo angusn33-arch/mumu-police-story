@@ -162,12 +162,13 @@ input[type=range]{width:100%;accent-color:var(--y)}
 <div class="row" style="justify-content:center"><a class="btn" id="lgKo" href="index.html" data-a="golang">한글판</a><a class="btn" id="lgEn" href="en.html" data-a="golang">English edition</a></div>
 </div>
 
+<script src="rdict.js"></script>
 <script src="audio.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'1.6.0',date:'2026-12-21',time:'20:55',build:'016'};
+const VER={v:'1.7.0',date:'2026-12-21',time:'21:30',build:'017'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -247,6 +248,8 @@ phishing:{n:'보이스피싱',f:'investigation',st:2,d:3,t:120,need:2,rw:420,s:5
 fraud:{n:'사기 사건',f:'investigation',st:2,d:3,t:240,need:2,rw:480,s:4,x:50,dist:['comm','bank','night'],desc:'투자금을 돌려받지 못했다는 고소가 접수되었습니다.',cl:['투자 계약서 사본 확보','같은 방식의 피해 신고 3건'],o:[['계약서와 자금 흐름 대조','invest',1],['피해자 진술 비교 조사','judge',0],['민사 문제로 안내 후 종결','civic',-1]]},
 disaster:{n:'재난 구조',f:'heli',st:2,d:5,t:120,need:3,rw:900,s:8,x:90,dist:['ind','home','park','tour'],wx:1,desc:'악천후로 시민이 고립되었다는 긴급 구조 요청입니다.',cl:['하천변 산책로 침수','고립된 시민 2명, 통화 가능'],o:[['구조대와 합동 구조','teamwork',1],['우회 접근로 확보','drive',0],['물이 빠질 때까지 대기','judge',-1]]},
 event:{n:'대규모 행사 안전관리',f:'situation',st:3,d:4,t:360,need:4,rw:1000,s:7,x:100,dist:['tour','park','comm'],desc:'불꽃축제 관람객 안전관리 지원 요청입니다.',cl:['관람객 10만 명 예상','지하철역 출구 한 곳에 인파 집중'],o:[['출구 분산 동선·안내 인력 배치','teamwork',1],['행사장 입구 통제 강화','judge',0],['평소 순찰 인원 유지','stamina',-1]]},
+fire:{n:'화재 현장 지원',f:'civil',st:0,d:2,t:100,need:2,rw:350,s:4,x:40,dist:['home','comm','ind','night'],desc:'건물에서 연기와 불길이 치솟고 있습니다. 119가 출동 중이고 경찰 지원이 필요합니다.',cl:['주민 일부가 아직 건물 안','골목에 불법 주차 차량'],o:[['진입로 확보·주민 대피 유도','teamwork',1],['구경꾼 정리','civic',0],['직접 불 끄러 진입','judge',-1]]},
+medical:{n:'응급 환자',f:'civil',st:0,d:2,t:60,need:1,rw:300,s:4,x:35,dist:['subway','comm','park','home','tour'],desc:'길에서 사람이 쓰러져 의식이 없습니다.',cl:['호흡이 불규칙함','근처 지하철역에 AED 비치'],o:[['CPR·AED 후 구급대 인계','civic',1],['119 신고 후 대기','civic',0],['일으켜 앉히기','judge',-1]]},
 murder:{n:'살인 사건',f:'detective',st:2,d:5,t:220,need:3,rw:1200,s:8,x:120,dist:['home','night','comm'],night:1,desc:'원룸 건물에서 사람이 쓰러져 움직이지 않는다는 신고입니다.',cl:['현관문이 잠겨 있지 않음','이웃이 새벽에 다투는 소리를 들었다고 진술'],o:[['현장 보존 후 과학수사·탐문 병행','invest',1],['목격자 진술부터 확보','observe',0],['정황만 보고 단순 변사로 종결','judge',-1]]},
 robbery:{n:'편의점 강도',f:'detective',st:1,d:4,t:120,need:2,rw:700,s:6,x:70,dist:['comm','night','subway'],night:1,desc:'흉기를 든 남성이 편의점 계산대 현금을 빼앗아 달아났습니다.',cl:['검은 후드티, 키 170cm가량','역 방향으로 뛰어감'],o:[['인상착의 전파·긴급 배치','teamwork',1],['매장 CCTV부터 확인','observe',0],['피해 금액만 접수','civic',-1]]},
 domestic:{n:'가정폭력',f:'civil',st:0,d:3,t:100,need:2,rw:420,s:5,x:45,dist:['home'],night:1,desc:'옆집에서 비명과 물건 깨지는 소리가 난다는 신고입니다.',cl:['반복 신고 이력 2회','집 안에 초등학생 자녀가 있음'],o:[['분리 조치·위험성 조사 후 긴급임시조치','judge',1],['양측 진술 청취','civic',0],['부부 싸움으로 보고 화해 권유','civic',-1]]},

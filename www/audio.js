@@ -93,6 +93,10 @@ function music(){
 
 /* ---------- 효과음 ---------- */
 const FX={
+ rotor(){const t=now();for(let i=0;i<14;i++){const g=G(0,busS),lp=F('lowpass',260,1,g);N(t+i*.085,.07,lp);perc(g,t+i*.085,.22*(1-i/20),.07)}},
+ hose(){const t=now(),g=G(0,busS),bp=F('bandpass',2600,.7,g);N(t,1.6,bp);env(g,t,.15,.09,1.2,.25)},
+ firehorn(){const t=now(),g=G(0,busS),lp=F('lowpass',900,1,g);O('sawtooth',155,t,t+.9,lp);O('sawtooth',196,t,t+.9,lp);env(g,t,.03,.16,.7,.15)},
+ hilo(){const t=now();for(let i=0;i<4;i++){const g=G(0,busS);O('square',i%2?650:950,t+i*.42,t+i*.42+.4,F('lowpass',2200,1,g));env(g,t+i*.42,.01,.07,.36,.03)}},
  click(){const t=now(),g=G(0,busS);O('triangle',1500,t,t+.06,g);perc(g,t,.12,.05)},
  coin(){const t=now();INS.bell(88,t,.1,1.2,busS);INS.bell(93,t+.08,.3,1.2,busS)},
  win(){const t=now();[72,76,79,84].forEach((m,i)=>INS.lead(m,t+i*.085,i===3?.35:.08,1.6,busS));INS.bell(96,t+.34,.4,1,busS)},
@@ -208,7 +212,7 @@ function radioVoice(text,tts,cb){if(!AC)return;rq.push([text,tts,cb]);if(rq.leng
 function nextRadio(){const it=rq.shift();if(!it){rBusy=false;return}rBusy=true;const [text,tts,cb]=it,t=now();kerchunk(t);squelch(t+.02,.1,.1);
  const fin=dur=>{const e=now()+(dur||0);roger(e);setTimeout(()=>{if(cb)try{cb()}catch(_){}nextRadio()},(dur||0)*1000+500)};
  const ss=window.speechSynthesis;
- if(tts&&ss&&typeof SpeechSynthesisUtterance!=='undefined'){try{const u=new SpeechSynthesisUtterance(text);const en=document.documentElement.lang==='en',disp=/^(상황실|Dispatch|Control)/.test(text);u.lang=en?'en-US':'ko-KR';u.rate=disp?1.12:1.22;u.pitch=disp?.78:.9+((text.charCodeAt(2)||0)%5)*.07;u.volume=Math.min(1,vol.s*1.2);
+ if(tts&&ss&&typeof SpeechSynthesisUtterance!=='undefined'){try{const u=new SpeechSynthesisUtterance(text);const en=(window.RLANG||document.documentElement.lang)==='en',disp=/^(상황실|Dispatch|Control)/.test(text);u.lang=en?'en-US':'ko-KR';u.rate=disp?1.12:1.22;u.pitch=disp?.78:.9+((text.charCodeAt(2)||0)%5)*.07;u.volume=Math.min(1,vol.s*1.2);
    const vs=ss.getVoices().filter(v=>(en?/^en/i:/ko/i).test(v.lang));if(vs.length)u.voice=vs[disp?0:Math.min(vs.length-1,1+((text.charCodeAt(2)||0)%Math.max(1,vs.length-1)))];
    const est=Math.min(9,text.length*.1+.4);bed(t+.12,est);let done=false;const end=()=>{if(done)return;done=true;fin(0)};u.onend=end;u.onerror=()=>{if(!done){done=true;const d=speak(now(),text);bed(now(),d);setTimeout(()=>fin(0),d*1000)}};
    setTimeout(()=>ss.speak(u),140);setTimeout(end,(est+3)*1000);return}catch(e){}}

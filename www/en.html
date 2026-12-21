@@ -162,12 +162,13 @@ input[type=range]{width:100%;accent-color:var(--y)}
 <div class="row" style="justify-content:center"><a class="btn" id="lgKo" href="index.html" data-a="golang">한국어</a><a class="btn" id="lgEn" href="en.html" data-a="golang">English edition</a></div>
 </div>
 
+<script src="rdict.js"></script>
 <script src="audio.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'1.6.0',date:'2026-12-21',time:'20:55',build:'016'};
+const VER={v:'1.7.0',date:'2026-12-21',time:'21:30',build:'017'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -247,6 +248,8 @@ phishing:{n:'Voice phishing',f:'investigation',st:2,d:3,t:120,need:2,rw:420,s:5,
 fraud:{n:'Fraud',f:'investigation',st:2,d:3,t:240,need:2,rw:480,s:4,x:50,dist:['comm','bank','night'],desc:'A complaint was filed over investment money that was never returned.',cl:['Copy of the investment contract secured','Three similar complaints'],o:[['Compare the contract with the money trail','invest',1],['Compare victim statements','judge',0],['Call it a civil matter and close','civic',-1]]},
 disaster:{n:'Disaster rescue',f:'heli',st:2,d:5,t:120,need:3,rw:900,s:8,x:90,dist:['ind','home','park','tour'],wx:1,desc:'Emergency: citizens stranded by severe weather.',cl:['Riverside trail flooded','2 citizens stranded, reachable by phone'],o:[['Joint rescue with the fire service','teamwork',1],['Secure a detour access route','drive',0],['Wait for the water to recede','judge',-1]]},
 event:{n:'Event safety',f:'situation',st:3,d:4,t:360,need:4,rw:1000,s:7,x:100,dist:['tour','park','comm'],desc:'Request for crowd safety support at a fireworks festival.',cl:['100,000 visitors expected','Crowd concentrated at one subway exit'],o:[['Spread exits and deploy guides','teamwork',1],['Tighten entrance control','judge',0],['Keep normal patrol staffing','stamina',-1]]},
+fire:{n:'Fire scene support',f:'civil',st:0,d:2,t:100,need:2,rw:350,s:4,x:40,dist:['home','comm','ind','night'],desc:'Smoke and flames are pouring from a building. Fire crews are on the way and need police support.',cl:['Some residents still inside','Illegally parked cars in the alley'],o:[['Clear access, evacuate residents','teamwork',1],['Clear onlookers','civic',0],['Go in to fight the fire','judge',-1]]},
+medical:{n:'Medical emergency',f:'civil',st:0,d:2,t:60,need:1,rw:300,s:4,x:35,dist:['subway','comm','park','home','tour'],desc:'A person has collapsed in the street and is unresponsive.',cl:['Irregular breathing','AED at the nearby subway station'],o:[['CPR and AED, then hand to paramedics','civic',1],['Call 119 and wait','civic',0],['Sit them up','judge',-1]]},
 murder:{n:'Homicide',f:'detective',st:2,d:5,t:220,need:3,rw:1200,s:8,x:120,dist:['home','night','comm'],night:1,desc:'Someone is lying motionless in a studio apartment building.',cl:['Front door was unlocked','Neighbour heard arguing before dawn'],o:[['Preserve the scene, then forensics and canvassing','invest',1],['Witnesses first','observe',0],['Close as an unattended death on appearances','judge',-1]]},
 robbery:{n:'Store robbery',f:'detective',st:1,d:4,t:120,need:2,rw:700,s:6,x:70,dist:['comm','night','subway'],night:1,desc:'An armed man took the till cash from a convenience store and fled.',cl:['Black hoodie, about 170 cm','Ran toward the station'],o:[['Broadcast description · deploy units','teamwork',1],['Check store CCTV first','observe',0],['Just log the amount lost','civic',-1]]},
 domestic:{n:'Domestic violence',f:'civil',st:0,d:3,t:100,need:2,rw:420,s:5,x:45,dist:['home'],night:1,desc:'A neighbour hears screaming and things breaking.',cl:['Two earlier calls','A primary-school child is in the home'],o:[['Separate, assess risk, emergency order','judge',1],['Hear both sides','civic',0],['Treat it as a marital spat and reconcile','civic',-1]]},

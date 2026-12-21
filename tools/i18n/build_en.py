@@ -14,6 +14,7 @@ T.update(json.load(open('/home/claude/tr/en5.json',encoding='utf-8')))
 T.update(json.load(open('/home/claude/tr/en6.json',encoding='utf-8')))
 T.update(json.load(open('/home/claude/tr/en7.json',encoding='utf-8')))
 T.update(json.load(open('/home/claude/tr/en8.json',encoding='utf-8')))
+T.update(json.load(open('/home/claude/tr/en9.json',encoding='utf-8')))
 T['언어 · Language']='Language · 언어'
 def smart(e):
     e=e.replace("'","’")
@@ -81,3 +82,10 @@ for name,txt in [('en.html',en),('field.en.js',fen)]:
     t=re.sub(r"/\*.*?\*/","",txt,flags=re.S)
     left=re.findall(r"[가-힣][^\n]{0,30}",t)
     print(name,'hangul left:',len(left),left[:8])
+# ---- radio dictionary (ko<->en) for dual-language radio ----
+import re as _re
+_H=_re.compile('[가-힣]')
+pairs=[(k,v.strip()) for k,v in T.items() if _H.search(k) and v and v.strip() and len(k.strip())>=2 and not k.strip().startswith(('/*','//','const ','function')) and len(k)<220]
+pairs.sort(key=lambda p:-len(p[0]))
+open('/home/claude/mumu/rdict.js','w',encoding='utf-8').write('window.RDICT='+json.dumps(pairs,ensure_ascii=False,separators=(',',':'))+';')
+print('rdict',len(pairs))
