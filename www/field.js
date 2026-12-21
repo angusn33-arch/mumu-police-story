@@ -9,9 +9,9 @@ const TS=16,BP=14,NB=12,BW=BP*TS,MT=NB*BP+4,MPX=MT*TS;
 const DV=[[1,0],[0,1],[-1,0],[0,-1]],DA=[Math.PI/2,Math.PI,-Math.PI/2,0];
 function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const R=mul(20261218),rr=(a,b)=>a+R()*(b-a),rp=a=>a[Math.floor(R()*a.length)];
-const DMAP=['HHKCCDDAAHHP','HHSCCDDAAHHK','HPPBCNNAMCCH','HPPXSNNACSCH','HHPKCNTTFCHH','IHHSCCTTHPPH','IIHHCBPTHPPS','IIIHHPPTHHCB','IIHFHHKHCMHH','IIHHSCCHCCNH','IIPPHHCHHKGH','IIPPHHHHHHPP'];
-const DK={G:'acad',F:'fire',M:'hosp',H:'home',C:'comm',D:'dept',A:'airport',S:'subway',P:'park',B:'bank',N:'night',X:'station',K:'school',T:'tour',I:'ind'};
-const dname=id=>id==='station'?(CTRY()==='us'?'무무시 경찰국':'무무 경찰서'):id==='acad'?(CTRY()==='us'?'경찰 아카데미':'경찰 훈련소'):id==='fire'?'119 안전센터':id==='hosp'?'무무 대학병원':((S().dist.find(d=>d.id===id)||{}).n||id);
+const DMAP=['HHKCCDDAAHHP','HHSCCDDAAHHK','HPPBCNNAMCCH','HPPXJNNACSCH','HHPKCNTTFCHH','IHHSCCTTHPPH','IIHHCBPTHPPS','IIIHHPPTHHCB','IIHFHHKHCMHH','IIHHSCCHCCNH','IIPPHHCHHKGH','IIPPHHHHHHPP'];
+const DK={J:'jail',G:'acad',F:'fire',M:'hosp',H:'home',C:'comm',D:'dept',A:'airport',S:'subway',P:'park',B:'bank',N:'night',X:'station',K:'school',T:'tour',I:'ind'};
+const dname=id=>id==='jail'?(CTRY()==='us'?'무무 카운티 구치소':'무무 구치소'):id==='station'?(CTRY()==='us'?'무무시 경찰국':'무무 경찰서'):id==='acad'?(CTRY()==='us'?'경찰 아카데미':'경찰 훈련소'):id==='fire'?'119 안전센터':id==='hosp'?'무무 대학병원':((S().dist.find(d=>d.id===id)||{}).n||id);
 const distAt=(x,y)=>DK[DMAP[clamp(Math.floor(y/BW),0,NB-1)][clamp(Math.floor(x/BW),0,NB-1)]];
 const M2KM=0.68,PX2M=.19;
 
@@ -38,7 +38,7 @@ const USQ=[['미국에서 혈중알코올농도 0.08% 이상으로 운전하면?
 const TT=new Uint8Array(MT*MT),SOL=new Uint8Array(MT*MT),ti=(x,y)=>y*MT+x;
 const rx=t=>t>=NB*BP?t-NB*BP:t%BP;
 const isRoadT=(tx,ty)=>rx(tx)<4||rx(ty)<4;
-const BLD=[],TREES=[],LAMPS=[],PLANES=[],FIREST=[],HOSP=[],ACAD=[];
+const JAIL={x:0,y:0};const BLD=[],TREES=[],LAMPS=[],PLANES=[],FIREST=[],HOSP=[],ACAD=[];
 for(let ty=0;ty<MT;ty++)for(let tx=0;tx<MT;tx++){
  if(isRoadT(tx,ty)){TT[ti(tx,ty)]=0;continue}
  const lx=tx%BP,ly=ty%BP;TT[ti(tx,ty)]=(lx===4||lx===13||ly===4||ly===13)?1:2;
@@ -62,6 +62,7 @@ for(let by=0;by<NB;by++)for(let bx=0;bx<NB;bx++){
  if(k==='T'){setT(bx,by,0,0,8,8,4);addB(bx,by,1,1,6,4,2,'#c9a06a','#2f5a5a','palace');addB(bx,by,3,6,2,1,1,'#b0503a','#2f5a5a','palace')}
  if(k==='I'){setT(bx,by,0,0,8,8,3);addB(bx,by,0,0,5,5,3,'#9a9ea6','#7d828c','factory');addB(bx,by,6,0,2,6,2,'#a6a08a','#8a846a','factory')}
  if(k==='X'){setT(bx,by,0,0,8,8,3);addB(bx,by,0,0,8,3,3,'#e9edf5','#2f5bb7','police')}
+ if(k==='J'){setT(bx,by,0,0,8,8,3);addB(bx,by,0,0,8,6,4,'#cfc8b8','#6f7580','prison');JAIL.x=(bx*BP+9)*TS;JAIL.y=(by*BP+11)*TS+8}
  if(k==='G'){setT(bx,by,0,0,8,8,3);addB(bx,by,0,0,8,3,3,'#d8dde6','#3a5a8a','academy');ACAD.push([(bx*BP+9)*TS,(by*BP+13)*TS]);for(let i=0;i<6;i++)setT(bx,by,1+i,5,1,3,6)}
  if(k==='F'){setT(bx,by,0,0,8,8,3);addB(bx,by,0,0,8,3,3,'#e9d8d0','#c8382c','fire');FIREST.push([(bx*BP+9)*TS,(by*BP+13)*TS])}
  if(k==='M'){setT(bx,by,0,0,8,8,4);addB(bx,by,0,0,6,5,7,'#f2f4f7','#d8dde6','hospital');addB(bx,by,6,0,2,3,2,'#e6e9ee','#c3c9d4','hospital');HOSP.push([(bx*BP+9)*TS,(by*BP+12)*TS])}
@@ -127,6 +128,8 @@ const MMc=document.createElement('canvas');MMc.width=MMc.height=MT;
  for(let by=0;by<NB;by++)for(let bx=0;bx<NB;bx++){if('AP'.includes(DMAP[by][bx])||R2()<.45)continue;const x=(bx*BP+7)*TS,y=(by*BP+4)*TS+3;
   g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x+2,y+2,30,9);g.fillStyle='#3a4a5c';g.fillRect(x,y,30,9);g.fillStyle='#9fc0dc';g.fillRect(x+1,y+1,28,3);g.fillStyle='#e9edf5';g.fillRect(x,y+8,30,1);
   g.fillStyle='#2f5bb7';g.fillRect(x+31,y-3,4,4);g.fillStyle='#fff';g.fillRect(x+32,y-2,2,2);g.fillStyle='#555';g.fillRect(x+32,y+1,1,6);g.fillStyle='#6a5a4a';g.fillRect(x+6,y+5,16,2)}
+ {const bx=4,by=3,x0=(bx*BP+5)*TS-6,y0=(by*BP+5)*TS-6,w=8*TS+12,h=8*TS+12;g.fillStyle='#5a5f68';for(let i=0;i<w;i+=3){g.fillRect(x0+i,y0,1,2);g.fillRect(x0+i,y0+h,1,2)}for(let i=0;i<h;i+=3){g.fillRect(x0,y0+i,2,1);g.fillRect(x0+w,y0+i,2,1)}g.fillStyle='#c9c9c9';for(let i=0;i<w;i+=6){g.fillRect(x0+i,y0-1,2,1);g.fillRect(x0+i,y0+h+2,2,1)}
+  g.fillStyle='#3a3d44';g.fillRect(JAIL.x-12,JAIL.y-4,24,26);g.fillStyle='#e8d36a';g.fillRect(JAIL.x-12,JAIL.y+6,24,1)}
  g.fillStyle='#e9edf5';g.font='bold 14px sans-serif';g.textAlign='center';g.fillText('POLICE',STN.x+64,STN.y+122);
  for(let i=0;i<4;i++){g.fillStyle='#f5f5f5';g.fillRect(STN.x+14+i*28,STN.y+60,1,30)}
 })();
@@ -262,7 +265,7 @@ function decide(c,kk){
  if(c.state==='unit'&&FS.suspect&&op.length&&Math.random()<.88){const tx=FS.suspect.x-c.x,ty=FS.suspect.y-c.y;let best=-1e9;for(const o of op){const sc=DV[o[0]][0]*tx+DV[o[0]][1]*ty;if(sc>best){best=sc;c.turn=o[0]}}}
 }
 function aiCar(c,dt){
- if(c.state==='escort'||c.state==='sup'||c.state==='disp'||c.state==='svc'||c.state==='aunit')return;
+ if(c.state==='escort'||c.state==='sup'||c.state==='disp'||c.state==='svc'||c.state==='aunit'||c.state==='xfer')return;
  if(c.state==='parked'||c.state==='wreck'||c.state==='caught'||c.state==='check'||c.state==='pulled'||c.state==='block'){c.spd=0;c.vx=c.vy=0;return}
  if(c===PL.car)return;
  if(c.stopT>0){c.stopT-=dt;c.spd=Math.max(0,c.spd-200*dt)}
@@ -489,6 +492,7 @@ function context(){
  if(FS.inside)return inCtx();
  if(PL.car)return null;
  if(inStation(PL.x,PL.y)&&!FS.custody)return {t:'🏢 경찰서 안으로',f:()=>inEnter('station')};
+ if(!PL.car&&Math.hypot(PL.x-JAIL.x,PL.y-JAIL.y)<30)return {t:'🏛 구치소 안으로',f:()=>inEnter('prison')};
  const sc=nearScene();if(sc){const r=sceneCtx(sc);if(r)return r}
  const ra=FS.rally;if(ra&&ra.state==='active'){
   const vp=nearest(FS.peds,18,o=>o.violent&&!o.gone);if(vp)return {t:vp.ev?'폭력 행위자 체포':'폭력 행위 채증',f:()=>{FS.proc={kind:'rally',r:ra,step:'vio',p:vp};show(`<h3 class="dh">폭력 행위자</h3><p>쇠파이프를 들고 질서유지선을 밀치는 참가자입니다.</p><div class="lst">${vp.ev?'':opt('ev','영상·사진으로 채증','증거 확보 먼저')}${opt('arr','현행범 체포 — 범죄사실 요지·체포 이유·변호인 선임권 고지','')}${opt('close','닫기')}</div>`)}};
@@ -1294,17 +1298,20 @@ const INMAP={
  domestic:{n:'가정집 (사건 현장)',m:['##############','#ss...#..K.bb#','#ss...#.....b#','#.....D......#','#..V.........#','#.......O..kk#','#p........t.k#','#######X######'],
   hs:{V:['피해자 분리·부상 확인','sep'],O:['가해자 체포','arr'],K:['아이 방 — 아동 안전 확인','kid']}},
  drug:{n:'클럽 화장실 앞 (사건 현장)',m:['############','#..........#','#.LL..LL...#','#..........#','#....P.....#','#.ssssss...#','#####X######'],hs:{P:['대상자 의식 확인','safe'],L:['소지품 확인 (동의)','ask']}},
+ prison:{n:'무무 구치소 수용동',m:['####################','#bo#bo#bo#bo#bo#bo##','#..#..#..#..#..#..##','#cc#cc#cc#cc#cc#cc##','#..................#','#...G.........G....#','#cc#cc#cc#cc#cc#cc##','#..#..#..#..#..#..##','#bo#bo#bo#bo#bo#bo##','##########D#########','#n.n.n...#....FlR.p#','#p.......D.........#','#########X##########'],
+  hs:{c:['수용실 — 수용자 확인','inm'],R:['교도관 데스크 — 수용자 명부','roll'],n:['접견실','visit']}},
  station:{n:'무무 경찰서 1층',m:['####################','#P.W..lllF.#I.....I#','#..........#..tt...#','#.dd..dd...D.......#','#..........#########','#.dd..dd...#c.c.c.c#','#..........D.......#','#p........p#########','#..........#p....l.#','#RRR...fff.D...T...#','#.......g..#.f.g...#','#vE..Q....p#.....pQ#','#########X##########'],
   hs:{P:['상황판 — 무전·신고 현황','radio'],R:['민원 데스크','desk'],I:['조사실','intg'],c:['유치장','cell'],E:['장비실 — 장비 보급','gear'],T:['훈련장 문','train']}}};
 function inEnter(kind,call){const D=INMAP[kind];if(!D)return;const m=D.m;let sx=0,sy=0;m.forEach((r,y)=>{const i=r.indexOf('X');if(i>=0){sx=i;sy=y}});
  if(AP.on)apStop();FS.inside={kind,call,D,ret:[PL.x,PL.y],W:m[0].length,H:m.length,tgt:null,ev:{}};PL.x=sx*16+8;PL.y=(sy-1)*16+8;PL.ang=0;M.sfx('door');ftoast(`${D.n} — 들어왔습니다`,'good')}
 function inExit(){const I=FS.inside;if(!I)return;PL.x=I.ret[0];PL.y=I.ret[1];FS.inside=null;M.sfx('door');ftoast('밖으로 나왔습니다')}
-function inSolid(x,y){const I=FS.inside,tx=Math.floor(x/16),ty=Math.floor(y/16);if(tx<0||ty<0||tx>=I.W||ty>=I.H)return true;return '#bktSscdevfglFQWpR'.includes(I.D.m[ty][tx])}
+function inSolid(x,y){const I=FS.inside,tx=Math.floor(x/16),ty=Math.floor(y/16);if(tx<0||ty<0||tx>=I.W||ty>=I.H)return true;return '#bktSscdevfglFQWpRon'.includes(I.D.m[ty][tx])}
 function inHot(){const I=FS.inside;let best=null,bd=22;I.D.m.forEach((r,y)=>{for(let x=0;x<r.length;x++){const c=r[x];if(!I.D.hs[c]&&c!=='X')continue;const d=Math.hypot(x*16+8-PL.x,y*16+8-PL.y);if(d<bd){bd=d;best={c,x,y}}}});return best}
 function inCtx(){const h=inHot();if(!h)return null;if(h.c==='X')return {t:'🚪 밖으로 나가기',f:inExit};const [t,k]=FS.inside.D.hs[h.c];return {t,f:()=>inAct(h,k)}}
 function inAct(h,k){const I=FS.inside,call=I.call;
- if(I.kind==='station'){if(k==='radio')return radioPanel();if(k==='gear')return gearPanel();if(k==='train')return trMenu();if(k==='intg'){if(FS.custody){const cu=FS.custody;FS.custody=null;FS.target=null;S().field.arrests;M.earn(300);FS.score+=15;return intgStart(cu)}return ftoast('조사할 피의자가 없습니다 — 체포 후 호송해 오세요','warn')}
-  if(k==='cell')return ftoast(pick(['유치인: “변호사 언제 와요?”','유치장 이상 무. 순찰 기록 서명.','유치인 건강 상태 확인 — 이상 없음']),'good');if(k==='desk'){const t=pick(['분실 지갑 습득 신고 접수','층간소음 상담 — 관리사무소 연계 안내','주민: “골목 가로등이 나갔어요” — 구청 통보']);FS.score+=1;return ftoast(`민원 처리: ${t}`,'good')}return}
+ if(I.kind==='station'){if(k==='radio')return radioPanel();if(k==='gear')return gearPanel();if(k==='train')return trMenu();if(k==='intg'){const w=(FS.cells||[]).find(c=>c.st==='held');if(w){I.intgWho=w;M.sfx('door');ftoast(`${w.name}을(를) 유치장에서 조사실로 데려왔습니다`,'good');later(1.2,()=>intgStart(w));return}return ftoast('조사할 유치인이 없습니다 — 체포 후 호송해 오세요','warn')}
+  if(k==='cell')return cellPanel();if(k==='desk'){const t=pick(['분실 지갑 습득 신고 접수','층간소음 상담 — 관리사무소 연계 안내','주민: “골목 가로등이 나갔어요” — 구청 통보']);FS.score+=1;return ftoast(`민원 처리: ${t}`,'good')}return}
+ if(I.kind==='prison'){if(k==='inm'||k==='roll')return prisonPanel();if(k==='visit')return ftoast(pick(['접견 대기 2명 — 변호인 접견은 시간 제한 없음','가족 접견 10분 — 녹음·녹화 고지','접견 신청서 확인 완료']),'good');return}
  if(!call||!FS.calls.includes(call)){ftoast('사건이 이미 종결되었습니다','warn');return}
  if(k==='ev'||k==='ev2'){const key=h.x+','+h.y;if(I.ev[key])return ftoast('이미 기록한 증거입니다');I.ev[key]=1;M.sfx('shutter');const t=k==='ev2'?'창틀 긁힘 — 외부 침입 흔적':pick(['혈흔 비산 패턴','깨진 유리컵 — 다툼 흔적','현관 방향 족적','휴대전화 — 통화 기록']);call.maj.ev.push('내부: '+t);call.maj.pts.push([`내부 증거 기록: ${t}`,3]);ftoast(`📸 증거 표시: ${t} (과학수사대에 인계)`,'good');return}
  majAct(call,k)}
@@ -1346,7 +1353,7 @@ const ISOV=['s','fq','f','fq','s','bq','b','bq'],ISOF=[0,0,0,1,1,1,0,0];ISOL.cle
 const WLOOK=[{k:'patrol',s:'#efc39f',h:'#1a1a1a',f:false},{k:'patrol',s:'#f7d6b8',h:'#5a3010',f:true},{k:'det',s:'#dba981',h:'#2a1f18',f:false},{k:'patrol',s:'#c48b62',h:'#111',f:false},{k:'det',s:'#f7d6b8',h:'#3a2a1a',f:true},{k:'patrol',s:'#efc39f',h:'#6a4a2a',f:false}];
 const IBUB=['좋은 아침!','출동 준비 완료','보고서 작성 중…','CCTV 확인했습니다','커피 한 잔 할까요?','오늘도 안전하게!','신고 접수했습니다','순찰 다녀오겠습니다','완벽해!','서류 결재 부탁드려요'];
 function isoView(dx,dy){const sx=dx-dy,sy=(dx+dy)/2;if(Math.hypot(sx,sy)<.01)return null;let k=Math.round(Math.atan2(sy,sx)/(Math.PI/4));k=((k%8)+8)%8;return k}
-function inScale(){const I=FS.inside;return Math.max(2.5,Math.min(3.4,W*.98/((I.W+I.H)*16)))}
+function inScale(){const I=FS.inside;return clamp(Math.max(2.5,Math.min(3.4,W*.98/((I.W+I.H)*16)))*FZ,1.1,4.5)}
 function inTapScreen(X,Y){const I=FS.inside,s=inScale(),ix=(X-W/2)/s+I.cx,iy=(Y-H*.5)/s+I.cy,gx=(ix/16+iy/8)/2,gy=(iy/8-ix/16)/2;I.tgt=[gx*16,gy*16]}
 function inRenderIso(T){const I=FS.inside,D=I.D,s=inScale(),c=ctx;c.setTransform(DPR,0,0,DPR,0,0);c.imageSmoothingEnabled=false;
  const pix=(PL.x/16-PL.y/16)*16,piy=(PL.x/16+PL.y/16)*8;I.cx=I.cx===undefined?pix:I.cx+(pix-I.cx)*.12;I.cy=I.cy===undefined?piy:I.cy+(piy-I.cy)*.12;
@@ -1363,6 +1370,7 @@ function inRenderIso(T){const I=FS.inside,D=I.D,s=inScale(),c=ctx;c.setTransform
   if(I.kind==='station'){const off=x<11&&y<8,lob=x<11&&y>=8;if(ch==='X'){tile(x,y,'#3c8a52');continue}if(ch==='D'){tile(x,y,'#a3804f');continue}
    if(off){tile(x,y,(x+y)%2?'#a8784e':'#b08254');c.strokeStyle='rgba(70,40,20,.28)';c.lineWidth=1;for(let i=1;i<3;i++){const a=P(x,y+i/3),b2=P(x+1,y+i/3);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b2[0],b2[1]);c.stroke()}}
    else if(lob)tile(x,y,(x+y)%2?'#9ea3ad':'#c3c7cf');else tile(x,y,(x+y)%2?'#cdd6e2':'#d9e0ea');continue}
+  if(I.kind==='prison'){tile(x,y,ch==='X'?'#3c8a52':ch==='D'?'#a3804f':(y===4||y===5)?((x+y)%2?'#b8bcc4':'#aeb2ba'):y>=10?((x+y)%2?'#cdd6e2':'#d9e0ea'):((x+y)%2?'#9aa0a8':'#a4aab2'));continue}
   tile(x,y,ch==='X'?'#3c8a52':ch==='D'?'#a3804f':fl[(x+y)%2])}
  // back walls (row 0 / col 0)
  const wallC=I.kind==='station'?'#eef1f6':I.kind==='drug'?'#2a2236':'#f1ece2',wh=46;
@@ -1372,12 +1380,15 @@ function inRenderIso(T){const I=FS.inside,D=I.D,s=inScale(),c=ctx;c.setTransform
  // drawable list sorted by depth
  const L=[];const add=(d,f)=>L.push([d,f]);
  for(let y=1;y<I.H;y++)for(let x=1;x<I.W;x++){const ch=D.m[y][x],dp=x+y;
-  if(ch==='#'){if(y===I.H-1||x===I.W-1)add(dp,()=>box(x,y,1,1,6,'#9aa0aa','#7d828c','#6a6f78'));else add(dp,()=>box(x,y,1,1,22,shade(wallC,.02),shade(wallC,-.1),shade(wallC,-.22)));continue}
+  if(ch==='#'){if(y===I.H-1||x===I.W-1||(I.kind==='prison'&&y<10))add(dp,()=>box(x,y,1,1,I.kind==='prison'&&y<10&&y!==9?9:6,'#b8bcc4','#8d929c','#7a7f88'));else add(dp,()=>box(x,y,1,1,22,shade(wallC,.02),shade(wallC,-.1),shade(wallC,-.22)));continue}
   if(ch==='b')add(dp,()=>{box(x,y,1,1,9,'#f4f4f8','#c9ccd6','#b8bcc6');poly([P(x,y+.35,9.5),P(x+1,y+.35,9.5),P(x+1,y+1,9.5),P(x,y+1,9.5)],'#6f93d8')});
   if(ch==='t')add(dp,()=>box(x+.1,y+.1,.8,.8,14,'#9a6a44','#7a5236','#6a4630'));
   if(ch==='k')add(dp,()=>{box(x,y,1,1,18,'#e6e8ec','#b9bdc6','#a3a8b2');poly([P(x+.3,y+.3,18.5),P(x+.7,y+.3,18.5),P(x+.7,y+.7,18.5),P(x+.3,y+.7,18.5)],'#8a93a3')});
   if(ch==='S')add(dp,()=>{box(x,y+.2,1,.6,30,'#8a5f3c','#6e4a2e','#5e3f28');for(let i=0;i<3;i++)poly([P(x+.1+i*.3,y+.8,8+i*7),P(x+.35+i*.3,y+.8,8+i*7),P(x+.35+i*.3,y+.8,13+i*7),P(x+.1+i*.3,y+.8,13+i*7)],['#e0574f','#3fcf8e','#f5c518'][i])});
   if(ch==='s')add(dp,()=>box(x,y,1,1,11,'#7a4a8a','#5e3a6e','#4e2f5c'));
+  if(ch==='c'&&I.kind==='prison'){add(dp+.2,()=>{c.strokeStyle='#4a4f5a';c.lineWidth=Math.max(1.5,s*.8);for(let i=0;i<=4;i++){const a=P(x+i/4,y+.5),b2=P(x+i/4,y+.5,34);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b2[0],b2[1]);c.stroke()}const t1=P(x,y+.5,34),t2=P(x+1,y+.5,34);c.lineWidth=Math.max(2,s);c.beginPath();c.moveTo(t1[0],t1[1]);c.lineTo(t2[0],t2[1]);c.stroke();const m1=P(x,y+.5,17),m2=P(x+1,y+.5,17);c.beginPath();c.moveTo(m1[0],m1[1]);c.lineTo(m2[0],m2[1]);c.stroke()});continue}
+  if(ch==='o')add(dp,()=>{bx3(x+.3,y+.2,0,.4,.45,7,'#e8eaee','#c9ccd4','#b8bcc6');bx3(x+.3,y+.15,7,.4,.12,5,'#dfe2e8','#c0c4cc','#aeb2ba');const q=P(x+.5,y+.45,7.2);c.fillStyle='#8aa0b8';c.beginPath();c.ellipse(q[0],q[1],3*s*.6,1.6*s*.6,0,0,7);c.fill()});
+  if(ch==='n')add(dp,()=>{bx3(x,y+.4,0,1,.4,11,'#c9a77a','#a3825a','#8f6d46');fr(x+.05,y+.6,11,.9,20,'rgba(170,210,240,.45)');fr(x+.05,y+.6,11,.9,1,'#9aa0aa');fr(x+.05,y+.6,30,.9,1,'#9aa0aa')});
   if(ch==='c'){if(I.kind==='station')add(dp,()=>{box(x,y,1,1,2,'#666','#555','#444');c.strokeStyle='#3a3d44';c.lineWidth=2;for(let i=0;i<=4;i++){const a=P(x+i/4,y+1),b2=P(x+i/4,y+1,40);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b2[0],b2[1]);c.stroke()}});else add(dp,()=>box(x,y,1,1,16,'#f4f4f8','#c9ccd6','#b8bcc6'))}
   if(ch==='M')add(dp,()=>{box(x+.1,y+.1,.8,.8,14,'#cfd3da','#aab0ba','#959ba6');box(x+.3,y+.3,.4,.15,12,'#222','#222','#111');const on=(T*2|0)%2;poly([P(x+.3,y+.3,16),P(x+.7,y+.3,16),P(x+.7,y+.3,24),P(x+.3,y+.3,24)],on?'#4af':'#38c')});
   if(ch==='L')add(dp,()=>{box(x,y,1,1,16,'#f4f4f8','#c9ccd6','#b8bcc6');box(x+.3,y+.3,.4,.4,6,'#555','#444','#333')});
@@ -1409,8 +1420,12 @@ function inRenderIso(T){const I=FS.inside,D=I.D,s=inScale(),c=ctx;c.setTransform
   const spr=(Lk,view,pose,flip,sc2,ox,oy,fr)=>{const im=M.sprite(ISOL[Lk],view,fr??((T*4|0)%4),pose,flip);const p=P(x+.5+(ox||0),y+.5+(oy||0));const k=s*1.35*(sc2||1);c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(p[0],p[1],6*k,2.5*k,0,0,7);c.fill();c.drawImage(im,Math.round(p[0]-im.width*k/2),Math.round(p[1]-im.height*k+2*k),Math.round(im.width*k),Math.round(im.height*k))};
   if(ch==='R'&&(x===2||I.kind!=='station'))add(dp-.2,()=>spr(x===2?'clerk2':'desk','fq','work',0,1,0,-.1));
   if(ch==='P'&&I.kind==='station')add(dp+.5,()=>spr('chief','fq','walk',1,1,0,-.1,0));
-  if(ch==='c'&&I.kind==='station'&&(x===12||x===16))add(dp-.5,()=>spr('cell','f','rest',0,.9,0,-.6,0));
+  if(ch==='c'&&I.kind==='station'){const cu=(FS.cells||[])[(x-12)/2];if(cu&&cu!==I.intgWho)add(dp-.5,()=>spr('cell','f','rest',0,.9,0,-.6,0))}
+  if(ch==='I'&&I.kind==='station'&&x===12&&I.intgWho)add(dp+.3,()=>spr('cell','fq','rest',0,.9,1.2,.6,0));
   if(ch==='C')add(dp,()=>spr('clerk','fq','walk',0,1,0,0,0));
+  if(I.kind==='prison'&&ch==='.'&&(y===2||y===7)&&(x%3===2)){const k=(x-2)/3+(y===7?6:0),L0=inmates()[k];if(L0)add(dp+.1,()=>{const sk=['#efc39f','#dba981','#f7d6b8','#c48b62'][k%4],lk={k:'cit',s:sk,h:['#1a1a1a','#3a2a1a','#555','#2a1f18'][k%4],f:false,u:'#7f9ab3',p:'#6d86a0'},act=((T*.25+k*1.7)|0)%3,pose=act===0?'rest':act===1?'idle':'walk',im=M.sprite(lk,y===2?'f':'b',((T*3)|0)%4,pose,k%2===1),p=P(x-.5+(act===2?Math.sin(T+k)*.3:0),y+.5),kk=s*1.35;c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(p[0],p[1],6*kk,2.5*kk,0,0,7);c.fill();c.drawImage(im,Math.round(p[0]-im.width*kk/2),Math.round(p[1]-im.height*kk+2*kk),Math.round(im.width*kk),Math.round(im.height*kk));
+    if(L0.real){c.font='11px "Do Hyeon",sans-serif';const tw=c.measureText(L0.name).width+10;c.fillStyle='rgba(245,197,24,.95)';c.fillRect(p[0]-tw/2,p[1]-im.height*kk-6,tw,15);c.fillStyle='#1b1400';c.textAlign='center';c.textBaseline='middle';c.fillText(L0.name,p[0],p[1]-im.height*kk+1.5)}})}
+  if(ch==='G')add(dp,()=>{const gx=Math.sin(T*.35+x)*3,im=M.sprite({k:'patrol',s:'#efc39f',h:'#222',f:false,u:'#2a3a2a'},Math.cos(T*.35+x)>0?'s':'s',((T*5)|0)%4,'walk',Math.cos(T*.35+x)<0),p=P(x+.5+gx,y+.5),kk=s*1.35;c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(p[0],p[1],6*kk,2.5*kk,0,0,7);c.fill();c.drawImage(im,Math.round(p[0]-im.width*kk/2),Math.round(p[1]-im.height*kk+2*kk),Math.round(im.width*kk),Math.round(im.height*kk))});
   if(ch==='K')add(dp,()=>spr('kid','fq','walk',1,.75,0,0,0));
   if(ch==='O'){const m=I.call&&I.call.maj;if(m&&!m.arrested)add(dp,()=>spr('sus','fq','walk',1,1,0,0,(T*2|0)%2))}
   if(ch==='P'&&I.kind==='drug')add(dp,()=>spr('sus','f','rest',0,1,0,0,0));
@@ -1642,13 +1657,29 @@ function intgFx(v){const P=FS.proc,cu=P.cu,a=v.slice(1);
  if(P.step===0){P.pts.push(a==='0a'?['진술거부권·변호인 조력권 고지',15]:a==='0b'?['권리 고지 누락 — 진술 증거능력 상실',-30]:['변호인 참여권 침해',-25])}
  if(P.step===1){P.pts.push(a==='1a'?['영상녹화 조사',8]:['조서만 작성',0])}
  if(P.step===2){P.pts.push(a==='2a'?['증거 제시 신문 — 자백·진술 확보',20]:a==='2b'?['강압 수사 — 징계 대상',-40]:['회유·허위 약속',-20])}
- if(P.step===3){const ok=(a==='3a')===P.ser;P.pts.push(ok?[a==='3a'?'구속영장 발부 (도주·증거인멸 우려 인정)':'불구속 수사 판단 적정',15]:[a==='3a'?'구속영장 기각 (구속 사유 부족)':'중대 범죄 피의자 석방 — 재범 위험',-20])}
+ if(P.step===3){cu.det=a==='3a'?(P.ser?'warrant':'rejected'):'release';const ok=(a==='3a')===P.ser;P.pts.push(ok?[a==='3a'?'구속영장 발부 (도주·증거인멸 우려 인정)':'불구속 수사 판단 적정',15]:[a==='3a'?'구속영장 기각 (구속 사유 부족)':'중대 범죄 피의자 석방 — 재범 위험',-20])}
  if(P.step===4){P.pts.push(a==='4a'?['검찰 송치 완료',15]:['기록 누락 — 보완수사 요구',-15]);
   const sc=P.pts.reduce((x,p)=>x+p[1],0);S().field.sent=(S().field.sent||0)+1;me(`${cu.name} 피의자 ${cu.why} 혐의로 검찰 송치 완료.`);
-  return done({title:`${cu.why} 수사 · 송치`,pts:P.pts},`<p class="mut">체포 → 권리 고지 → 조사(영상녹화) → 신병 처리(구속/불구속) → 송치. ${sc>=50?'검사: “수사가 깔끔합니다.”':''}</p>`)}
+  if(FS.inside)FS.inside.intgWho=null;if(cu.det==='warrant')later(1,()=>xferStart(cu));else cellRelease(cu);
+  return done({title:`${cu.why} 수사 · 송치`,pts:P.pts},`<p class="mut">체포 → 유치장 입감 → 권리 고지 → 조사(영상녹화) → 신병 처리(구속/불구속) → 송치 → ${cu.det==='warrant'?'<b>구속 — 법무부 호송차로 구치소 이감</b>':'불구속 — 석방'}. ${sc>=50?'검사: “수사가 깔끔합니다.”':''}</p>`)}
  P.step++;M.sfx('click');intgRender()}
 function intgAuto(cu){const ser=SERIOUS.test(cu.why),sc=Math.round((15+8+20+15+15)*.8);FS.score+=sc;M.earn(sc*4);S().field.sent=(S().field.sent||0)+1;
  radio(`무무 1호, ${cu.name} 조사 완료. 진술거부권 고지·영상녹화 조사. ${ser?'구속영장 신청':'불구속'} 후 검찰 송치.`,'good','상황실 확인.')}
+/* ---------- 유치장 입감 · 구치소 이감 ---------- */
+function lockupStart(cu){FS.proc={kind:'lock',cu,pts:[],title:'유치장 입감'};show(`<h3 class="dh">유치장 입감 · ${esc(cu.name)}</h3><p class="mut">혐의: ${esc(cu.why)} · 체포 후 48시간 이내 구속영장 신청 또는 석방</p>${say(cu.name,pick(['손목 좀 풀어 주세요…','가족한테 연락은 해 주나요?','(말없이 고개를 숙인다)']))}<div class="lst">${opt('l1','신체검사(위험물) → 소지품 영치 → 건강 확인 → 가족에게 체포 통지 → 입감','유치장 입감 절차')}${opt('l2','수갑만 풀고 바로 유치실에 넣는다','위험물 반입·자해 위험')}${opt('l3','소지품을 그대로 두고 입감','휴대전화·끈 — 증거인멸·자해 위험')}</div>`)}
+function lockFx(v){const P=FS.proc,cu=P.cu;P.pts.push(v==='l1'?['입감 절차 준수 (신체검사·영치·건강 확인·체포 통지)',15]:v==='l2'?['신체검사 없이 입감',-15]:['소지품 영치 누락',-10]);M.sfx('cuff');
+ done(P,`<p>${esc(cu.name)} — 유치장 입감 완료. 경찰서 1층 <b>조사실</b>에서 조사하세요. 유치장에서 상태를 볼 수 있어요.</p>`)}
+function cellPanel(){const L=FS.cells||[];show(`<h3 class="dh">유치장</h3><p class="mut">유치인 ${L.length}/4 · 30분마다 순찰·건강 확인</p>${L.length?L.map(c=>`<div class="clue"><b>${esc(c.name)}</b> · ${esc(c.why)} · ${c.st==='held'?'조사 대기':c.st==='xfer'?'구치소 이감 대기':'처리 완료'}</div>`).join(''):'<p>비어 있습니다.</p>'}<div class="lst">${opt('close','닫기')}</div>`);FS.proc={kind:'result'}}
+function cellRelease(cu){FS.cells=(FS.cells||[]).filter(c=>c!==cu);ftoast(`${cu.name} — 불구속, 석방 (출석 요구 예정)`,'good')}
+function xferStart(cu){cu.st='xfer';radio(`상황실, 무무 1호. ${cu.name} 구속영장 발부. 구치소 이감 위해 법무부 호송차 요청.`,'warn','상황실 확인. 호송차 경찰서 도착 예정.');
+ const sx=STN.x+64,sy=STN.y+150,bus=mkCar({x:sx,y:sy,ang:Math.PI/2,state:'xfer',kind:'civ',vt:'rbus',l:40});bus.col='#2f4a3a';bus.model='법무부 호송차';bus.plate='법무 01';bus.cu=cu;bus.t0=FS.t;bus.ph='load';FS.cars.push(bus);FS.xfer=bus}
+function xferUpdate(dt){const c=FS.xfer;if(!c)return;if(c.dead){FS.xfer=null;return}
+ if(c.ph==='load'){c.spd=0;c.vx=c.vy=0;if(FS.t-c.t0>6){c.ph='go';c.siren=false;FS.cells=(FS.cells||[]).filter(x=>x!==c.cu);c.pts=trimRoute(drivePath(c.x,c.y,JAIL.x,JAIL.y+30),3000);ftoast(`${c.cu.name} 호송차 탑승 — 구치소로 출발`,'warn');M.sfx('door')}return}
+ if(c.ph==='go'){if(routeMove(c,dt,60)||Math.hypot(c.x-JAIL.x,c.y-JAIL.y)<70||FS.t-c.t0>120){c.ph='done';const f=S().field;f.prison=f.prison||[];f.prison.push({name:c.cu.name,why:c.cu.why,day:S().day||1});if(f.prison.length>12)f.prison.shift();
+  radio(`법무부 호송차: ${c.cu.name} 무무 구치소 입소 완료.`,'good','상황실 확인. 수고했다.');ftoast(`${c.cu.name} — 구치소 수감 완료 (구치소에 들어가 볼 수 있어요)`,'good');FS.score+=10;M.addXP(10);later(4,()=>{c.dead=1;c.gone=1})}}}
+const INM_FILL=[['박○○','사기'],['최○○','절도'],['정○○','마약'],['윤○○','폭행'],['한○○','횡령'],['오○○','강도'],['서○○','음주운전 3회'],['신○○','보이스피싱 인출책'],['권○○','특수절도']];
+function inmates(){const real=(S().field.prison||[]).slice(-12);const out=real.map(r=>({...r,real:1}));let i=0;while(out.length<9){const f=INM_FILL[i++];out.push({name:f[0],why:f[1]})}return out.slice(0,12)}
+function prisonPanel(){const L=inmates();show(`<h3 class="dh">무무 구치소 · 수용자 명부</h3><p class="mut">수용 ${L.length}명 · 미결수(재판 대기) 수용 시설</p>${L.map((c,i)=>`<div class="clue"><b>${i<6?'상층':'하층'} ${(i%6)+1}실</b> · ${esc(c.name)} · ${esc(c.why)}${c.real?` · <b class="ok">무무 경찰서 송치 (${c.day}일차)</b>`:''}</div>`).join('')}<div class="lst">${opt('close','닫기')}</div>`);FS.proc={kind:'result'}}
 /* ---------- 현장 자동 근무 (무무 1호 AI) ---------- */
 const AD={on:false,st:'',t:0,think:0,hold:0,pause:0,job:null,goal:null};
 function adSet(on){AD.on=on;AD.job=null;AD.goal=null;AD.hold=0;AD.st=on?'근무 시작':'';if(!on){apStop()}M.sfx('radio');
@@ -1760,7 +1791,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
   ofcMove(o,tx,ty,sp,dt)});
  if(FS.order&&FS.order.k==='search'&&!th&&FS.t>(FS.order.nx||0)){FS.order.nx=FS.t+rnd(14,24);if(Math.random()<.45&&FS.squad.length){const o=pick(FS.squad);if(!o.in){const p=spawnPed('thief',o.x+rnd(-30,30),o.y+rnd(-30,30));if(solid(p.x,p.y)){p.x=o.x;p.y=o.y}p.run=1;p.fixed=0;FS.footSus=p;M.sfx('whistle');radio(`${o.name}, 수상한 거동자 발견! 불심검문 중 도주. 추격 중!`,'bad')}}}
  teamEquip(dt);
- svcUpdate(dt);
+ svcUpdate(dt);xferUpdate(dt);
  cityLife(dt);
  escortUpdate(dt,A);
  for(const c of FS.cars)if(c.state==='sup')supCar(c,dt);
@@ -1836,7 +1867,8 @@ function update(dt){
  for(const c of FS.calls.filter(c=>c.dead))finishCall(c);
  // custody
  if(FS.custody&&inStation(PL.x,PL.y)){const cu=FS.custody;FS.custody=null;FS.target=FS.calls.find(c=>c.type!=='bolo')||null;M.earn(300);M.addXP(40);FS.score+=15;me('피의자 인계 완료. 순찰 복귀.');s.stats.solved++;s.today.solved++;M.sfx('fanfare');
-  if(AD.on){ftoast(`호송 완료 · ${cu.name} (${cu.why}) · 예산 +300`,'good');intgAuto(cu)}else if(FS.proc)ftoast(`호송 완료 · ${cu.name} · 예산 +300`,'good');else intgStart(cu)}
+  cu.ser=SERIOUS.test(cu.why);cu.st='held';cu.t0=FS.t;(FS.cells=FS.cells||[]).push(cu);if(FS.cells.length>4)FS.cells.shift();
+  if(AD.on){ftoast(`호송 완료 · ${cu.name} (${cu.why}) · 유치장 입감`,'good');intgAuto(cu);if(cu.ser)xferStart(cu);else cellRelease(cu)}else if(FS.proc)ftoast(`호송 완료 · ${cu.name} — 유치장 입감`,'good');else lockupStart(cu)}
  if(FS.target&&FS.target.dead)FS.target=null;
  if(!FS.target&&!FS.custody){FS.target=FS.waypoint||FS.calls.find(c=>c.type!=='bolo')||null}
  // district banner
@@ -1859,7 +1891,7 @@ function render(){
  const s=S(),T=FS.t;
  const sp=PL.car?Math.hypot(PL.car.vx,PL.car.vy):0;
  const zt=((W<600?(PL.car?2.3:3.2):(PL.car?3:4))-(PL.car?clamp(sp/240,0,1)*(W<600?.7:.9):0))*FZ;Z+=(zt-Z)*.06;
- const bw=Math.ceil(W/Z),bh=Math.ceil(H/Z);if(buf.width!==bw||buf.height!==bh){buf.width=bw;buf.height=bh;LC.width=bw;LC.height=bh}
+ const bw=Math.ceil(W/Z),bh=Math.ceil(H/Z),HW=Math.ceil(W*DPR),HH=Math.ceil(H*DPR);if(buf.width!==HW||buf.height!==HH){buf.width=HW;buf.height=HH}if(LC.width!==bw||LC.height!==bh){LC.width=bw;LC.height=bh}b.setTransform(Z*DPR,0,0,Z*DPR,0,0);b.imageSmoothingEnabled=false;
  const lead=PL.car?.45:0;camX+=((PL.x+(PL.car?PL.car.vx*lead:0))-camX)*.12;camY+=((PL.y+(PL.car?PL.car.vy*lead:0))-camY)*.12;
  vx0=Math.round(camX-bw/2);vy0=Math.round(camY-bh/2);
  b.fillStyle='#2a3a2e';b.fillRect(0,0,bw,bh);
@@ -1956,6 +1988,7 @@ function render(){
   else if(o.kind==='hospital'){const cx=r0[0]+rw/2|0,cy=r0[1]+rh/2|0;if(rw>40){b.fillStyle='#e23b3b';b.fillRect(cx-2,cy-8,5,17);b.fillRect(cx-8,cy-2,17,5);b.strokeStyle='#f5c518';b.lineWidth=1;b.beginPath();b.arc(cx+28,cy+8,9,0,7);b.stroke();b.fillStyle='#f5c518';b.fillRect(cx+26,cy+3,1,10);b.fillRect(cx+30,cy+3,1,10);b.fillRect(cx+26,cy+7,5,1)}else{b.fillStyle='#e23b3b';b.fillRect(cx-1,cy-4,3,9);b.fillRect(cx-4,cy-1,9,3)}}
   else if(o.kind==='academy'){const cx=r0[0]+rw/2|0,cy=r0[1]+rh/2|0;b.fillStyle='#f5c518';b.fillRect(cx-6,cy-6,12,12);b.fillStyle='#3a5a8a';b.fillRect(cx-3,cy-3,6,6);b.fillStyle='#fff';b.fillRect(cx-1,cy-1,2,2)}
   else if(o.kind==='fire'){const cx=r0[0]+rw/2|0,cy=r0[1]+rh/2|0;b.fillStyle='#f5f7fb';b.fillRect(r0[0]+3,r0[1]+3,rw-6,2);b.fillStyle='#f5c518';b.fillRect(cx-5,cy-5,10,10);b.fillStyle='#c8382c';b.fillRect(cx-3,cy-3,6,6);b.fillStyle='#fff';b.fillRect(cx-1,cy-2,2,4)}
+  else if(o.kind==='prison'){b.fillStyle=sh(o.roof,.18);for(let i=1;i<4;i++)b.fillRect(r0[0]+1,r0[1]+(rh*i/4|0),rw-2,1);b.fillStyle='#f5f7fb';b.fillRect(r0[0]+3,r0[1]+3,10,4);b.fillStyle='#2f4a7a';b.fillRect(r0[0]+4,r0[1]+4,8,2)}
   else if(o.kind==='house'){b.fillStyle=sh(o.roof,.15);b.fillRect(r0[0]+1,r0[1]+1,rw-2,Math.max(1,rh/2|0));b.fillStyle=sh(o.roof,-.3);b.fillRect(r0[0]+1,r0[1]+(rh/2|0),rw-2,1)}
   else if(o.kind==='palace'){b.fillStyle=sh(o.roof,.2);for(let y=r0[1]+2;y<r0[1]+rh-1;y+=3)b.fillRect(r0[0]+1,y,rw-2,1);b.fillStyle='#c9a06a';b.fillRect(r0[0],r0[1]+(rh/2|0),rw,1)}
   else if(o.kind==='night'){b.fillStyle=night>.1?['#ff4fd8','#4fe0ff','#ffe04f'][(o.seed*3)|0]:sh(o.roof,.3);b.fillRect(r0[0],r0[1],rw,1);b.fillRect(r0[0],r0[1]+rh-1,rw,1)}
@@ -1990,7 +2023,7 @@ function render(){
   b.globalCompositeOperation='source-over';
  }
  drawHelis(b,S2,T);
- ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(buf,0,0,bw,bh,0,0,bw*Z*DPR,bh*Z*DPR);
+ ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(buf,0,0);
  if(FS.flash>0){ctx.fillStyle=`rgba(255,255,255,${FS.flash*4})`;ctx.fillRect(0,0,cv.width,cv.height)}
  // overlay
  ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -2003,7 +2036,8 @@ function render(){
   else if(c.state==='drive'&&c.speeder&&c.spd*M2KM>70&&Math.hypot(c.x-PL.x,c.y-PL.y)<190){const k=Math.round(c.spd*M2KM);c.seenSpd=Math.max(c.seenSpd||0,k);lab(x,y-26,`과속 ${k}km/h`,'#f08a24','#fff')}
   if(c.state==='block'&&c.kind==='police')lab(x,y-26,'도로 봉쇄','#2f5bb7','#fff');{const o=(FS.squad||[])[0];if(o&&!o.in&&c===FS.cars[0]){const [a,q]=O(o.x,o.y);lab(a,q-21*Z,['crime','cid'].includes(F0().post)?'부팀장':'파트너','#2f5bb7','#fff')}}if(c.state==='unit'||c.state==='escort'||c.state==='sup'||c.state==='disp'||(c.ambP&&Math.hypot(c.x-PL.x,c.y-PL.y)<260))lab(x,y-26,c.call+(c.state==='disp'&&c.arr?' 처리 중':''),'#2f5bb7','#fff');if(c.kind==='amb')lab(x,y-26,'119','#e03030','#fff');if(c.kind==='tow')lab(x,y-26,'견인','#e8b020','#1b1400')}
  for(const h of FS.helis||[]){if(h.alt<.3)continue;const [x,y]=O(h.x,h.y);lab(x,y-30,h.k==='pol'?'하늘 1호':'닥터헬기',h.k==='pol'?'#2f5bb7':'#e23b3b','#fff')}
- for(const c of FS.cars){if(c.state==='svc'){const [x,y]=O(c.x,c.y);lab(x,y-26,c.kind==='fire'?'119 펌프차':'119 구급차','#e23b3b','#fff')}}
+ for(const c of FS.cars){if(c.state==='svc'){const [x,y]=O(c.x,c.y);lab(x,y-26,c.kind==='fire'?'119 펌프차':'119 구급차','#e23b3b','#fff')}if(c.state==='xfer'&&!c.dead){const [x,y]=O(c.x,c.y);lab(x,y-26,'법무부 호송차','#2f4a3a','#fff')}}
+ {const [x,y]=O(JAIL.x,JAIL.y-110);lab(x,y,dname('jail'),'#3a3f4a','#fff')}
  for(const c of FS.calls){if(c.type==='bolo')continue;const [x,y]=O(c.x,c.y);lab(x,y-30,M.CT[c.type].n,c.maj?'#e53935':'#f5c518',c.maj?'#fff':'#1b1400');const m=c.maj;if(m&&m.sus&&!m.sus.gone&&(m.sus.kind!=='thief'||m.sus.run||m.sus.state==='caught'||FS.target&&FS.target.ref===m.sus)){const [a,q]=O(m.sus.x,m.sus.y);lab(a,q-16,m.sus.state==='caught'?'제압됨':'용의자','#e53935','#fff')}if(m&&m.kcsi&&!m.kcsi.done){lab(x,y+30,`감식 중 ${Math.min(99,Math.round(m.kcsi.t/18*100))}%`,'#f2f2f2','#1b1d22')}}
  if(FS.fest){const f=FS.fest;if(f.state==='call'){const [x,y]=O(f.x,f.y);lab(x,y,'불꽃축제 안전관리','#b06aff','#fff')}else if(f.state==='active'){f.roads.forEach((r,i)=>{if(!f.closed[i]){const [x,y]=O(r[0],r[1]);lab(x,y-14,'통제 필요','#f08a24','#fff')}});const [hx,hy]=O(f.hx,f.hy);lab(hx,hy-20,`인파 밀집 ${Math.round(f.hot)}%`,f.hot>70?'#ef5350':'#f5c518',f.hot>70?'#fff':'#1b1400');if(f.kid&&!f.kidOk){const [kx,ky]=O(f.kid.x,f.kid.y);lab(kx,ky-20*Z,'미아','#f5c518','#1b1400')}}}
  if(FS.rally){const r=FS.rally;if(r.state==='call'){const [x,y]=O(r.x,r.y);lab(x,y,r.lawful?'집회 (신고)':'미신고 집회','#e0574f','#fff')}else if(r.state==='active'){const [x,y]=O(r.x,r.lawful?r.by*BW+100:r.by*BW+70);lab(x,y-12,r.topic.split(' (')[0],'#f4f0e6','#a02020');r.lp.forEach((q,i)=>{if(!r.line[i]){const [a,c]=O(q[0],q[1]);lab(a,c-12,'질서유지선','#f08a24','#fff')}});if(r.leader&&!r.leader.gone){const [a,c]=O(r.leader.x,r.leader.y);lab(a,c-20*Z,'주최자','#f5c518','#1b1400')}for(const p of FS.peds)if(p.violent&&!p.gone){const [a,c]=O(p.x,p.y);lab(a,c-21*Z,p.ev?'채증 완료':'폭력 행위','#ef5350','#fff')}}}
@@ -2083,7 +2117,7 @@ const css=document.createElement('style');css.textContent=`
 #fmm{position:absolute;right:8px;top:calc(96px + env(safe-area-inset-top));width:112px;height:112px;border:2px solid var(--ln);border-radius:8px;image-rendering:pixelated;background:#10162e}
 #fdist{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:30px;color:#fff;text-shadow:0 2px 0 #000,0 0 12px #000;pointer-events:none;transition:opacity .4s}
 #fzm{position:absolute;right:8px;top:calc(214px + env(safe-area-inset-top));display:flex;gap:4px}#fzm button{width:54px;height:36px;border-radius:8px;border:2px solid var(--ln);background:rgba(10,16,36,.9);color:#fff;font-size:20px}
-#field.inside #fmm,#field.inside #fdist,#field.inside #fmis,#field.inside #fzm{display:none!important}
+#field.inside #fmm,#field.inside #fdist,#field.inside #fmis{display:none!important}#field.inside #fzm{top:calc(140px + env(safe-area-inset-top))}
 #ftr{position:absolute;inset:0;z-index:60;background:#111;display:flex;flex-direction:column;align-items:center}#ftr[hidden]{display:none}#ftrc{width:100%;height:100%;object-fit:contain;touch-action:none;background:#111}#ftrh{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;background:rgba(10,14,24,.85);color:#fff;border-radius:10px;padding:8px 10px;font-size:14px;font-family:'Do Hyeon',sans-serif}#ftrx{position:absolute;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));padding:10px 14px;border-radius:10px;border:2px solid #555;background:#222;color:#fff;font-family:'Do Hyeon'}#ftrr{position:absolute;left:10px;bottom:calc(12px + env(safe-area-inset-bottom));padding:14px 22px;border-radius:12px;border:2px solid #f5c518;background:#2a2a14;color:#f5c518;font-family:'Do Hyeon';font-size:18px}#ftrr[hidden]{display:none}#ftrb{position:absolute;left:12px;right:12px;top:calc(60px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;max-height:75%;overflow:auto}#ftrb button{padding:12px;border-radius:10px;border:2px solid #3a4a6a;background:#1f2a44;color:#fff;font-size:15px;text-align:left;font-family:'Do Hyeon',sans-serif}#ftrb button:disabled{opacity:.5;border-color:#3ccf6a}#ftrb button.bad{border-color:#e33;background:#4a1f1f}.trq{background:rgba(255,255,255,.06);border-radius:10px;padding:10px;color:#fff;font-size:15px;line-height:1.5}
 #fjoy{position:absolute;left:18px;bottom:calc(34px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);touch-action:none}
 #fknob{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:rgba(245,197,24,.75);border:2px solid #b8920c;pointer-events:none}
@@ -2179,6 +2213,7 @@ function fxh(v){
  if(P&&P.kind==='cpend'){if(v==='cpok'){const st=FS.cp.st,sc=(st.checked||0)*2+(st.susp||0)*5+(st.rev||0)*8;M.earn(sc*10);M.addXP(sc);FS.cp=null;FS.cars.forEach(c=>{if(c.state==='check')releaseCar(c)});ftoast(`단속 종료 · 예산 +${sc*10}`,'good')}FS.proc=null;M.RT.lock=false;M.closeModal();return}
  if(P&&P.kind==='scene')return sceneFx(v);
  if(P&&P.kind==='rally')return rallyFx(v);
+ if(P&&P.kind==='lock'&&v[0]==='l')return lockFx(v);
  if(P&&P.kind==='leave'){if(v==='leave')leave();else{FS.proc=null;M.RT.lock=false;M.closeModal()}return}
  fx(v);
 }
@@ -2254,5 +2289,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('신고 처리',(f.calls||0)-h.calls+'건')}${row('교통사고 처리',(f.acc||0)-h.acc+'건')}${row('체포·호송',(f.arrests||0)-h.arr+'명')}${row('음주 측정',(du.checked||0)-h.chk+'대')}${row('음주 적발 (정지·취소)',((du.susp||0)+(du.rev||0))-h.det+'명')}${row('범칙금 통고',(f.tickets||0)-h.tk+'건')}${row('예산 변화',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">현장 평가는 절차를 지킬수록, 시민 안전을 챙길수록 높아집니다.</p><div class="row"><button class="btn pri" data-a="mclose">경찰서로</button></div>`)}
 }
-window.FIELD={startCall,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={startCall,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }
