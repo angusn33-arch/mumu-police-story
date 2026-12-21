@@ -93,6 +93,9 @@ function music(){
 
 /* ---------- 효과음 ---------- */
 const FX={
+ shot(){const t=now(),g=G(0,busS),lp=F('lowpass',3200,1,g);N(t,.18,lp);env(g,t,.001,.55,.02,.16);const b=G(0,busS);O('sine',110,t,t+.12,b).frequency.exponentialRampToValueAtTime(40,t+.12);env(b,t,.001,.5,.02,.1)},
+ reload(){const t=now();[0,.18,.32].forEach(d=>{const g=G(0,busS);N(t+d,.03,F('highpass',2500,1,g));perc(g,t+d,.25,.03)})},
+ dryfire(){const t=now(),g=G(0,busS);N(t,.02,F('highpass',3500,1,g));perc(g,t,.2,.02)},
  rotor(){const t=now();for(let i=0;i<14;i++){const g=G(0,busS),lp=F('lowpass',260,1,g);N(t+i*.085,.07,lp);perc(g,t+i*.085,.22*(1-i/20),.07)}},
  hose(){const t=now(),g=G(0,busS),bp=F('bandpass',2600,.7,g);N(t,1.6,bp);env(g,t,.15,.09,1.2,.25)},
  firehorn(){const t=now(),g=G(0,busS),lp=F('lowpass',900,1,g);O('sawtooth',155,t,t+.9,lp);O('sawtooth',196,t,t+.9,lp);env(g,t,.03,.16,.7,.15)},
