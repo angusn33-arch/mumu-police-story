@@ -203,7 +203,7 @@ function genDriver(dist,car){
 }
 function mkCar(o){const m=pick(CARS);return Object.assign({id:++FS.cid,x:0,y:0,ang:0,spd:0,vx:0,vy:0,kind:'civ',col:m[1],model:m[0],plate:plate(),state:'drive',dir:0,lane:0,dec:'',turn:-1,stopT:0,w:12,l:24,vmax:rnd(70,95),hp:100,siren:false,drv:null,po:0},o)}
 function sig(i,j,vert){const t=(FS.t+((i*7+j*3)%15)+15)%15;if(vert)return t<6?'g':t<7.5?'y':'r';return t<7.5?'r':t<13.5?'g':'y'}
-function emList(){if(FS._emT===FS.t&&FS._em)return FS._em;const em=PL.car&&PL.car.siren?[PL.car]:[];for(const e of FS.cars)if(e.siren&&e!==PL.car&&e.kind!=='plow'&&e.state!=='parked'&&e.state!=='block'&&Math.hypot(e.x-PL.x,e.y-PL.y)<700)em.push(e);FS._emT=FS.t;FS._em=em;return em}
+function emList(){if(FS._emT===FS.t&&FS._em)return FS._em;const em=PL.car&&PL.car.siren&&Math.hypot(PL.car.vx||0,PL.car.vy||0)>12?[PL.car]:[];for(const e of FS.cars)if(e.siren&&e!==PL.car&&e.kind!=='plow'&&e.state!=='parked'&&e.state!=='block'&&(e.spd||0)>12&&Math.hypot(e.x-PL.x,e.y-PL.y)<700)em.push(e);FS._emT=FS.t;FS._em=em;return em}
 function laneOf(dir,road){return road*BW+(dir===1||dir===2?16:48)}
 
 /* ================= SPAWN ================= */
@@ -235,16 +235,17 @@ function thiefAI(p,dt){
  const tg=PL.car||PL,d=Math.hypot(p.x-tg.x,p.y-tg.y);
  if(!p.run&&d<85){p.run=1;p.fixed=0;FS.footSus=p;ftoast('용의자가 달아납니다! 쫓아가세요','bad');M.sfx('radio')}
  if(!p.run)return;
- let dx=p.x-tg.x,dy=p.y-tg.y;const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;const st=76*dt;
+ if(AD.on&&FS.pull&&FS.pull.state!=='check'){const o=FS.pull;o.state='drive';o.po=0;FS.pull=null;if(FS.proc&&FS.proc.kind==='stop'){FS.proc=null;M.closeModal()}}
+ let dx=p.x-tg.x,dy=p.y-tg.y;const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;p.rn=(p.rn||0)+dt;const fat=p.rn<7?1:Math.max(.5,1-(p.rn-7)*.045);if(p.rn>10&&!p.tired){p.tired=1;ftoast('용의자가 지쳐서 속도가 떨어집니다!','good')}const st=76*fat*dt;
  p.ck=(p.ck||0)+dt;if(p.ck>.5){p.ck=0;if(Math.hypot(p.x-(p.lx??p.x+9),p.y-(p.ly??p.y))<4){p.ra=Math.random()*Math.PI*2;p.rt=.8}p.lx=p.x;p.ly=p.y}
  if(p.rt>0){p.rt-=dt;const ox=Math.sin(p.ra),oy=-Math.cos(p.ra);dx=dx*.3+ox;dy=dy*.3+oy;const mm=Math.hypot(dx,dy)||1;dx/=mm;dy/=mm}
  const free=(x,y)=>!solid(x-3,y-3)&&!solid(x+3,y-3)&&!solid(x-3,y+3)&&!solid(x+3,y+3);
  for(const a of [Math.sin(FS.t*1.3)*.4,.45,-.45,.9,-.9,1.35,-1.35,1.8,-1.8,2.3,-2.3,2.8]){const c=Math.cos(a),s2=Math.sin(a),vx=dx*c-dy*s2,vy=dx*s2+dy*c;if(free(p.x+vx*st,p.y+vy*st)){p.x+=vx*st;p.y+=vy*st;p.ang=Math.atan2(vx,-vy);break}}
  p.ph+=dt*12;
  const dp=Math.hypot(p.x-PL.x,p.y-PL.y);let by=null;
- if(!PL.car&&dp<((SK().ctrl||0)>=70?15:10))by='제압';else if(PL.car&&dp<18&&Math.hypot(PL.car.vx,PL.car.vy)<70)by='순찰차로 막아 제압';else if(FS.mumuOn&&!PL.car&&Math.hypot(p.x-MU.x,p.y-MU.y)<9)by='무무가 앞을 막아섬';else{const o=ofcNear(p.x,p.y,9);if(o){by=`${o.name}에게 제압됨`;p.by=o}}
+ if(!PL.car&&dp<((SK().ctrl||0)>=70?15:10))by='제압';else if(PL.car&&dp<26&&Math.hypot(PL.car.vx,PL.car.vy)<80)by='순찰차로 막아 제압';else if(FS.mumuOn&&!PL.car&&Math.hypot(p.x-MU.x,p.y-MU.y)<9)by='무무가 앞을 막아섬';else{const o=ofcNear(p.x,p.y,9);if(o){by=`${o.name}에게 제압됨`;p.by=o}}
  if(by){p.state='caught';p.run=0;p.fixed=1;FS.footSus=null;M.sfx('win');ftoast(`용의자 ${by}! 다가가서 체포하세요`,'good');if(by.startsWith('무무'))M.sfx('bark');if(p.by&&AS().arrest)later(3,()=>autoArrestPed(p,p.by));return}
- if(dp>450){p.lost=(p.lost||0)+dt;if(p.lost>15){p.gone=1;FS.footSus=null;FS.score-=8;radio('도보 도주 용의자를 놓쳤습니다','bad')}}else p.lost=0;
+ if(dp>450){p.lost=(p.lost||0)+dt;if(p.lost>12&&(p.cctv||0)<2){p.cctv=(p.cctv||0)+1;p.lost=0;radio(`CCTV 통합관제센터에서 무무 1호, 도주 용의자 ${dname(distAt(p.x,p.y))} 방면 골목 이동 중. 화면으로 추적 중.`,'warn','무무 1호, 알았다. 추적 계속.')}if(p.lost>15){p.gone=1;FS.footSus=null;FS.score-=8;radio('도보 도주 용의자를 놓쳤습니다','bad')}}else p.lost=0;
 }
 function ringPos(p){const x0=p.bx*BW+72,y0=p.by*BW+72,w=144;let t=((p.t%576)+576)%576,x,y,a;
  if(t<w){x=x0+t;y=y0;a=Math.PI/2}else if(t<2*w){x=x0+w;y=y0+t-w;a=Math.PI}else if(t<3*w){x=x0+w-(t-2*w);y=y0+w;a=-Math.PI/2}else{x=x0;y=y0+w-(t-3*w);a=0}
@@ -972,12 +973,14 @@ function apStep(dt){
  const c=PL.car,v=c.spd||0;while(pts.length>1&&Math.hypot(pts[0][0]-c.x,pts[0][1]-c.y)<20)pts.shift();
  const [tx,ty]=pts[0],dx=tx-c.x,dy=ty-c.y,d=Math.hypot(dx,dy),last=pts.length===1;
  if(last&&d<14){if(Math.abs(v)>8)return [0,1];const f=AP.onArrive;if(!AP.follow){apStop('도착했어요');if(f)f()}return [0,0]}
- const fx=Math.sin(c.ang),fy=-Math.cos(c.ang);let blk=null,bal=999;for(const o of FS.cars){if(o===c||(AP.follow&&o===AP.follow))continue;const ox=o.x-c.x,oy=o.y-c.y,al=ox*fx+oy*fy,lt=Math.abs(ox*fy-oy*fx);if(al>0&&al<60&&lt<13&&al<bal){bal=al;blk=o}}
+ const fx=Math.sin(c.ang),fy=-Math.cos(c.ang);let blk=null,bal=999;for(const o of FS.cars){if(o===c||(AP.follow&&o===AP.follow))continue;const ox=o.x-c.x,oy=o.y-c.y,al=ox*fx+oy*fy,lt=Math.abs(ox*fy-oy*fx);const la=Math.max(60,40+Math.abs(v)*.6);if(al>0&&al<la&&lt<14&&al<bal){bal=al;blk=o}}
  if(blk&&!last&&(c.siren||blk.state!=='drive'||blk.spd<5)){AP.bt=(AP.bt||0)+dt;if(c.siren||AP.bt>1.5){AP.ov=FS.t+1.4;AP.bt=0}}else AP.bt=0;
  let ex=tx,ey=ty;if(AP.ov>FS.t&&!last){ex-=Math.cos(c.ang)*22;ey-=Math.sin(c.ang)*22}
  let da=Math.atan2(ex-c.x,-(ey-c.y))-c.ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
  const MAXV=c.siren?190:140;let want=last?Math.min(MAXV,20+d*1.4):(d<80?Math.max(55,MAXV*.45):MAXV);if(Math.abs(da)>.6)want=Math.min(want,45);
- if(blk){if(AP.ov>FS.t)want=Math.min(want,bal<30?28:60);else want=Math.min(want,bal<34?0:30)}
+ if(AP.follow&&AP.follow.l&&AP.follow!==FS.suspect){const f=AP.follow,fd=Math.hypot(f.x-c.x,f.y-c.y);if(fd<70){want=Math.min(want,fd<36?0:Math.max(12,(f.spd||0)+(fd-40)*.8))}}
+ if(Math.abs(v)>20){for(const o of FS.cars){if(o===c||o===FS.suspect||(AP.follow&&o===AP.follow))continue;if(Math.abs(o.x-c.x)>110||Math.abs(o.y-c.y)>110)continue;const dv=o.state==='drive'&&DV[o.dir]?DV[o.dir]:[0,0],os=o.state==='drive'?(o.spd||0):0;let hit=0;for(const t of [.25,.5,.8]){if(Math.hypot(o.x+dv[0]*os*t-(c.x+fx*v*t),o.y+dv[1]*os*t-(c.y+fy*v*t))<16){hit=t;break}}if(hit){want=Math.min(want,hit<.3?0:25);break}}}
+ if(blk){const bs=blk.spd||Math.hypot(blk.vx||0,blk.vy||0)||0;if(AP.ov>FS.t)want=Math.min(want,bal<30?28:60);else want=Math.min(want,bal<34?0:Math.max(30,bs+Math.max(0,bal-50)*.8))}
  if(!PL.car)return null;
  if(Math.abs(v)<4&&(want>20||blk)){AP.stuck+=dt;if(AP.stuck>(want>20?2.2:5)){AP.stuck=0;AP.rev=.9;AP.ov=FS.t+2.5}}else AP.stuck=0;
  if(AP.rev>0){AP.rev-=dt;if(AP.rev<=0&&AP.dest)apGo(AP.dest[0],AP.dest[1],{follow:AP.follow,onArrive:AP.onArrive});return [-Math.sign(da)||1,1]}
@@ -2132,7 +2135,7 @@ function adUpdate(dt){if(!AD.on)return;AD.think-=dt;if(AD.hold>0){AD.hold-=dt}
  // 3. 도보 도주자
  const th=FS.footSus&&FS.footSus.run?FS.footSus:null;
  if(th&&GR('taser')&&!PL.car&&Math.hypot(th.x-PL.x,th.y-PL.y)<45&&FS.t>=(FS.tzCd||0)){taser(th);return}
- if(th){if(PL.car&&Math.hypot(th.x-PL.x,th.y-PL.y)<70){if(!adStopCar())return}AD.st='도보 도주자 추격';if(!PL.car){if(!AP.on||!AP.dest||Math.hypot(AP.dest[0]-th.x,AP.dest[1]-th.y)>20)apGo(th.x,th.y)}else if(!AP.on||!AP.dest||Math.hypot(AP.dest[0]-th.x,AP.dest[1]-th.y)>60)apGo(th.x,th.y);return}
+ if(th){const dth=Math.hypot(th.x-PL.x,th.y-PL.y);if(PL.car&&dth<(th.tired?110:45)){if(!adStopCar())return}if(!PL.car&&dth>240&&!th.tired){if(!adCar())return}if(PL.car)PL.car.siren=true;AD.st='도보 도주자 추격';if(!PL.car){if(!AP.on||!AP.dest||Math.hypot(AP.dest[0]-th.x,AP.dest[1]-th.y)>20)apGo(th.x,th.y)}else if(!AP.on||!AP.dest||Math.hypot(AP.dest[0]-th.x,AP.dest[1]-th.y)>60)apGo(th.x,th.y);return}
  const tc=FS.peds.find(p=>p.kind==='thief'&&p.state==='caught'&&!p.gone&&Math.hypot(p.x-PL.x,p.y-PL.y)<400);
  if(tc){if(!adGo(tc.x,tc.y,16,'제압된 용의자에게',true))return;if(!adStopCar())return;if(AD.job!==tc){AD.job=tc;AD.t=FS.t}AD.st='수갑 채우는 중';if(FS.t-AD.t>2){AD.job=null;autoArrestPed(tc,null);const call=FS.calls.find(c=>c.thief===tc);if(call)finishCall(call);FS.custody={name:'절도 피의자',why:'절도'};FS.target={x:STN.x+64,y:STN.y+100,label:'경찰서로 호송'}}return}
  // 4. 정차시킨 차량 검문
@@ -2217,9 +2220,9 @@ function update(dt){
  if(PL.car){const c=PL.car;drive(c,dt,ix,iy);PL.x=c.x;PL.y=c.y;
   const SN=window.SND;if(SN&&S().set.sfx>0){SN.engine(c.spd,c.thr||0,true);SN.skid((Math.abs(c.lat||0)-35)/110+(iy>.5&&c.spd>60?.5:0));SN.siren(!!c.siren,FS.suspect&&FS.suspect.state==='flee'?'yelp':'wail')}
   if(c.siren){
-   const resp=AD.on||FS.dis||(FS.suspect&&FS.suspect.state==='flee')||(FS.target&&(FS.target.type||FS.target.label)&&Math.hypot(FS.target.x-PL.x,FS.target.y-PL.y)>180);
-   if(!FS.pull&&!resp){const fx=Math.sin(c.ang),fy=-Math.cos(c.ang);for(const o of FS.cars){if(o.state!=='drive'||o.kind==='bus'||o.kind==='police'||o.kind==='plow'||o.wanted)continue;const dx=o.x-c.x,dy=o.y-c.y,al=dx*fx+dy*fy,lat=Math.abs(dx*fy-dy*fx);
-     if(al>15&&al<85&&lat<16){o.po+=dt;if(o.po>1.2){o.state='pull';const rv=DV[(o.dir+1)%4];o.pullLane=o.lane+(o.dir%2===1?rv[0]:rv[1])*11;FS.pull=o;if(!o.drv)o.drv=genDriver(distAt(o.x,o.y),o);ftoast(`${o.model} ${o.plate}에 정차 신호`);break}}else o.po=Math.max(0,o.po-dt)}}}
+   const resp=FS.dis||FS.footSus||(FS.suspect&&FS.suspect.state==='flee')||FS.calls.some(k=>k.type!=='bolo'&&!k.arr&&Math.hypot(k.x-PL.x,k.y-PL.y)>150);
+   if(!FS.pull){const fx=Math.sin(c.ang),fy=-Math.cos(c.ang);for(const o of FS.cars){if(resp&&!(o.viol||o.speed||o.spdV||o.wanted||o===AP.follow))continue;if(o.state!=='drive'||o.kind==='bus'||o.kind==='police'||o.kind==='plow'||o.wanted)continue;const dx=o.x-c.x,dy=o.y-c.y,al=dx*fx+dy*fy,lat=Math.abs(dx*fy-dy*fx);
+     if(al>15&&al<95&&lat<20){o.po+=dt;if(o.po>1.2){o.state='pull';const rv=DV[(o.dir+1)%4];o.pullLane=o.lane+(o.dir%2===1?rv[0]:rv[1])*11;FS.pull=o;if(!o.drv)o.drv=genDriver(distAt(o.x,o.y),o);ftoast(`${o.model} ${o.plate}에 정차 신호`);break}}else o.po=Math.max(0,o.po-dt)}}}
  }else{
   if(window.SND)SND.stopLoops();
   const m=Math.hypot(ix,iy),sp=(m>.9?82:58)*(GR('shoes')?1.16:1);let nx=PL.x+ix*sp*dt,ny=PL.y+iy*sp*dt;
@@ -2249,7 +2252,9 @@ function update(dt){
   if(su.state==='drive'&&d<(PL.car&&PL.car.siren?230:120)&&PL.car){startFlee(su,false)}
   if(su.state==='flee'){if(su.spd<8)su.slow+=dt;else su.slow=0;
    if(su.hp<=0||su.slow>2.2){su.state='caught';su.spd=0;M.sfx('win');ftoast('도주 차량 정지! 내려서 체포하세요','good')}
-   if(d>850){FS.lost+=dt;if(FS.lost>25){radio('도주 차량을 놓쳤습니다','bad');FS.score-=10;su.wanted=0;su.state='drive';FS.suspect=null;FS.calls=FS.calls.filter(c=>c.car!==su)}}else FS.lost=0}
+   su.fleeT=(su.fleeT||0)+dt;if(su.fleeT>40){su.hp-=dt*1.6;if(!su.tiredMsg){su.tiredMsg=1;radio('상황실에서 무무 1호, 도주 차량 연료 경고등·타이어 손상 목격 신고. 곧 멈출 것으로 보임.','warn')}}
+   const hw=(FS.helis||[]).some(h=>h.k==='pol'&&h.ref===su&&!h.done);if(AD.on&&d>420&&!hw&&!su.heliAsk){su.heliAsk=1;callHeli('pol',su)}
+   if(d>850&&!hw){FS.lost+=dt;if(FS.lost>25){radio('도주 차량을 놓쳤습니다','bad');FS.score-=10;su.wanted=0;su.state='drive';FS.suspect=null;FS.calls=FS.calls.filter(c=>c.car!==su)}}else FS.lost=0}
  }}
  if(FS.timers){const due=FS.timers.filter(x=>FS.t>=x[0]);FS.timers=FS.timers.filter(x=>FS.t<x[0]);due.forEach(x=>x[1]())}
  for(const c of FS.cars)if(c.state==='block'&&c.gone&&FS.t>c.gone)c.dead=1;
@@ -2732,5 +2737,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('신고 처리',(f.calls||0)-h.calls+'건')}${row('교통사고 처리',(f.acc||0)-h.acc+'건')}${row('체포·호송',(f.arrests||0)-h.arr+'명')}${row('음주 측정',(du.checked||0)-h.chk+'대')}${row('음주 적발 (정지·취소)',((du.susp||0)+(du.rev||0))-h.det+'명')}${row('범칙금 통고',(f.tickets||0)-h.tk+'건')}${row('예산 변화',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">현장 평가는 절차를 지킬수록, 시민 안전을 챙길수록 높아집니다.</p><div class="row"><button class="btn pri" data-a="mclose">경찰서로</button></div>`)}
 }
-window.FIELD={disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }
