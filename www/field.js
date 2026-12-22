@@ -673,7 +673,7 @@ function startDUI(c,ctx){
  if(ctx==='chase'){FS.proc.step='exit'}
  render2();
 }
-function startStop(c){if(!c.drv)c.drv=genDriver(distAt(c.x,c.y),c);FS.proc={kind:'stop',car:c,d:c.drv,step:'greet',pts:[],title:'교통 검문'};render2()}
+function startStop(c){if(!c.drv)c.drv=genDriver(distAt(c.x,c.y),c);if(!c.bribeAsk&&!AD.on&&(c.drv.bac>=.03||c.viol||c.seenSpd||c.drv.lic!=='정상')&&Math.random()<.35){c.bribeAsk=1;return bribeOffer(c,()=>startStop(c))}FS.proc={kind:'stop',car:c,d:c.drv,step:'greet',pts:[],title:'교통 검문'};render2()}
 function startArrest(c){if(!c.drv)c.drv=genDriver(distAt(c.x,c.y),c);FS.proc={kind:'arrest',car:c,d:c.drv,step:'approach',pts:[],title:'피의자 체포'};render2()}
 function startArrestPed(p){const d=genDriver(distAt(p.x,p.y),{model:'도보 도주',col:'#2a2a33',plate:'—'});d.look.u='#2a2a33';d.why=p.majWhy||'절도';if(p.maj)d.name=p.maj.name;FS.proc={kind:'arrest',ped:p,car:null,d,step:'approach',pts:[],title:p.majWhy?`${p.majWhy} 피의자 체포`:'절도 용의자 체포'};render2()}
 function startCall(call){if(!call.arr){call.arr=1;call.arrT=call.max-call.left}FS.proc={kind:'call',call,step:call.cv?'arrive':'scene',pts:[],heard:{},chk:{},title:M.CT[call.type].n};render2()}
@@ -732,7 +732,7 @@ function render2(){
 function done(P,extra){
  if(GR('cam')&&!P.camB){P.camB=1;P.pts.push(['바디캠 영상 기록',5])}
  if((SK().arrest||0)>=70&&!P.arB&&/체포|검거|Arrest/.test(P.title||'')){P.arB=1;P.pts.push(['체포 절차 훈련 이수',3])}
- let sc=P.pts.reduce((a,p)=>a+p[1],0);const s=S();FS.score+=sc;
+ let sc=P.pts.reduce((a,p)=>a+p[1],0);const s=S();FS.score+=sc;{let kd=0;for(const p of P.pts){const t=p[0]||'';if(/\uc704\ubc95|\uacfc\uc789|\ubb35\uc778|\uc9c1\ubb34 \uc18c\ud640|unlawful|excessive|neglect|ignoring/i.test(t)&&p[1]<0)kd-=3;else if(/\uc801\ubc95|\ubbf8\ub780\ub2e4|\uc900\uc218|lawful|rights read|by the book/i.test(t)&&p[1]>0)kd+=1}kd=clamp(kd,-9,3);if(kd){F0().karma=clamp(KAR()+kd,-100,100);karmaCheck()}}
  const reward=Math.max(0,Math.round(sc*4));if(reward)M.earn(reward);M.addXP(Math.max(5,Math.round(sc/2)));
  const g=sc>=50?'S':sc>=30?'A':sc>=10?'B':'C';
  M.save();
@@ -1748,6 +1748,31 @@ function intgAuto(cu){const ser=SERIOUS.test(cu.why),sc=Math.round((15+8+20+15+1
  radio(`무무 1호, ${cu.name} 조사 완료. 진술거부권 고지·영상녹화 조사. ${ser?'구속영장 신청':'불구속'} 후 검찰 송치.`,'good','상황실 확인.')}
 function stairsPanel(){const cur=FS.inside.kind;FS.proc={kind:'stairs'};show(`<h3 class="dh">계단·엘리베이터</h3><p class="mut">현재: ${FS.inside.D.n}</p><div class="lst">${[['station2','2층 — 서장실·대회의실·경무과·수사과·여성청소년과·사이버수사팀'],['station','1층 — 112 종합상황실·형사과·조사실·유치장·민원실'],['stationb1','지하 1층 — 주차장·증거물 보관실·실내 사격장']].filter(f=>f[0]!==cur).map(f=>opt('fl_'+f[0],f[1])).join('')}${opt('close','닫기')}</div>`)}
 function stairsFx(v){FS.proc=null;M.RT.lock=false;M.closeModal();M.sfx('door');inEnter(v.slice(3),null,1)}
+/* ---------- 청렴도: 착한 경찰 · 나쁜 경찰 ---------- */
+function KAR(){const f=F0();if(f.karma==null)f.karma=0;return f.karma}
+function karma(n,why){const f=F0();f.karma=clamp(KAR()+n,-100,100);if(why)ftoast(`${n>0?'😇 청렴도 +':'😈 청렴도 '}${n} · ${why}`,n>0?'good':'bad');karmaCheck()}
+function ktitle(k){k=k??KAR();return k>=70?'국민의 경찰':k>=35?'청렴 경찰':k>-20?'평범한 경찰':k>-55?'의심받는 경찰':'부패 경찰'}
+function karmaCheck(){const f=F0(),k=KAR();f.kflag=f.kflag||{};
+ if(k>=35&&!f.kflag.g1){f.kflag.g1=1;M.earn(1500);FS.score+=40;radio('상황실: 무무 1호, 청렴 공직자 표창 수여 결정. 축하한다.','good');ftoast('🏅 청렴 공직자 표창 — 예산 +1,500','good')}
+ if(k>=70&&!f.kflag.g2){f.kflag.g2=1;M.earn(4000);FS.score+=120;ftoast('🏅 “국민의 경찰” 칭호 — 승진 심사 가산','good')}
+ if(k<=-30&&!f.kflag.b1){f.kflag.b1=1;radio('(익명 메시지) 경찰 양반, 우리 흑룡파랑 잘 지내 보자고.','bad')}}
+function bribeOffer(c,then){const r=prank(),amt=(150+ri(0,250))*(1+r);FS.proc={kind:'bribe',c,then,amt};
+ show(`<h3 class="dh">뇌물 제안</h3>${say('운전자',pick(['저기… 이거 받으시고 한 번만 봐주세요.','바쁘실 텐데 커피값이라도… (봉투를 내민다)','우리 좋게 끝냅시다. 아무도 모를 거예요.']))}<p class="mut">봉투 속 현금 약 ${fmt(amt)}원 · 청렴도 ${KAR()} (${ktitle()})</p>
+ <div class="lst">${opt('br_ref','정중히 거절하고 검문을 계속한다','청렴도 +')}${opt('br_arr','뇌물공여 현행범으로 체포한다','형법 제133조 — 청렴도 ++')}${opt('br_take','봉투를 받고 그냥 보내 준다','돈 +, 청렴도 크게 −, 감찰 위험')}</div>`)}
+function bribeFx(v){const P=FS.proc,c=P.c;FS.proc=null;M.RT.lock=false;M.closeModal();
+ if(v==='br_take'){M.earn(P.amt);karma(-14,'뇌물 수수');S().field.bribes=(S().field.bribes||0)+1;releaseCar(c);if(c.drv)c.drv.bribed=1;M.sfx('coin');return}
+ if(v==='br_arr'){karma(8,'뇌물공여자 현행범 체포');c.state='impound';c.gone=FS.t+10;c.pullLane=c.lane;S().field.arrests++;FS.score+=12;FS.custody={name:c.drv?c.drv.name:'운전자',why:'뇌물공여'};FS.target={x:STN.x+64,y:STN.y+100,label:'경찰서로 호송'};M.sfx('cuff');return}
+ karma(4,'뇌물 거절');if(P.then)P.then()}
+function iaCheck(){const k=KAR(),f=F0();if(k>-15||FS.proc||FS.inside)return;const risk=Math.min(.6,(-k)/150);if(Math.random()>risk)return;
+ FS.proc={kind:'ia'};show(`<h3 class="dh">🕵 감찰 조사</h3><p>청문감사관실에서 비위 제보를 받고 조사를 시작했습니다.</p><p class="mut">청렴도 ${k} · 뇌물 수수 ${S().field.bribes||0}회 · 압수물 착복 ${f.embz||0}회</p>
+ <div class="lst">${opt('ia_adm','사실대로 인정하고 징계를 받는다','감봉 — 예산 감소, 청렴도 회복')}${opt('ia_deny','끝까지 부인한다','증거가 적으면 무혐의, 많으면 정직')}${opt('ia_hide','동료에게 진술을 맞춰 달라고 하고 증거를 없앤다','들키면 파면·계급 강등')}</div>`)}
+function iaFx(v){FS.proc=null;M.RT.lock=false;M.closeModal();const f=F0(),k=KAR(),s=S();
+ if(v==='ia_adm'){s.budget=Math.max(0,s.budget-2000);f.karma=Math.min(0,k+30);ftoast('징계(감봉 3개월) — 예산 −2,000, 청렴도 회복','warn');return}
+ if(v==='ia_deny'){if(Math.random()<.45){ftoast('증거 불충분 — 무혐의 처분. 하지만 감찰은 계속 지켜봅니다','warn');f.karma=k+5}else{FS.score=Math.max(0,FS.score-150);s.budget=Math.max(0,s.budget-1500);f.karma=k+15;ftoast('정직 1개월 — 평가 −150, 예산 −1,500','bad')}return}
+ if(Math.random()<.7){f.rank=Math.max(0,(f.rank||0)-2);f.karma=-40;s.budget=Math.max(0,s.budget-4000);FS.score=Math.max(0,FS.score-300);radio('청문감사관실: 증거인멸 시도 확인. 파면 의결 — 재심으로 계급 2단계 강등.','bad');ftoast('😈 증거인멸 발각 — 계급 2단계 강등, 예산 −4,000','bad')}
+ else{f.karma=k-10;ftoast('증거인멸 성공… 하지만 마음이 무겁습니다 (청렴도 −10)','warn')}}
+function gangOffer(){if(KAR()>-30||FS.proc||F0().gangDeal!=null)return;FS.proc={kind:'gdeal'};show(`<h3 class="dh">흑룡파의 제안</h3>${say('흑룡파 중간 간부','매달 섭섭지 않게 챙겨 드리죠. 단속 정보만 미리 알려 주시면 됩니다.')}<div class="lst">${opt('gd_no','거절하고 대화 내용을 녹음해 조직범죄수사대에 넘긴다','첩보 +40, 청렴도 +10')}${opt('gd_yes','제안을 받아들인다','매일 예산 +, 청렴도 −25, 조폭 소탕 불가')}</div>`)}
+function gdealFx(v){FS.proc=null;M.RT.lock=false;M.closeModal();const f=F0();if(v==='gd_yes'){f.gangDeal=1;karma(-25,'조직폭력배와 유착');M.earn(3000);GANG().intel=0;return}f.gangDeal=0;karma(10,'유착 제안 거절·신고');gangIntel(40)}
 /* ---------- 자유 행동: 불심검문·대화·불법주차 ---------- */
 const WANTED=['사기 지명수배','절도 지명수배','벌금 미납 수배','폭행 지명수배'];
 function stopPed(p){p.talked=1;p.fixed=1;const r=Math.random();p.role=p.kind==='child'?'kid':r<.05?'wanted':r<.1?'knife':r<.17?'drunk':r<.25?'lost':'norm';
@@ -1807,8 +1832,9 @@ function drugGrab(p){const D=FS.drugOp;if(!p.has){D.pts.push(['거래 전 성급
  else D.pts.push(['현행범 체포 — 마약 소지 현장',18]);p.script=0;p.state='caught';p.run=0;
  for(const q of D.ppl)if(q!==p&&!q.gone&&!q.taken&&D.type==='meet'){q.script=0;q.run=1;q.fixed=0;FS.footSus=q;ftoast('다른 한 명이 달아납니다! 쫓으세요','bad')}
  if(D.phase==='deal')D.phase='done';startArrestPed(p)}
-function drugAfter(p){const D=FS.drugOp;if(!D)return;FS.proc={kind:'drugev',p};show(`<h3 class="dh">압수·검사</h3><p class="mut">${p.has?'지퍼백 속 흰색 결정체 약 '+(D.tier===2?'1.2kg':D.tier===1?'48g':'2g')+' 발견':'몸에서 아무것도 나오지 않음'}</p><div class="lst">${opt('e_ok','현장 사진 촬영 → 압수물 봉인·서명 → 간이시약 검사(소변) → 국과수 감정 의뢰','증거 연속성 유지')}${opt('e_quick','그냥 주머니에 넣어 서로 가져간다','봉인·기록 없음 — 증거능력 다툼')}</div>`)}
+function drugAfter(p){const D=FS.drugOp;if(!D)return;FS.proc={kind:'drugev',p};show(`<h3 class="dh">압수·검사</h3><p class="mut">${p.has?'지퍼백 속 흰색 결정체 약 '+(D.tier===2?'1.2kg':D.tier===1?'48g':'2g')+' 발견':'몸에서 아무것도 나오지 않음'}</p><div class="lst">${opt('e_ok','현장 사진 촬영 → 압수물 봉인·서명 → 간이시약 검사(소변) → 국과수 감정 의뢰','증거 연속성 유지')}${opt('e_quick','그냥 주머니에 넣어 서로 가져간다','봉인·기록 없음 — 증거능력 다툼')}${p.has?opt('e_bribe','“이 돈 가지고 못 본 걸로 해 주쇼” — 돈다발을 받고 풀어 준다','청렴도 크게 −'):''}</div>`)}
 function drugEvFx(v){const D=FS.drugOp,P=FS.proc,p=P.p;FS.proc=null;M.RT.lock=false;M.closeModal();if(!D)return;
+ if(v==='e_bribe'){M.earn(800+D.tier*1500);karma(-20,'마약 사범에게 돈 받고 석방');S().field.bribes=(S().field.bribes||0)+1;p.has=0;D.pts.push(['피의자 석방 (기록 없음)',0]);return drugCheck()}
  D.pts.push(v==='e_ok'?['압수물 봉인·촬영·간이시약 양성·국과수 감정 의뢰',14]:['압수물 관리 소홀 — 증거능력 다툼',-14]);if(p.has)D.got=(D.got||0)+1;
  if(!FS.custody&&p.has){FS.custody={name:p.dn||'피의자',why:'마약류관리법 위반'};FS.target={x:STN.x+64,y:STN.y+100,label:'경찰서로 호송'}}
  drugCheck()}
@@ -1822,7 +1848,7 @@ function drugEnd(){const D=FS.drugOp;if(!D||D.phase==='end')return;D.phase='end'
 /* ---------- 조직폭력배 소탕 (흑룡파) ---------- */
 const GHQ={bx:5,by:2};function ghqPos(){return [(GHQ.bx*BP+5+1.5)*TS,(GHQ.by*BP+5+4)*TS+10]}
 function GANG(){const f=S().field;f.gang=f.gang||{intel:0,busted:0};return f.gang}
-function gangIntel(n){const g=GANG();if(g.ready)return;g.intel=Math.min(100,g.intel+n);ftoast(`흑룡파 첩보 +${n} (${g.intel}/100)`,'good');
+function gangIntel(n){const g=GANG();if(g.ready||F0().gangDeal===1)return;g.intel=Math.min(100,g.intel+n);ftoast(`흑룡파 첩보 +${n} (${g.intel}/100)`,'good');
  if(g.intel>=100){g.ready=1;const [x,y]=ghqPos();FS.target={x,y,label:'흑룡파 사무실'};M.sfx('radio');radio('조직범죄수사대: 흑룡파 사무실 압수수색·체포영장 발부. 소탕 작전 개시 가능. 현장 집결 바람.','bad','무무 1호, 현장으로 이동.')}}
 function raidStart(){const g=GANG(),[x,y]=ghqPos();if(FS.raid)return;const silent=AD.on;
  FS.raid={t0:FS.t,cord:0,in:0,caught:0,run:[],got:[],pts:[],men:[],done:0,esc:0};const R=FS.raid;
@@ -1843,7 +1869,7 @@ function raidAct(h,k){const R=FS.raid,I=FS.inside,key=h.x+','+h.y;if(!R)return;I
  if(k==='gy'){FS.proc={kind:'raidboss',key};show(`<h3 class="dh">두목 검거</h3>${say('흑룡파 두목','…내가 누군지 알고 이러는 거야? 변호사 불러.')}<p>두목이 책상 서랍 쪽으로 손을 뻗습니다.</p><div class="lst">${opt('b1','“손 보이게!” 경고 → 테이저 겨냥 → 엎드리게 해 수갑, 미란다 고지','단계적 물리력·권리 고지')}${opt('b2','바로 권총을 겨누고 발포 경고','과잉 대응 — 흉기 확인 안 됨')}${opt('b3','서랍을 열게 두고 대화로 설득','위험 — 흉기 가능성')}</div>`);return}
  R.gdone[key]=1;if(k!=='gm'){const ch=I.D.m[h.y][h.x];I.D.m.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]===ch)R.gdone[x+','+y]=1})}M.sfx(k==='gm'?'cuff':'shutter');
  if(k==='gm'){R.pts.push(['조직원 현행범 체포·미란다 고지',6]);R.got.push(pick(['김','이','박','최','정','강'])+'○○');ftoast('조직원 검거','good')}
- if(k==='gz'){R.pts.push(['금고 — 범죄수익 현금 3억 원 압수',10]);ftoast('범죄수익 압수 (몰수·추징 대상)','good')}
+ if(k==='gz'){if(!AD.on){FS.proc={kind:'gsafe'};show(`<h3 class="dh">금고 — 현금 3억 원</h3><p class="mut">아무도 보고 있지 않습니다.</p><div class="lst">${opt('z_ok','전액 압수 — 사진 촬영·목록 작성·봉인','범죄수익 몰수·추징')}${opt('z_take','5천만 원을 몰래 챙기고 나머지만 압수','청렴도 크게 −, 감찰 위험')}</div>`);return raidCheck()}R.pts.push(['금고 — 범죄수익 현금 3억 원 압수',10]);ftoast('범죄수익 압수 (몰수·추징 대상)','good')}
  if(k==='gb'){R.pts.push(['장부·대포폰 압수 — 갈취·도박 수익 기록',12]);ftoast('범죄 장부 확보 — 결정적 증거','good')}
  if(k==='gu'){R.pts.push(['도박 현장 증거(판돈·칩) 압수',6]);ftoast('도박 증거 압수','good')}
  raidCheck()}
@@ -1853,6 +1879,7 @@ function raidAuto(){const R=FS.raid;if(!R)return;const D=INMAP.gang;R.gdone=R.gd
   else if(k==='gy'){R.pts.push(['두목 체포 — 단계적 물리력·미란다 고지',20]);R.got.push('흑룡파 두목 강○○');R.boss=1}
   else if(!seen[k]){seen[k]=1;R.pts.push([{gz:'금고 — 범죄수익 현금 3억 원 압수',gb:'장부·대포폰 압수 — 갈취·도박 수익 기록',gu:'도박 현장 증거(판돈·칩) 압수'}[k],k==='gb'?10:k==='gz'?8:5])}}});
  M.sfx('cuff');raidEnd()}
+function gsafeFx(v){FS.proc=null;M.RT.lock=false;M.closeModal();const R=FS.raid;if(!R)return;if(v==='z_take'){M.earn(5000);const f=F0();f.embz=(f.embz||0)+1;karma(-25,'압수물 착복');R.pts.push(['금고 현금 압수 (2억 5천만 원)',6])}else{R.pts.push(['금고 — 범죄수익 현금 3억 원 전액 압수·목록 작성',12]);karma(3,'압수물 투명 처리')}raidCheck()}
 function raidBossFx(v){const R=FS.raid,P=FS.proc;FS.proc=null;M.RT.lock=false;M.closeModal();
  if(v==='b3'&&Math.random()<.6){R.pts.push(['설득 시도 중 흉기 위협 — 동료 부상',-15]);ftoast('서랍에서 칼을 꺼냈어요! 제압했지만 동료가 다쳤습니다','bad')}
  R.gdone[P.key]=1;R.boss=1;M.sfx('cuff');R.pts.push(v==='b1'?['두목 체포 — 단계적 물리력·미란다 고지',25]:v==='b2'?['과잉 대응 — 발포 경고',-10]:['두목 체포',10]);R.got.push('흑룡파 두목 강○○');ftoast('두목 검거!','good');raidCheck()}
@@ -2007,7 +2034,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
   ofcMove(o,tx,ty,sp,dt)});
  if(FS.order&&FS.order.k==='search'&&!th&&FS.t>(FS.order.nx||0)){FS.order.nx=FS.t+rnd(14,24);if(Math.random()<.45&&FS.squad.length){const o=pick(FS.squad);if(!o.in){const p=spawnPed('thief',o.x+rnd(-30,30),o.y+rnd(-30,30));if(solid(p.x,p.y)){p.x=o.x;p.y=o.y}p.run=1;p.fixed=0;FS.footSus=p;M.sfx('whistle');radio(`${o.name}, 수상한 거동자 발견! 불심검문 중 도주. 추격 중!`,'bad')}}}
  teamEquip(dt);
- svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
+ svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);FS.iaT=(FS.iaT??120)-dt;if(FS.iaT<=0){FS.iaT=rnd(150,260);iaCheck();if(Math.random()<.3)gangOffer()}if(F0().gangDeal===1){FS.gdT=(FS.gdT??300)-dt;if(FS.gdT<=0){FS.gdT=300;M.earn(600);F0().karma=clamp(KAR()-2,-100,100);ftoast('흑룡파 상납금 입금 (+600) — 청렴도 −2','warn')}}FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
  cityLife(dt);
  escortUpdate(dt,A);
  for(const c of FS.cars)if(c.state==='sup')supCar(c,dt);
@@ -2238,9 +2265,17 @@ function render(){
   hole(STN.x+64,STN.y+90,60,.8);
   b.drawImage(LC,0,0);
   b.globalCompositeOperation='lighter';
+  {const na=Math.min(1,night*1.4);
+   for(const l of LAMPS){const x=l[0]-vx0,y=l[1]-vy0;if(x<-50||y<-50||x>bw+50||y>bh+50)continue;const g=b.createRadialGradient(x,y,0,x,y,38);g.addColorStop(0,`rgba(255,190,110,${.32*na})`);g.addColorStop(1,'rgba(0,0,0,0)');b.fillStyle=g;b.fillRect(x-38,y-38,76,76)}
+   for(const c of FS.cars){if(c.state==='parked'||c.state==='wreck'||c.dead)continue;const x=c.x-vx0,y=c.y-vy0;if(x<-90||y<-90||x>bw+90||y>bh+90)continue;const fx=Math.sin(c.ang),fy=-Math.cos(c.ang),px=-fy,py=fx,L=c.l||24;
+    const hx=x+fx*L/2,hy=y+fy*L/2,ex=x+fx*(L/2+56),ey=y+fy*(L/2+56),g=b.createLinearGradient(hx,hy,ex,ey);g.addColorStop(0,`rgba(255,240,200,${.34*na})`);g.addColorStop(1,'rgba(255,240,200,0)');b.fillStyle=g;b.beginPath();b.moveTo(hx+px*4,hy+py*4);b.lineTo(ex+px*20,ey+py*20);b.lineTo(ex-px*20,ey-py*20);b.lineTo(hx-px*4,hy-py*4);b.closePath();b.fill();
+    const tx=x-fx*L/2,ty=y-fy*L/2,tg=b.createRadialGradient(tx,ty,0,tx,ty,10);tg.addColorStop(0,`rgba(255,40,30,${.45*na})`);tg.addColorStop(1,'rgba(0,0,0,0)');b.fillStyle=tg;b.fillRect(tx-10,ty-10,20,20)}
+   for(const o of BLD){if(o.kind==='house'||o.x>vx0+bw+40||o.x+o.w<vx0-40||o.y>vy0+bh+40||o.y+o.h<vy0-40)continue;const x=o.x-vx0+o.w/2,y=o.y-vy0+o.h+4,g=b.createRadialGradient(x,y,0,x,y,o.w*.6);g.addColorStop(0,`rgba(255,210,140,${.14*na})`);g.addColorStop(1,'rgba(0,0,0,0)');b.fillStyle=g;b.fillRect(x-o.w*.6,y-o.w*.6,o.w*1.2,o.w*1.2)}}
   for(const c of FS.cars){if(!((c.kind==='police'||c.kind==='amb'||c.kind==='tow'||c.kind==='fire')&&c.siren))continue;const on=(T*8|0)%2,[x,y]=S2(c.x,c.y),g=b.createRadialGradient(x,y,0,x,y,40);g.addColorStop(0,on?'rgba(255,40,40,.5)':'rgba(40,80,255,.5)');g.addColorStop(1,'rgba(0,0,0,0)');b.fillStyle=g;b.fillRect(x-40,y-40,80,80)}
   b.globalCompositeOperation='source-over';
  }
+ {const hr=(s.min||480)/60,dusk=hr>=16.5&&hr<19.5?Math.sin((hr-16.5)/3*Math.PI):hr>=5&&hr<7.5?Math.sin((hr-5)/2.5*Math.PI)*.7:0;if(dusk>0.02){b.fillStyle=hr>12?`rgba(255,120,40,${.16*dusk})`:`rgba(255,150,170,${.12*dusk})`;b.fillRect(0,0,bw,bh)}
+  if(s.weather==='비'){b.fillStyle='rgba(40,70,110,.10)';b.fillRect(0,0,bw,bh);FS.spl=FS.spl||[];if(FS.spl.length<60)FS.spl.push({x:vx0+Math.random()*bw,y:vy0+Math.random()*bh,t:0});b.strokeStyle='rgba(200,225,255,.55)';b.lineWidth=.6;for(const q of FS.spl){q.t+=1/60;const r=q.t*14;b.globalAlpha=Math.max(0,1-q.t*2.5);b.beginPath();b.ellipse(q.x-vx0,q.y-vy0,r,r*.5,0,0,7);b.stroke()}b.globalAlpha=1;FS.spl=FS.spl.filter(q=>q.t<.4)}}
  drawHelis(b,S2,T);
  ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(buf,0,0);
  if(FS.flash>0){ctx.fillStyle=`rgba(255,255,255,${FS.flash*4})`;ctx.fillRect(0,0,cv.width,cv.height)}
@@ -2300,7 +2335,7 @@ function cmdPanel(){const r=prank(),A=AS(),f=F0(),nx=PTH[r+1],od=(FS.order&&FS.o
  const ord=(k,t,sub,need)=>r>=need?opt('o-'+k,(od===k?'● ':'')+t,sub):`<div class="clue mut">🔒 ${t} — ${PRANK[need]}부터</div>`;
  const calls=FS.calls.filter(c=>c.type!=='bolo');
  const canEx=r<5&&FS.score>=f.next-GAP[r]*.5&&f.examDay!==S().day;
- show(`<h3 class="dh">지휘 · ${PRANK[r]}</h3><p class="mut">${ptitle()} · ${POSTS[f.post].g} ${postN(f.post)} · ${{exam:'순경 공채',univ:'경찰대학',cadet:'간부후보생'}[f.entry]||''} · 평가 ${fmt(FS.score)}${r<10?` · 다음 심사 승진까지 ${fmt(Math.max(0,f.next-FS.score))}`:' · 최고 계급'}</p><div class="bars"><span>승진</span><b>${bar}%</b><span></span></div>
+ show(`<h3 class="dh">지휘 · ${PRANK[r]}</h3><p class="mut">${KAR()>=0?'😇':'😈'} 청렴도 <b>${KAR()}</b> · ${ktitle()}</p><p class="mut">${ptitle()} · ${POSTS[f.post].g} ${postN(f.post)} · ${{exam:'순경 공채',univ:'경찰대학',cadet:'간부후보생'}[f.entry]||''} · 평가 ${fmt(FS.score)}${r<10?` · 다음 심사 승진까지 ${fmt(Math.max(0,f.next-FS.score))}`:' · 최고 계급'}</p><div class="bars"><span>승진</span><b>${bar}%</b><span></span></div>
  <div class="lst">${canEx?opt('exam',`승진 시험 응시 → ${PRANK[r+1]}`,'경찰 실무·법령 3문제, 2문제 이상 합격 (하루 1회)'):r<5?`<div class="clue mut">승진 시험: 다음 심사 기준의 50%를 채우면 응시 가능</div>`:''}${opt('posts','보직 변경',`현재 ${postN(f.post)}`)}</div><p class="mut">승진 방법: 심사 승진(평가 누적) · 시험 승진 · 특별 승진(살인범 등 강력범 검거, 경정까지)</p>
  <div class="lst">${opt('dutyp',(AD.on?'■ 자동 근무 해제':'▶ 자동 근무 시작'),'무무 1호가 스스로 순찰·신고 출동·추격·검문·체포·호송·음주단속까지 수행 (자동 처리는 평가 80%)')}</div><p><b>지휘 가능 인원</b> · 동행 ${A.squad}명 · 호위 순찰차 ${A.escort}대 · 단속조 ${A.crew}명 · 지원 ${A.sup}대</p>
  <p><b>분대 명령</b></p><div class="lst">${ord('follow','나를 따르라 (동행)','기본 대형으로 뒤따라 순찰',0)}${ord('hold','현 위치 경계','지금 위치에 원형으로 경계 배치',3)}${ord('search','주변 수색 · 불심검문','반경 150m 수색, 수상한 사람을 찾아 추격',3)}${ord('traffic','교차로 교통 통제','가까운 교차로 네 모서리 배치, 차량 서행',3)}</div>
@@ -2435,6 +2470,10 @@ function fxh(v){
  if(P&&P.kind==='rally')return rallyFx(v);
  if(P&&P.kind==='lock'&&v[0]==='l')return lockFx(v);
  if(P&&P.kind==='raid'&&v.startsWith('r_'))return raidFx(v);
+ if(P&&P.kind==='bribe'&&v.startsWith('br_'))return bribeFx(v);
+ if(P&&P.kind==='ia'&&v.startsWith('ia_'))return iaFx(v);
+ if(P&&P.kind==='gdeal'&&v.startsWith('gd_'))return gdealFx(v);
+ if(P&&P.kind==='gsafe'&&v.startsWith('z_'))return gsafeFx(v);
  if(P&&P.kind==='ped'&&v.startsWith('q_'))return pedFx(v);
  if(P&&P.kind==='park'&&v.startsWith('pk_'))return parkFx(v);
  if(P&&P.kind==='stairs'&&v.startsWith('fl_'))return stairsFx(v);
@@ -2466,7 +2505,7 @@ function btn(v){
 let hudT=0;
 function hud(){$('field').classList.toggle('inside',!!FS.inside);
  const s=S(),h=s.min/60|0,m=s.min%60|0;$('fClk').textContent=`${s.day}일차 ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${s.weather}`;
- $('fBud').textContent=fmt(s.budget);$('fSc').textContent=fmt(FS.score);{const f=S().field;if(f&&f.entry){const r=f.rank||0;$('fRk').textContent=`${'★'.repeat(r<3?1:r<6?2:r<10?3:4)} ${PRANK[r]}`}}
+ $('fBud').textContent=fmt(s.budget);$('fSc').textContent=fmt(FS.score);{const f=S().field;if(f&&f.entry){const r=f.rank||0;$('fRk').textContent=`${KAR()>=35?'😇':KAR()<=-30?'😈':''}${'★'.repeat(r<3?1:r<6?2:r<10?3:4)} ${PRANK[r]}`}}
  $('fSpd').textContent=PL.car?`${Math.round(Math.abs(PL.car.spd)*M2KM)} km/h`:'도보';
  $('fCar').textContent=PL.car?'하차':'탑승';$('fSir').classList.toggle('on',!!(PL.car&&PL.car.siren));$('fCp').innerHTML=FS.cp?'단속<br>종료':'단속<br>설치';$('fMu').classList.toggle('on',FS.mumuOn);
  const c=context();$('fAct').hidden=!c;if(c)$('fAct').textContent=c.t;
@@ -2516,5 +2555,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('신고 처리',(f.calls||0)-h.calls+'건')}${row('교통사고 처리',(f.acc||0)-h.acc+'건')}${row('체포·호송',(f.arrests||0)-h.arr+'명')}${row('음주 측정',(du.checked||0)-h.chk+'대')}${row('음주 적발 (정지·취소)',((du.susp||0)+(du.rev||0))-h.det+'명')}${row('범칙금 통고',(f.tickets||0)-h.tk+'건')}${row('예산 변화',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">현장 평가는 절차를 지킬수록, 시민 안전을 챙길수록 높아집니다.</p><div class="row"><button class="btn pri" data-a="mclose">경찰서로</button></div>`)}
 }
-window.FIELD={startCall,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }

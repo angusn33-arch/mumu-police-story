@@ -101,6 +101,7 @@ const FX={
  firehorn(){const t=now(),g=G(0,busS),lp=F('lowpass',900,1,g);O('sawtooth',155,t,t+.9,lp);O('sawtooth',196,t,t+.9,lp);env(g,t,.03,.16,.7,.15)},
  hilo(){const t=now();for(let i=0;i<4;i++){const g=G(0,busS);O('square',i%2?650:950,t+i*.42,t+i*.42+.4,F('lowpass',2200,1,g));env(g,t+i*.42,.01,.07,.36,.03)}},
  click(){const t=now(),g=G(0,busS);O('triangle',1500,t,t+.06,g);perc(g,t,.12,.05)},
+ coin(){const t=now(),g=G(0,busS);O('square',1320,t,t+.07,g);O('square',1760,t+.07,t+.22,g);perc(g,t,.1,.2)},
  coin(){const t=now();INS.bell(88,t,.1,1.2,busS);INS.bell(93,t+.08,.3,1.2,busS)},
  win(){const t=now();[72,76,79,84].forEach((m,i)=>INS.lead(m,t+i*.085,i===3?.35:.08,1.6,busS));INS.bell(96,t+.34,.4,1,busS)},
  fail(){const t=now();[67,63,60].forEach((m,i)=>{const g=G(0,busS),lp=F('lowpass',900,1,g);O('triangle',mtof(m),t+i*.14,t+i*.14+.4,lp);O('sawtooth',mtof(m-12),t+i*.14,t+i*.14+.4,lp);env(g,t+i*.14,.01,.12,.12,.15)})},
