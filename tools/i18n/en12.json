@@ -918,5 +918,19 @@
 "🏚 붕괴 현장": "🏚 Collapse",
 "📋 재난안전대책본부에 상황 종료 보고": "📋 Report all-clear to disaster HQ",
 "📢 주민 대피 안내 — 무무경찰서 임시대피소로": "📢 Evacuate resident — to the station shelter",
-"🔥 가스 누출 화재 — 119 소방 출동 요청": "🔥 Gas fire — call 119 engine"
+"🔥 가스 누출 화재 — 119 소방 출동 요청": "🔥 Gas fire — call 119 engine",
+"(머쓱하게) 아… 급해서 그만요. 차도 없길래…": "(sheepishly) Ah… I was in a hurry. There were no cars…",
+"(휴대폰을 보다가 놀라며) 네? 제가요?": "(looking up from the phone) Huh? Me?",
+"/* ---------- 횡단보도 보행자 · 무단횡단 ---------- */": "/* ---------- crosswalk pedestrians / jaywalking ---------- */",
+"계도 — “다음부턴 꼭 횡단보도로 건널게요!” 시민 만족도 상승": "Warning given — \"I'll use the crosswalk next time!\" Public trust up",
+"도로교통법 제10조 — 범칙금 납부 통고서 발부": "Road Traffic Act Art. 10 — issue a citation",
+"따뜻한 계도": "kind warning",
+"무단횡단 목격 — 다가가서 [대화]로 계도·범칙금": "Jaywalker spotted — walk up and [Talk] to warn or cite",
+"무단횡단 범칙금 고지 (3만원)": "Jaywalking citation (₩30,000)",
+"범칙금 3만원 통고서 발부 — “네… 조심할게요.”": "₩30,000 citation issued — \"Okay… I'll be careful.\"",
+"신호 기다리기 너무 길어서요…": "The light takes forever…",
+"위험성 설명하고 계도 (경고)": "Explain the danger and warn",
+"초범·경미 시 현장 계도 가능": "First, minor offense — a warning is allowed",
+"🚗 출근길 러시아워 — 교통량 증가": "🚗 Morning rush hour — traffic is heavier",
+"🚗 퇴근길 러시아워 — 교통량 증가": "🚗 Evening rush hour — traffic is heavier"
 }

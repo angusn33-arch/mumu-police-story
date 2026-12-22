@@ -275,6 +275,7 @@ function aiCar(c,dt){
  let gap=999;
  let gob=null;const look=(ox,oy,lw,ob)=>{const dx=ox-c.x,dy=oy-c.y,al=dx*fx+dy*fy,lat=Math.abs(dx*fy-dy*fx);if(al>0&&lat<(lw||11)&&al<gap){gap=al;gob=ob||null}};
  for(const o of FS.cars)if(o!==c&&!(unit&&o===FS.suspect)&&!(c.ign===o&&c.ignT>FS.t))look(o.x,o.y,0,o);
+ if(c.state==='drive'||c.state==='flee'){for(const p of FS.peds)if(p.xg&&!p.gone&&Math.abs(p.x-c.x)<70&&Math.abs(p.y-c.y)<70)look(p.x,p.y,7)}
  let bar=null;if(FS.barriers)for(const br of FS.barriers){const g0=gap;look(br.x,br.y,34,null);if(gap<g0)bar=br}
  if(!PL.car)look(PL.x,PL.y,9);
  const cp=FS.cp;
@@ -350,6 +351,25 @@ function callUnit(){const su=FS.suspect;if(!su||su.state!=='flee')return false;c
  let c;if(Math.hypot(px-su.x,py-su.y)<320&&!solid(px,py)){c=mkCar({x:px,y:py,dir,lane:ln,ang:DA[dir]});FS.cars.push(c)}else c=spawnCiv(su.x,su.y,180,380);if(!c)return false;c.kind='police';c.col='#f2f4f8';c.model='Backup unit';c.plate=`Police ${ri(10,99)}-${ri(10,99)}`;c.state='unit';c.siren=true;c.l=24;c.call=n?'Mumu 5':'Mumu 3';c.spd=60;c.dec='';
  radio(`${c.call}, backup en route. Heading toward the fleeing car.`,'good','Control copies. Join up with Mumu 1.');return true}
 
+
+/* ---------- crosswalk pedestrians / jaywalking ---------- */
+function sigLeft(i,j,vert){const t=(FS.t+((i*7+j*3)%15)+15)%15;return vert?(t>=7.5?15-t:0):(t<7.5?7.5-t:0)}
+function xingSpawn(){const i0=Math.round(PL.x/BW),j0=Math.round(PL.y/BW);
+ for(let n=0;n<6;n++){const i=clamp(i0+ri(-1,1),1,NB-1),j=clamp(j0+ri(-1,1),1,NB-1),X0=i*BW,Y0=j*BW,w=ri(0,3),vert=w<2;
+  const jay=Math.random()<.06,left=sigLeft(i,j,vert);if(!jay&&left<4.5)continue;
+  let a,b;const side=Math.random()<.5,o=rnd(-5,5);
+  if(w===0){const y=Y0-8+o;a=[X0-10,y];b=[X0+74,y]}else if(w===1){const y=Y0+72+o;a=[X0-10,y];b=[X0+74,y]}
+  else if(w===2){const x=X0-8+o;a=[x,Y0-10];b=[x,Y0+74]}else{const x=X0+72+o;a=[x,Y0-10];b=[x,Y0+74]}
+  if(jay){const k=Math.random()<.5?0:1;if(vert){const y=Y0+(k?140:-80);a=[X0-10,y];b=[X0+74,y]}else{const x=X0+(k?140:-80);a=[x,Y0-10];b=[x,Y0+74]}}
+  if(side){const t=a;a=b;b=t}if(Math.hypot(a[0]-PL.x,a[1]-PL.y)>380)continue;
+  const p=spawnPed(Math.random()<.12?'child':'ped',a[0],a[1]);p.xg={tx:b[0],ty:b[1],sp:jay?34:rnd(20,30),wait:jay?0:rnd(0,.8)};p.jay=jay;p.walk=1;
+  if(Math.random()<.18)p.umb=S().weather==='Rain';return}}
+function xingUpdate(dt){FS.xgT=(FS.xgT||0)-dt;const n=FS.peds.filter(p=>p.xg&&!p.gone).length;if(FS.xgT<=0&&n<9){FS.xgT=rnd(.6,1.6);xingSpawn()}
+ for(const p of FS.peds){if(!p.xg||p.gone)continue;if(FS.proc&&FS.proc.p===p)continue;const g=p.xg;if(g.wait>0){g.wait-=dt;continue}
+  const dx=g.tx-p.x,dy=g.ty-p.y,d=Math.hypot(dx,dy);if(d<3||Math.hypot(p.x-PL.x,p.y-PL.y)>800){p.gone=1;continue}
+  let sp=g.sp;for(const c of FS.cars){if(c.state==='parked')continue;const cd=Math.hypot(c.x-(p.x+dx/d*10),c.y-(p.y+dy/d*10));if(cd<14&&c.spd>15){sp=0;break}}
+  if(p.jay&&!p.seen&&Math.hypot(p.x-PL.x,p.y-PL.y)<150){p.seen=1;ftoast('Jaywalker spotted — walk up and [Talk] to warn or cite','warn')}
+  if(sp>0&&d<200){const st=Math.min(d,sp*dt);p.x+=dx/d*st;p.y+=dy/d*st;p.ang=Math.atan2(dx,-dy);p.ph+=dt*sp/6}}}
 /* ---------- disaster support (flood/quake) ---------- */
 function disStart(ty){if(FS.dis||FS.raid)return;const W=S().weather;ty=ty||(W==='Rain'||W==='Downpour'?(Math.random()<.75?'flood':'quake'):(Math.random()<.5?'quake':'flood'));
  let k,j,X,Y,n=0;do{k=ri(1,NB-1);j=ri(1,NB-1);X=k*BW+32;Y=j*BW+32;n++}while(n<40&&(Math.hypot(X-PL.x,Y-PL.y)<420||Math.hypot(X-PL.x,Y-PL.y)>1100||Math.hypot(X-STN.x,Y-STN.y)<300));
@@ -1906,10 +1926,12 @@ function gangOffer(){if(KAR()>-30||FS.proc||F0().gangDeal!=null)return;FS.proc={
 function gdealFx(v){FS.proc=null;M.RT.lock=false;M.closeModal();const f=F0();if(v==='gd_yes'){f.gangDeal=1;karma(-25,'In bed with gangsters');M.earn(3000);GANG().intel=0;return}f.gangDeal=0;karma(10,'Refused and reported a gang offer');gangIntel(40)}
 /* ---------- free actions: stops, talk, parking ---------- */
 const WANTED=['Fraud warrant','Theft warrant','Unpaid-fine warrant','Assault warrant'];
-function stopPed(p){p.talked=1;p.fixed=1;const r=Math.random();p.role=p.kind==='child'?'kid':r<.05?'wanted':r<.1?'knife':r<.17?'drunk':r<.25?'lost':'norm';
- const lines={kid:'(The child is about to cry) I lost my mom…',wanted:'(Avoiding eye contact) Why? I’m busy.',knife:'(Clutching the bag) It’s nothing.',drunk:'(Slurring) Officer~ where do I live again…',lost:'Excuse me… which way is Mumu Station?',norm:pick(['Thanks for your hard work!','Is something going on?','Quiet around here lately, right?'])};
- FS.proc={kind:'ped',p};show(`<h3 class="dh">Talking with a citizen</h3>${say('Citizen',lines[p.role])}<div class="lst">${opt('q_id','Give your name and unit, explain why, then ask for ID','Police Duties Act Art. 3 — they may refuse')}${opt('q_bag','Ask to check their bag','Needs their consent')}${opt('q_help','Give directions or help — just talk','')}${opt('q_force','Take their ID by force','Unlawful — this is voluntary')}</div>`)}
-function pedFx(v){const P=FS.proc,p=P.p;FS.proc=null;M.RT.lock=false;M.closeModal();p.fixed=0;const ok=t=>{ftoast(t,'good')},s=S();
+function stopPed(p){p.talked=1;p.fixed=1;const r=Math.random();p.role=p.jay?'jay':p.kind==='child'?'kid':r<.05?'wanted':r<.1?'knife':r<.17?'drunk':r<.25?'lost':'norm';
+ const lines={jay:pick(['(sheepishly) Ah… I was in a hurry. There were no cars…','The light takes forever…','(looking up from the phone) Huh? Me?']),kid:'(The child is about to cry) I lost my mom…',wanted:'(Avoiding eye contact) Why? I’m busy.',knife:'(Clutching the bag) It’s nothing.',drunk:'(Slurring) Officer~ where do I live again…',lost:'Excuse me… which way is Mumu Station?',norm:pick(['Thanks for your hard work!','Is something going on?','Quiet around here lately, right?'])};
+ FS.proc={kind:'ped',p};show(`<h3 class="dh">Talking with a citizen</h3>${say('Citizen',lines[p.role])}<div class="lst">${p.role==='jay'?opt('q_jay','Jaywalking citation (₩30,000)','Road Traffic Act Art. 10 — issue a citation')+opt('q_jaywarn','Explain the danger and warn','First, minor offense — a warning is allowed'):''}${opt('q_id','Give your name and unit, explain why, then ask for ID','Police Duties Act Art. 3 — they may refuse')}${opt('q_bag','Ask to check their bag','Needs their consent')}${opt('q_help','Give directions or help — just talk','')}${opt('q_force','Take their ID by force','Unlawful — this is voluntary')}</div>`)}
+function pedFx(v){const P=FS.proc,p=P.p;FS.proc=null;M.RT.lock=false;M.closeModal();p.fixed=p.xg?1:0;const ok=t=>{ftoast(t,'good')},s=S();
+ if(v==='q_jay'){ok('₩30,000 citation issued — “Okay… I’ll be careful.”');s.stats.solved++;s.today.solved++;FS.score+=3;M.earn(30);return}
+ if(v==='q_jaywarn'){ok('Warning given — “I’ll use the crosswalk next time!” Public trust up');FS.score+=4;karma(1,'kind warning');return}
  if(v==='q_force'){FS.score-=8;ftoast('Unlawful forced ID check — complaint filed, internal review','bad');return}
  if(v==='q_help'){if(p.role==='lost'){ok('Gave directions to Mumu Station — “Thank you!”');s.stats.solved++;M.earn(20)}else if(p.role==='kid'){ok('Child protected — taken to the station, guardian contacted (182)');M.earn(80);FS.score+=6}else if(p.role==='drunk'){ok('Drunk person protected — handed to family');FS.score+=5}else ok('“Thanks for your work!” Public satisfaction up');const dd=s.dist.find(z=>z.id===distAt(p.x,p.y));if(dd)dd.sat=clamp(dd.sat+1,0,100);return}
  const consent=p.role==='wanted'?Math.random()<.6:p.role==='knife'?Math.random()<.5:Math.random()<.9;
@@ -2169,7 +2191,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
   ofcMove(o,tx,ty,sp,dt)});
  if(FS.order&&FS.order.k==='search'&&!th&&FS.t>(FS.order.nx||0)){FS.order.nx=FS.t+rnd(14,24);if(Math.random()<.45&&FS.squad.length){const o=pick(FS.squad);if(!o.in){const p=spawnPed('thief',o.x+rnd(-30,30),o.y+rnd(-30,30));if(solid(p.x,p.y)){p.x=o.x;p.y=o.y}p.run=1;p.fixed=0;FS.footSus=p;M.sfx('whistle');radio(`${o.name}, suspicious person ran during a stop! In pursuit!`,'bad')}}}
  teamEquip(dt);
- svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);wxUpdate(dt);disUpdate(dt);FS.disT=(FS.disT??rnd(260,420))-dt;if(FS.disT<=0&&!FS.dis){FS.disT=rnd(420,700);if(!FS.raid&&!FS.drugOp)disStart()}FS.iaT=(FS.iaT??120)-dt;if(FS.iaT<=0){FS.iaT=rnd(150,260);iaCheck();if(Math.random()<.3)gangOffer()}if(F0().gangDeal===1){FS.gdT=(FS.gdT??300)-dt;if(FS.gdT<=0){FS.gdT=300;M.earn(600);F0().karma=clamp(KAR()-2,-100,100);ftoast('Black Dragon payment received (+600) — integrity −2','warn')}}FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
+ svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);wxUpdate(dt);disUpdate(dt);xingUpdate(dt);FS.disT=(FS.disT??rnd(260,420))-dt;if(FS.disT<=0&&!FS.dis){FS.disT=rnd(420,700);if(!FS.raid&&!FS.drugOp)disStart()}FS.iaT=(FS.iaT??120)-dt;if(FS.iaT<=0){FS.iaT=rnd(150,260);iaCheck();if(Math.random()<.3)gangOffer()}if(F0().gangDeal===1){FS.gdT=(FS.gdT??300)-dt;if(FS.gdT<=0){FS.gdT=300;M.earn(600);F0().karma=clamp(KAR()-2,-100,100);ftoast('Black Dragon payment received (+600) — integrity −2','warn')}}FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
  cityLife(dt);
  escortUpdate(dt,A);
  for(const c of FS.cars)if(c.state==='sup')supCar(c,dt);
@@ -2213,7 +2235,8 @@ function update(dt){
  FS.cars=FS.cars.filter(c=>!c.dead&&!(c.state==='drive'&&!c.wanted&&Math.hypot(c.x-PL.x,c.y-PL.y)>1050));
  FS.peds=FS.peds.filter(p=>!p.gone&&(p.fixed||p.kind==='thief'||p.kind==='crowd'||p.kind==='protest'||Math.hypot(p.x-PL.x,p.y-PL.y)<760));
  for(const c of FS.cars)if(c.state==='block'&&FS.t>c.gone)c.dead=1;
- if(FS.cars.filter(c=>c.state==='drive').length<26)spawnCiv();
+ {const h=jailHour(),rush=(h>=7&&h<9.5)||(h>=17.5&&h<20),tgt=rush?40:(h>=0.5&&h<5.5)?13:26;if(rush!==FS.rush){FS.rush=rush;if(rush)ftoast(h<12?'🚗 Morning rush hour — traffic is heavier':'🚗 Evening rush hour — traffic is heavier','warn')}
+  if(FS.cars.filter(c=>c.state==='drive').length<tgt)spawnCiv()}
  if(FS.peds.filter(p=>!p.fixed).length<26)spawnPed();
  // backup units
  for(const u of FS.cars){if(u.state!=='unit')continue;const su2=FS.suspect;
@@ -2320,12 +2343,14 @@ function render(){
   b.fillStyle='rgba(0,0,0,.3)';b.save();b.translate(x+2,y+2);b.rotate(c.ang);b.fillRect(-6,-c.l/2,12,c.l);b.restore();
   rot(carSpr(c.col,c.kind==='police'&&CTRY()==='us'&&(!c.vt||c.vt==='suv')?(c.vt?'ussuv':'uspol'):(c.vt||c.kind)),c.x,c.y,c.ang);
   {const ps=c._ps??c.spd;c._br=(c.spd<ps-.4||(c.spd<4&&c.state==='drive'))?.35:Math.max(0,(c._br||0)-.016);c._ps=c.spd;if(c._br>0&&c.kind!=='moto'){b.save();b.translate(x,y);b.rotate(c.ang);b.fillStyle='#ff2a2a';b.fillRect(-5,c.l/2-1,3,2);b.fillRect(2,c.l/2-1,3,2);b.fillStyle='rgba(255,40,40,.35)';b.fillRect(-6,c.l/2,12,3);b.restore()}}
+  if(c.turn>=0&&c.turn!==c.dir&&c.state==='drive'&&(T*3|0)%2){const rt=c.turn===(c.dir+1)%4?1:-1;b.save();b.translate(x,y);b.rotate(c.ang);b.fillStyle='#ffb020';b.fillRect(rt>0?4:-6,-c.l/2,2,2);b.fillRect(rt>0?4:-6,c.l/2-2,2,2);b.fillStyle='rgba(255,176,32,.3)';b.fillRect(rt>0?5:-8,-c.l/2-1,3,4);b.restore()}
   if((c.kind==='police'||c.kind==='amb'||c.kind==='fire'||c.kind==='rescue')&&c.siren){const on=(T*8|0)%2;b.save();b.translate(x,y);b.rotate(c.ang);b.fillStyle=on?'#ff3030':'#ffffff';b.fillRect(-4,-1,4,2);b.fillStyle=on?'#ffffff':'#3060ff';b.fillRect(0,-1,4,2);b.restore()}
   if(c.state==='wreck'||c.state==='caught'||c.state==='pulled'||c.state==='check'){if((T*3|0)%2){b.save();b.translate(x,y);b.rotate(c.ang);b.fillStyle='#ffb020';b.fillRect(-6,-c.l/2,2,1);b.fillRect(4,-c.l/2,2,1);b.fillRect(-6,c.l/2-1,2,1);b.fillRect(4,c.l/2-1,2,1);b.restore()}}
  }
  for(let i=Math.max(0,Math.floor(vx0/BW));i<=Math.min(NB,Math.ceil((vx0+bw)/BW));i++)for(let j=Math.max(0,Math.floor(vy0/BW));j<=Math.min(NB,Math.ceil((vy0+bh)/BW));j++){
   const X0=i*BW,Y0=j*BW,C={g:'#3cf07a',y:'#ffcc33',r:'#ff4040'};
-  for(const [x,y,v] of [[X0-5,Y0-5,1],[X0+67,Y0+67,1],[X0+67,Y0-5,0],[X0-5,Y0+67,0]]){const [sx,sy]=S2(x,y);if(sx<-5||sy<-5||sx>bw+5||sy>bh+5)continue;b.fillStyle='#16181e';b.fillRect(sx-1,sy-3,4,8);b.fillStyle=C[sig(i,j,!!v)];b.fillRect(sx,sy+(sig(i,j,!!v)==='g'?2:sig(i,j,!!v)==='y'?0:-2),2,2)}}
+  for(const [x,y,v] of [[X0-5,Y0-5,1],[X0+67,Y0+67,1],[X0+67,Y0-5,0],[X0-5,Y0+67,0]]){const [sx,sy]=S2(x,y);if(sx<-5||sy<-5||sx>bw+5||sy>bh+5)continue;b.fillStyle='#16181e';b.fillRect(sx-1,sy-3,4,8);b.fillStyle=C[sig(i,j,!!v)];b.fillRect(sx,sy+(sig(i,j,!!v)==='g'?2:sig(i,j,!!v)==='y'?0:-2),2,2)}
+  for(const [x,y,v] of [[X0-10,Y0-18,1],[X0+74,Y0-18,1],[X0-10,Y0+82,1],[X0+74,Y0+82,1],[X0-18,Y0-10,0],[X0-18,Y0+74,0],[X0+82,Y0-10,0],[X0+82,Y0+74,0]]){const [sx,sy]=S2(x,y);if(sx<-5||sy<-5||sx>bw+5||sy>bh+5)continue;const lf=sigLeft(i,j,!!v),go=lf>0&&(lf>3||(T*4|0)%2);b.fillStyle='#16181e';b.fillRect(sx-2,sy-3,5,7);b.fillStyle=go?'#3cf07a':lf>0?'#16181e':'#ff4040';b.fillRect(sx-1,sy-2,1,1);b.fillRect(sx-1,sy-1,3,2);b.fillRect(sx-1,sy+1,1,2);b.fillRect(sx+1,sy+1,1,2)}}
  // player & mumu
  for(const f of FS.fires||[]){if(f.lvl<=0)continue;const [x,y]=S2(f.x,f.y);if(x<-60||y<-60||x>bw+60||y>bh+60)continue;const n=f.lvl*46;for(let i=0;i<n;i++){const a=Math.random();b.fillStyle=a<.4?'#ff5a1a':a<.75?'#ffb020':'#fff1a0';const r=Math.random();b.fillRect(x-24+Math.random()*48|0,y-2-r*r*34*f.lvl|0,2+(Math.random()<.3),2)}b.fillStyle='rgba(90,90,90,.4)';for(let i=0;i<9;i++)b.fillRect(x-10+Math.sin(T*1.7+i)*12|0,y-26-i*6,8+i,5)}
  if(FS.rally&&FS.rally.sh)drawRiot(FS.rally);drawRaid();
