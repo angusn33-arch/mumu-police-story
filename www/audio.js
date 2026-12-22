@@ -117,6 +117,7 @@ const FX={
  thud(){const t=now(),g=G(0,busS);N(t,.45,F('lowpass',900,1,g));perc(g,t,.8,.38);
   for(const f of [320,457,689,1130]){const m=G(0,busS);O('square',f*(.95+Math.random()*.1),t,t+.4,F('bandpass',f,10,m));perc(m,t,.05,.3)}
   const k=G(0,busS),o=O('sine',90,t,t+.3,k);o.frequency.exponentialRampToValueAtTime(40,t+.2);perc(k,t,.6,.25);send(g,.4)},
+ thunder(){const t=now(),g=G(0,busS);N(t,1.6,F('lowpass',300,1,g));perc(g,t,1.1,1.4);N(t+.05,.5,F('lowpass',1200,1,g));perc(g,t+.05,.5,.3)},
  beep(){const t=now(),g=G(0,busS),o=O('sine',2000,t,t+.62,g);const lf=AC.createOscillator();lf.frequency.value=7;const lg=G(12,o.frequency);lf.connect(lg);lf.start(t);lf.stop(t+.62);env(g,t,.01,.08,.55,.05);
   for(const s of [.75,.92]){const b=G(0,busS);O('square',2400,t+s,t+s+.1,F('lowpass',4000,1,b));env(b,t+s,.005,.06,.07,.02)}},
  bark(){const t=now();for(const [o,p] of [[0,1],[.17,1.12]]){const g=G(0,busS),bp=F('bandpass',1500,2.5,g),s=t+o,x=O('triangle',650*p,s,s+.16,bp);O('sawtooth',650*p,s,s+.16,F('lowpass',2500,1,bp));x.frequency.linearRampToValueAtTime(1180*p,s+.04);x.frequency.exponentialRampToValueAtTime(760*p,s+.13);env(g,s,.008,.3,.06,.07);const n=G(0,busS);N(s,.08,F('highpass',3000,1,n));perc(n,s,.04,.06)}},

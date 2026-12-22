@@ -1748,6 +1748,27 @@ function intgAuto(cu){const ser=SERIOUS.test(cu.why),sc=Math.round((15+8+20+15+1
  radio(`Mumu 1, ${cu.name}  interview done. Rights given, video recorded. ${ser?'detention warrant':'no detention'} , then sent to prosecutors.`,'good','Control copies.')}
 function stairsPanel(){const cur=FS.inside.kind;FS.proc={kind:'stairs'};show(`<h3 class="dh">Stairs & elevator</h3><p class="mut">Now: ${FS.inside.D.n}</p><div class="lst">${[['station2','2F — Chief’s office, conference room, admin, investigations, women & youth, cyber unit'],['station','1F — 112 Command Center, detectives, interview rooms, lockup, front desk'],['stationb1','B1 — garage, evidence room, indoor range']].filter(f=>f[0]!==cur).map(f=>opt('fl_'+f[0],f[1])).join('')}${opt('close','Close')}</div>`)}
 function stairsFx(v){FS.proc=null;M.RT.lock=false;M.closeModal();M.sfx('door');inEnter(v.slice(3),null,1)}
+/* ---------- weather system ---------- */
+const WXB={'Clear':'Clear','Partly cloudy':'Clear','Cloudy':'Cloudy','Rain':'Rain','Downpour':'Rain','Thunderstorm':'Rain','Typhoon':'Rain','Snow':'Snow','Heavy snow':'Snow','Fog':'Fog','Yellow dust':'Cloudy','Heat wave':'Clear'};
+const WXN={'Spring':{'Clear':['Partly cloudy','Yellow dust'],'Partly cloudy':['Clear','Cloudy'],'Cloudy':['Rain','Partly cloudy','Fog'],'Rain':['Cloudy','Thunderstorm'],'Thunderstorm':['Rain'],'Yellow dust':['Clear','Cloudy'],'Fog':['Clear','Cloudy']},
+ 'Summer':{'Clear':['Heat wave','Partly cloudy'],'Heat wave':['Partly cloudy','Thunderstorm'],'Partly cloudy':['Clear','Cloudy'],'Cloudy':['Rain','Downpour','Partly cloudy'],'Rain':['Downpour','Cloudy','Thunderstorm'],'Downpour':['Rain','Typhoon','Thunderstorm'],'Thunderstorm':['Rain','Cloudy'],'Typhoon':['Downpour'],'Fog':['Clear']},
+ 'Autumn':{'Clear':['Partly cloudy','Fog'],'Partly cloudy':['Clear','Cloudy'],'Cloudy':['Rain','Partly cloudy'],'Rain':['Cloudy'],'Fog':['Clear','Partly cloudy'],'Thunderstorm':['Rain']},
+ 'Winter':{'Clear':['Partly cloudy','Cloudy'],'Partly cloudy':['Clear','Cloudy'],'Cloudy':['Snow','Partly cloudy'],'Snow':['Heavy snow','Cloudy','Snow'],'Heavy snow':['Snow'],'Fog':['Clear'],'Rain':['Snow','Cloudy']}};
+const WXDESC={'Clear':'Clear','Partly cloudy':'Partly cloudy','Cloudy':'Cloudy','Rain':'Rain','Downpour':'Heavy rain warning — 50 mm+ per hour','Thunderstorm':'Thunderstorm — lightning and gusts','Typhoon':'Typhoon warning — gales and downpours','Snow':'Snow','Heavy snow':'Heavy snow warning — icy roads','Fog':'Dense fog — visibility under 100 m','Yellow dust':'Yellow dust — air quality very poor','Heat wave':'Heat wave warning — feels like 35°C+'};
+function SEAS(){const s=S();return ['Spring','Summer','Autumn','Winter'][((s.day-1)/7|0)%4]}
+function WX(){const s=S();if(!FS.wx||FS.wx.day!==s.day&&WXB[FS.wx.k]!==s.weather)FS.wx={k:s.weather,t:rnd(150,260),day:s.day,wet:FS.wx?FS.wx.wet:0,snow:FS.wx?FS.wx.snow:0,wind:rnd(-.4,.4),cl:[]};return FS.wx}
+function wxTemp(){const s=S(),k=WX().k,base={'Spring':14,'Summer':29,'Autumn':15,'Winter':-2}[SEAS()],h=s.min/60,di=Math.cos((h-15)/24*Math.PI*2)*5;return Math.round(base+di+(k==='Heat wave'?7:0)+(['Rain','Downpour','Thunderstorm','Typhoon','Cloudy'].includes(k)?-3:0)+(k==='Heavy snow'?-4:0))}
+function wxUpdate(dt){const w=WX(),s=S(),k=w.k,rainy=['Rain','Downpour','Thunderstorm','Typhoon'].includes(k),snowy=k==='Snow'||k==='Heavy snow';
+ w.wet=clamp(w.wet+(rainy?dt/40:-dt/120),0,1);w.snow=clamp(w.snow+(snowy?dt/(k==='Heavy snow'?40:90):-dt/400),0,1);
+ w.t-=dt;if(w.t<=0){w.t=rnd(160,300);const nx=(WXN[SEAS()][k]||['Clear']);const n=pick(nx);if(n!==k){w.k=n;s.weather=WXB[n];w.wind=n==='Typhoon'?rnd(1.2,1.8)*(Math.random()<.5?-1:1):rnd(-.4,.4);
+   radio(`KMA ${['Downpour','Thunderstorm','Typhoon','Heavy snow','Heat wave','Fog','Yellow dust'].includes(n)?'warning':'forecast'}: ${WXDESC[n]}.${n==='Downpour'||n==='Typhoon'?' Step up patrols in low-lying and riverside areas.':n==='Heavy snow'?' Snowplows out, drive slowly.':n==='Heat wave'?' Expect more heatstroke calls.':''}`,['Downpour','Thunderstorm','Typhoon','Heavy snow','Heat wave'].includes(n)?'warn':'good','Mumu 1 copies.')}}
+ if(k==='Thunderstorm'||k==='Typhoon'){w.lt=(w.lt??rnd(4,10))-dt;if(w.lt<=0){w.lt=rnd(6,16);FS.flash=.12;w.bolt={x:PL.x+rnd(-180,180),y:PL.y+rnd(-260,120),t:.35};setTimeout(()=>M.sfx('thunder'),rnd(200,1400));
+   if(Math.random()<.18&&!FS.calls.some(c=>c.type==='control')){newCall('control');radio('Dispatch: lightning outage — intersection signals are dark. Direct traffic by hand.','bad')}}}
+ if(w.bolt){w.bolt.t-=dt;if(w.bolt.t<=0)w.bolt=null}
+ w.ct=(w.ct??30)-dt;if(w.ct<=0){w.ct=rnd(60,120);if(k==='Typhoon'&&Math.random()<.5&&!FS.calls.some(c=>c.type==='disaster'))newCall('disaster');if(k==='Heat wave'&&Math.random()<.35)newCall('medical');if(k==='Downpour'&&Math.random()<.3&&!FS.calls.some(c=>c.type==='disaster'))newCall('disaster')}}
+function wxPanel(){const w=WX();FS.proc={kind:'result'};show(`<h3 class="dh">Weather</h3><p><b>${w.k}</b> · ${wxTemp()}℃ · ${SEAS()}</p><p class="mut">${WXDESC[w.k]}</p>
+ <div class="clue">Road: ${w.snow>.3?'snow-covered — braking distance doubled':w.wet>.3?'wet — watch for skids':'dry'} · Wind: ${Math.abs(w.wind)>1?'gale':Math.abs(w.wind)>.25?'light':'calm'} · next change in about ${Math.round(w.t/60)} min</div>
+ <p class="mut">Rain/snow: skids, more crash calls · Fog: low visibility · Thunderstorm: lightning outages → dead signals · Typhoon/downpour: disaster calls · Heat wave: heatstroke calls</p><div class="lst">${opt('close','Close')}</div>`)}
 /* ---------- integrity: good cop / bad cop ---------- */
 function KAR(){const f=F0();if(f.karma==null)f.karma=0;return f.karma}
 function karma(n,why){const f=F0();f.karma=clamp(KAR()+n,-100,100);if(why)ftoast(`${n>0?'😇 Integrity +':'😈 Integrity '}${n} · ${why}`,n>0?'good':'bad');karmaCheck()}
@@ -2034,7 +2055,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
   ofcMove(o,tx,ty,sp,dt)});
  if(FS.order&&FS.order.k==='search'&&!th&&FS.t>(FS.order.nx||0)){FS.order.nx=FS.t+rnd(14,24);if(Math.random()<.45&&FS.squad.length){const o=pick(FS.squad);if(!o.in){const p=spawnPed('thief',o.x+rnd(-30,30),o.y+rnd(-30,30));if(solid(p.x,p.y)){p.x=o.x;p.y=o.y}p.run=1;p.fixed=0;FS.footSus=p;M.sfx('whistle');radio(`${o.name}, suspicious person ran during a stop! In pursuit!`,'bad')}}}
  teamEquip(dt);
- svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);FS.iaT=(FS.iaT??120)-dt;if(FS.iaT<=0){FS.iaT=rnd(150,260);iaCheck();if(Math.random()<.3)gangOffer()}if(F0().gangDeal===1){FS.gdT=(FS.gdT??300)-dt;if(FS.gdT<=0){FS.gdT=300;M.earn(600);F0().karma=clamp(KAR()-2,-100,100);ftoast('Black Dragon payment received (+600) — integrity −2','warn')}}FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
+ svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);wxUpdate(dt);FS.iaT=(FS.iaT??120)-dt;if(FS.iaT<=0){FS.iaT=rnd(150,260);iaCheck();if(Math.random()<.3)gangOffer()}if(F0().gangDeal===1){FS.gdT=(FS.gdT??300)-dt;if(FS.gdT<=0){FS.gdT=300;M.earn(600);F0().karma=clamp(KAR()-2,-100,100);ftoast('Black Dragon payment received (+600) — integrity −2','warn')}}FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
  cityLife(dt);
  escortUpdate(dt,A);
  for(const c of FS.cars)if(c.state==='sup')supCar(c,dt);
@@ -2124,6 +2145,7 @@ function update(dt){
 const cv=document.createElement('canvas'),ctx=cv.getContext('2d'),buf=document.createElement('canvas'),b=buf.getContext('2d'),LC=document.createElement('canvas'),lx=LC.getContext('2d');
 let FZ=(()=>{try{return +localStorage.getItem('mumu_fz')||1}catch(e){return 1}})(),W=300,H=300,DPR=1,Z=3,camX=PL.x,camY=PL.y,vx0=0,vy0=0;
 const rain=[];for(let i=0;i<90;i++)rain.push([Math.random(),Math.random(),rnd(.6,1.4)]);
+const PUDDLES=[];{const R5=mul(5151);for(let ty=0;ty<MT;ty++)for(let tx=0;tx<MT;tx++)if(TT[ti(tx,ty)]===0&&R5()<.06)PUDDLES.push([tx*TS+R5()*16,ty*TS+R5()*16,4+R5()*7])}
 const CHV=['s','fq','f','fq','s','bq','b','bq'],CHF=[1,1,0,0,0,0,0,1];
 function chib(L,x,y,a,mv,fr,sc,pose){const d=((Math.round((a||0)/(Math.PI/4))%8)+8)%8;const im=L==='mumu'?M.mumuSprite(fr|0,CHF[d]===1,2,d>=5&&d<=7):M.sprite(L,CHV[d],(fr|0)%4,pose||(mv?'walk':'idle'),!!CHF[d]);const k=(sc||1)*.95,X=Math.round(x-vx0),Y=Math.round(y-vy0);b.fillStyle='rgba(0,0,0,.28)';b.beginPath();b.ellipse(X,Y+3,5*k,2*k,0,0,7);b.fill();b.drawImage(im,Math.round(X-im.width*k/2),Math.round(Y+4-im.height*k),Math.round(im.width*k),Math.round(im.height*k))}
 const LKC=new Map();function pedL(p){let L=LKC.get(p);if(!L){const sk=M.SKIN||['#efc39f'];L=p.kind==='riot'?{k:'patrol',s:sk[0],h:'#222',f:false}:{k:'cit',s:sk[(p.id||p.t|0)%sk.length]||'#efc39f',h:p.hair,f:Math.random()<.45,u:p.col,p:pick(['#2b3350','#3a3a44','#4a5a7a','#6b5a44'])};LKC.set(p,L)}return L}
@@ -2239,6 +2261,7 @@ function render(){
   else if(o.kind==='palace'){b.fillStyle=sh(o.roof,.2);for(let y=r0[1]+2;y<r0[1]+rh-1;y+=3)b.fillRect(r0[0]+1,y,rw-2,1);b.fillStyle='#c9a06a';b.fillRect(r0[0],r0[1]+(rh/2|0),rw,1)}
   else if(o.kind==='night'){b.fillStyle=night>.1?['#ff4fd8','#4fe0ff','#ffe04f'][(o.seed*3)|0]:sh(o.roof,.3);b.fillRect(r0[0],r0[1],rw,1);b.fillRect(r0[0],r0[1]+rh-1,rw,1)}
   else{const n=((o.seed*5)|0)+1;for(let i=0;i<n;i++){const ax=r0[0]+3+((o.seed*(i+3)*131)%1*(rw-10)|0),ay=r0[1]+3+((o.seed*(i+7)*71)%1*(rh-10)|0);b.fillStyle=sh(o.roof,-.35);b.fillRect(ax+1,ay+1,5,4);b.fillStyle=sh(o.roof,.25);b.fillRect(ax,ay,5,4)}}
+  if(FS.wx&&FS.wx.snow>.15){b.fillStyle=`rgba(248,250,255,${Math.min(.85,FS.wx.snow)})`;b.fillRect(r0[0]+1,r0[1]+1,rw-2,rh-2);b.fillStyle=`rgba(200,210,230,${Math.min(.5,FS.wx.snow*.6)})`;b.fillRect(r0[0]+1,r0[1]+rh-2,rw-2,1)}
  }
  // trees
  for(const t of TREES){if(t[0]<vx0-20||t[0]>vx0+bw+20||t[1]<vy0-20||t[1]>vy0+bh+20)continue;const k=1.1,x=Math.round(camX+(t[0]-camX)*1.03-vx0),y=Math.round(camY+(t[1]-camY)*1.03-vy0),r=t[2]|0;void k;
@@ -2247,9 +2270,19 @@ function render(){
  for(const l of LAMPS){const X=l[0]-vx0,Y=l[1]-vy0;if(X<-20||Y<-20||X>bw+20||Y>bh+20)continue;const hx=Math.round(camX+(l[0]-camX)*1.05-vx0),hy=Math.round(camY+(l[1]-camY)*1.05-vy0);
   b.fillStyle='#4a4e57';b.fillRect(X-1,Y-1,3,3);b.strokeStyle='#6a6f7a';b.lineWidth=1;b.beginPath();b.moveTo(X+.5,Y+.5);b.lineTo(hx+.5,hy+.5);b.stroke();b.fillStyle='#2e3138';b.fillRect(hx-2,hy-1,5,3);b.fillStyle=night>.1?'#fff2b0':'#d8dce4';b.fillRect(hx-1,hy,3,1)}
  // weather
- if(s.weather==='Rain'){b.fillStyle='rgba(170,200,255,.5)';for(const r of rain){b.fillRect(((r[0]*bw+T*30*r[2])%bw)|0,((r[1]*bh+T*280*r[2])%bh)|0,1,4)}}
- if(s.weather==='Snow'){b.fillStyle='#fff';for(const r of rain){b.fillRect(((r[0]*bw+Math.sin(T+r[1]*9)*8+bw)%bw)|0,((r[1]*bh+T*25*r[2])%bh)|0,r[2]>1?2:1,r[2]>1?2:1)}}
- if(s.weather==='Fog'){b.fillStyle='rgba(220,225,235,.25)';b.fillRect(0,0,bw,bh)}
+ {const w=WX(),k=w.k,wd=w.wind;
+  if(['Partly cloudy','Cloudy','Rain','Downpour','Thunderstorm','Typhoon','Snow','Heavy snow'].includes(k)){const n=k==='Partly cloudy'?3:6;b.fillStyle=`rgba(10,18,40,${k==='Partly cloudy'?.1:.14})`;for(let i=0;i<n;i++){const cx=((i*733+T*(8+wd*30))%(NB*BW+600))-300,cy=((i*457)%(NB*BW)),X=cx-vx0,Y=cy-vy0;if(X<-260||Y<-200||X>bw+260||Y>bh+200)continue;b.beginPath();b.ellipse(X,Y,150+i*20,90+i*12,.3,0,7);b.ellipse(X+90,Y+30,110,70,0,0,7);b.fill()}}
+  const dark={'Cloudy':.08,'Rain':.14,'Downpour':.24,'Thunderstorm':.28,'Typhoon':.3,'Heavy snow':.1,'Yellow dust':0}[k]||0;if(dark){b.fillStyle=`rgba(20,28,48,${dark})`;b.fillRect(0,0,bw,bh)}
+  if(w.wet>.05){b.fillStyle=`rgba(120,150,190,${.12*w.wet})`;for(const q of PUDDLES){const X=q[0]-vx0,Y=q[1]-vy0;if(X<-20||Y<-20||X>bw+20||Y>bh+20)continue;b.beginPath();b.ellipse(X,Y,q[2]*w.wet,q[2]*.45*w.wet,0,0,7);b.fill()}}
+  if(w.snow>.05){b.fillStyle=`rgba(245,248,255,${.3*w.snow})`;b.fillRect(0,0,bw,bh)}
+  if(['Rain','Downpour','Thunderstorm','Typhoon'].includes(k)){const m=k==='Rain'?1:2,L=k==='Rain'?4:7;b.fillStyle=k==='Rain'?'rgba(170,200,255,.5)':'rgba(190,210,255,.6)';for(let j=0;j<m;j++)for(const r of rain){const x=((r[0]*bw+T*(30+wd*160)*r[2]+j*37)%bw+bw)%bw,y=((r[1]*bh+T*280*r[2]+j*53)%bh);if(Math.abs(wd)>.6){b.fillRect(x|0,y|0,2,1);b.fillRect((x+wd)|0,(y+1)|0,2,1);b.fillRect((x+wd*2)|0,(y+2)|0,1,L-2)}else b.fillRect(x|0,y|0,1,L)}}
+  if(k==='Snow'||k==='Heavy snow'){b.fillStyle='#fff';const m=k==='Heavy snow'?2:1;for(let j=0;j<m;j++)for(const r of rain){b.fillRect(((r[0]*bw+Math.sin(T+r[1]*9)*8+T*wd*40+j*41)%bw+bw)%bw|0,((r[1]*bh+T*25*r[2]+j*61)%bh)|0,r[2]>1?2:1,r[2]>1?2:1)}}
+  if(k==='Typhoon'){b.fillStyle='rgba(90,120,60,.8)';for(let i=0;i<24;i++){const x=((i*97+T*220*Math.sign(wd))%bw+bw)%bw,y=((i*61+Math.sin(T*3+i)*20+T*40)%bh);b.fillRect(x|0,y|0,2,1)}}
+  if((SEAS()==='Spring'||SEAS()==='Autumn')&&(k==='Clear'||k==='Partly cloudy')){b.fillStyle=SEAS()==='Spring'?'rgba(255,190,215,.9)':'rgba(230,140,50,.9)';for(let i=0;i<22;i++){const x=((i*131+T*(14+i%5))%bw),y=((i*89+T*(18+i%7))%bh);b.fillRect(x|0,y|0,2,1);b.fillRect((x+1)|0,(y+1)|0,1,1)}}
+  if(k==='Fog'){const [px,py]=[PL.x-vx0,PL.y-vy0],g=b.createRadialGradient(px,py,40,px,py,Math.max(bw,bh)*.55);g.addColorStop(0,'rgba(220,225,235,.05)');g.addColorStop(1,'rgba(220,225,235,.82)');b.fillStyle=g;b.fillRect(0,0,bw,bh)}
+  if(k==='Yellow dust'){b.fillStyle='rgba(205,170,95,.26)';b.fillRect(0,0,bw,bh)}
+  if(k==='Heat wave'){b.fillStyle='rgba(255,180,80,.08)';b.fillRect(0,0,bw,bh);b.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<8;i++){const y=((i*53+T*12)%bh)|0;b.fillRect(0,y,bw,1)}}
+  if(w.bolt){const X=w.bolt.x-vx0,Y=w.bolt.y-vy0;b.strokeStyle=`rgba(230,240,255,${w.bolt.t*2.5})`;b.lineWidth=2;b.beginPath();let x=X+rnd(-20,20),y=Y-260;b.moveTo(x,y);while(y<Y){x+=rnd(-14,14);y+=rnd(14,30);b.lineTo(x,Math.min(y,Y))}b.stroke()}}
  // night lights
  if(night>0){lx.globalCompositeOperation='source-over';lx.clearRect(0,0,bw,bh);lx.fillStyle=`rgba(4,8,30,${Math.min(.82,night*1.6)})`;lx.fillRect(0,0,bw,bh);lx.globalCompositeOperation='destination-out';
   const hole=(x,y,r,a)=>{x-=vx0;y-=vy0;if(x<-r||y<-r||x>bw+r||y>bh+r)return;const g=lx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.fillRect(x-r,y-r,2*r,2*r)};
@@ -2391,7 +2424,7 @@ const css=document.createElement('style');css.textContent=`
 .fsb{background:var(--y);color:#1b1400;border-radius:6px;padding:4px 10px;min-height:32px;font-family:'Do Hyeon';font-size:16px}
 `;document.head.appendChild(css);
 const F=document.createElement('div');F.id='field';F.hidden=true;F.innerHTML=`
-<header id="fhud"><button class="fsb" data-a="fbtn" data-v="station" id="fSt">Station</button><div class="chip"><b id="fClk"></b></div><div class="chip"><i>Budget</i><b id="fBud"></b></div><div class="chip" data-a="fbtn" data-v="cmd"><i id="fRk">Field score</i><b id="fSc"></b></div><div class="chip"><b id="fSpd"></b></div></header>
+<header id="fhud"><button class="fsb" data-a="fbtn" data-v="station" id="fSt">Station</button><div class="chip"><b id="fClk" data-a="fbtn" data-v="wx"></b></div><div class="chip"><i>Budget</i><b id="fBud"></b></div><div class="chip" data-a="fbtn" data-v="cmd"><i id="fRk">Field score</i><b id="fSc"></b></div><div class="chip"><b id="fSpd"></b></div></header>
 <div id="fmis" data-a="fbtn" data-v="go"></div><button id="fAP" data-a="fbtn" data-v="apstop" hidden>Auto-moving · stop</button><button id="fAD" data-a="fbtn" data-v="duty" hidden></button><canvas id="fmm" width="224" height="224" data-a="fbtn" data-v="map"></canvas><div id="fzm"><button id="fzin" aria-label="Zoom in">+</button><button id="fzout" aria-label="Zoom out">−</button></div><div id="fdist" class="dh"></div>
 <div id="fjoy"><div id="fknob"></div></div>
 <div id="fbtns"><button data-a="fbtn" data-v="act" id="fAct" hidden>Interact</button><button data-a="fbtn" data-v="car" id="fCar">Enter car</button><button data-a="fbtn" data-v="siren" id="fSir">Siren</button><button data-a="fbtn" data-v="cp" id="fCp">DUI<br>check</button><button data-a="fbtn" data-v="radio" id="fRad">Radio</button><button data-a="fbtn" data-v="cmd" id="fCmd">Cmd</button><button data-a="fbtn" data-v="duty" id="fDuty">Auto<br>On duty</button><button data-a="fbtn" data-v="map">Map</button><button data-a="fbtn" data-v="mumu" id="fMu">Mumu<br>buddy</button></div>
@@ -2487,6 +2520,7 @@ function btn(v){
  M.audioInit();
  if(v==='act'){const c=context();if(c)c.f();return}
  if(v==='car'){if(PL.car)exitCar();else boardAny();return}
+ if(v==='wx')return wxPanel();
  if(v==='siren'){if(!PL.car){ftoast('You need to be in a patrol car','warn');return}PL.car.siren=!PL.car.siren;FS.sirT=0;if(!PL.car.siren&&FS.pull&&FS.pull.state==='pull')releaseCar(FS.pull);return}
  if(v==='cp'){
   if(FS.cp){const st=FS.cp.st;show(`<h3 class="dh">End DUI checkpoint</h3><div class="bars"><span>Cars tested</span><b>${st.checked||0}</b><span></span><span>suspension</span><b>${st.susp||0}</b><span></span><span>revocation</span><b>${st.rev||0}</b><span></span><span>Refusals</span><b>${st.ref||0}</b><span></span><span>Fled the checkpoint</span><b>${st.fled||0}</b><span></span><span>Drunk drivers missed</span><b class="ng">${st.miss||0}</b><span></span></div><div class="lst">${opt('cpok','End checkpoint and pack up')}${opt('close','Keep checking')}</div>`);FS.proc={kind:'cpend'};return}
@@ -2504,7 +2538,7 @@ function btn(v){
 }
 let hudT=0;
 function hud(){$('field').classList.toggle('inside',!!FS.inside);
- const s=S(),h=s.min/60|0,m=s.min%60|0;$('fClk').textContent=`Day ${s.day} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${s.weather}`;
+ const s=S(),h=s.min/60|0,m=s.min%60|0;$('fClk').textContent=`Day ${s.day} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${WX().k} ${wxTemp()}°`;
  $('fBud').textContent=fmt(s.budget);$('fSc').textContent=fmt(FS.score);{const f=S().field;if(f&&f.entry){const r=f.rank||0;$('fRk').textContent=`${KAR()>=35?'😇':KAR()<=-30?'😈':''}${'★'.repeat(r<3?1:r<6?2:r<10?3:4)} ${PRANK[r]}`}}
  $('fSpd').textContent=PL.car?`${Math.round(Math.abs(PL.car.spd)*M2KM)} km/h`:'On foot';
  $('fCar').textContent=PL.car?'Exit car':'Enter car';$('fSir').classList.toggle('on',!!(PL.car&&PL.car.siren));$('fCp').innerHTML=FS.cp?'DUI<br>end':'DUI<br>check';$('fMu').classList.toggle('on',FS.mumuOn);

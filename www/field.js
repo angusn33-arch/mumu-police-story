@@ -1748,6 +1748,27 @@ function intgAuto(cu){const ser=SERIOUS.test(cu.why),sc=Math.round((15+8+20+15+1
  radio(`무무 1호, ${cu.name} 조사 완료. 진술거부권 고지·영상녹화 조사. ${ser?'구속영장 신청':'불구속'} 후 검찰 송치.`,'good','상황실 확인.')}
 function stairsPanel(){const cur=FS.inside.kind;FS.proc={kind:'stairs'};show(`<h3 class="dh">계단·엘리베이터</h3><p class="mut">현재: ${FS.inside.D.n}</p><div class="lst">${[['station2','2층 — 서장실·대회의실·경무과·수사과·여성청소년과·사이버수사팀'],['station','1층 — 112 종합상황실·형사과·조사실·유치장·민원실'],['stationb1','지하 1층 — 주차장·증거물 보관실·실내 사격장']].filter(f=>f[0]!==cur).map(f=>opt('fl_'+f[0],f[1])).join('')}${opt('close','닫기')}</div>`)}
 function stairsFx(v){FS.proc=null;M.RT.lock=false;M.closeModal();M.sfx('door');inEnter(v.slice(3),null,1)}
+/* ---------- 날씨 시스템 (기상 변화·특보·체감) ---------- */
+const WXB={'맑음':'맑음','구름조금':'맑음','흐림':'흐림','비':'비','폭우':'비','뇌우':'비','태풍':'비','눈':'눈','폭설':'눈','안개':'안개','황사':'흐림','폭염':'맑음'};
+const WXN={'봄':{'맑음':['구름조금','황사'],'구름조금':['맑음','흐림'],'흐림':['비','구름조금','안개'],'비':['흐림','뇌우'],'뇌우':['비'],'황사':['맑음','흐림'],'안개':['맑음','흐림']},
+ '여름':{'맑음':['폭염','구름조금'],'폭염':['구름조금','뇌우'],'구름조금':['맑음','흐림'],'흐림':['비','폭우','구름조금'],'비':['폭우','흐림','뇌우'],'폭우':['비','태풍','뇌우'],'뇌우':['비','흐림'],'태풍':['폭우'],'안개':['맑음']},
+ '가을':{'맑음':['구름조금','안개'],'구름조금':['맑음','흐림'],'흐림':['비','구름조금'],'비':['흐림'],'안개':['맑음','구름조금'],'뇌우':['비']},
+ '겨울':{'맑음':['구름조금','흐림'],'구름조금':['맑음','흐림'],'흐림':['눈','구름조금'],'눈':['폭설','흐림','눈'],'폭설':['눈'],'안개':['맑음'],'비':['눈','흐림']}};
+const WXDESC={'맑음':'맑음','구름조금':'구름 조금','흐림':'흐림','비':'비','폭우':'호우 경보 — 시간당 50mm 이상','뇌우':'뇌우 — 낙뢰·돌풍 주의','태풍':'태풍 경보 — 강풍·폭우','눈':'눈','폭설':'대설 경보 — 노면 결빙','안개':'짙은 안개 — 가시거리 100m 미만','황사':'황사·미세먼지 매우 나쁨','폭염':'폭염 경보 — 체감 35℃ 이상'};
+function SEAS(){const s=S();return ['봄','여름','가을','겨울'][((s.day-1)/7|0)%4]}
+function WX(){const s=S();if(!FS.wx||FS.wx.day!==s.day&&WXB[FS.wx.k]!==s.weather)FS.wx={k:s.weather,t:rnd(150,260),day:s.day,wet:FS.wx?FS.wx.wet:0,snow:FS.wx?FS.wx.snow:0,wind:rnd(-.4,.4),cl:[]};return FS.wx}
+function wxTemp(){const s=S(),k=WX().k,base={'봄':14,'여름':29,'가을':15,'겨울':-2}[SEAS()],h=s.min/60,di=Math.cos((h-15)/24*Math.PI*2)*5;return Math.round(base+di+(k==='폭염'?7:0)+(['비','폭우','뇌우','태풍','흐림'].includes(k)?-3:0)+(k==='폭설'?-4:0))}
+function wxUpdate(dt){const w=WX(),s=S(),k=w.k,rainy=['비','폭우','뇌우','태풍'].includes(k),snowy=k==='눈'||k==='폭설';
+ w.wet=clamp(w.wet+(rainy?dt/40:-dt/120),0,1);w.snow=clamp(w.snow+(snowy?dt/(k==='폭설'?40:90):-dt/400),0,1);
+ w.t-=dt;if(w.t<=0){w.t=rnd(160,300);const nx=(WXN[SEAS()][k]||['맑음']);const n=pick(nx);if(n!==k){w.k=n;s.weather=WXB[n];w.wind=n==='태풍'?rnd(1.2,1.8)*(Math.random()<.5?-1:1):rnd(-.4,.4);
+   radio(`기상청 ${['폭우','뇌우','태풍','폭설','폭염','안개','황사'].includes(n)?'특보':'예보'}: ${WXDESC[n]}.${n==='폭우'||n==='태풍'?' 저지대·하천 순찰 강화 바람.':n==='폭설'?' 제설차 출동, 감속 운행.':n==='폭염'?' 온열질환자 신고 증가 예상.':''}`,['폭우','뇌우','태풍','폭설','폭염'].includes(n)?'warn':'good','무무 1호 수신.')}}
+ if(k==='뇌우'||k==='태풍'){w.lt=(w.lt??rnd(4,10))-dt;if(w.lt<=0){w.lt=rnd(6,16);FS.flash=.12;w.bolt={x:PL.x+rnd(-180,180),y:PL.y+rnd(-260,120),t:.35};setTimeout(()=>M.sfx('thunder'),rnd(200,1400));
+   if(Math.random()<.18&&!FS.calls.some(c=>c.type==='control')){newCall('control');radio('상황실: 낙뢰로 정전 — 교차로 신호기 꺼짐. 수신호 통제 바람.','bad')}}}
+ if(w.bolt){w.bolt.t-=dt;if(w.bolt.t<=0)w.bolt=null}
+ w.ct=(w.ct??30)-dt;if(w.ct<=0){w.ct=rnd(60,120);if(k==='태풍'&&Math.random()<.5&&!FS.calls.some(c=>c.type==='disaster'))newCall('disaster');if(k==='폭염'&&Math.random()<.35)newCall('medical');if(k==='폭우'&&Math.random()<.3&&!FS.calls.some(c=>c.type==='disaster'))newCall('disaster')}}
+function wxPanel(){const w=WX();FS.proc={kind:'result'};show(`<h3 class="dh">기상 정보</h3><p><b>${w.k}</b> · ${wxTemp()}℃ · ${SEAS()}</p><p class="mut">${WXDESC[w.k]}</p>
+ <div class="clue">노면: ${w.snow>.3?'눈 쌓임 — 제동 거리 2배':w.wet>.3?'젖음 — 미끄럼 주의':'건조'} · 바람: ${Math.abs(w.wind)>1?'강풍':Math.abs(w.wind)>.25?'약간':'잔잔'} · 다음 변화까지 약 ${Math.round(w.t/60)}분</div>
+ <p class="mut">비·눈: 미끄러짐·사고 신고 증가 · 안개: 시야 감소 · 뇌우: 낙뢰 정전 → 신호기 고장 · 태풍·호우: 재난 신고 · 폭염: 온열질환 신고</p><div class="lst">${opt('close','닫기')}</div>`)}
 /* ---------- 청렴도: 착한 경찰 · 나쁜 경찰 ---------- */
 function KAR(){const f=F0();if(f.karma==null)f.karma=0;return f.karma}
 function karma(n,why){const f=F0();f.karma=clamp(KAR()+n,-100,100);if(why)ftoast(`${n>0?'😇 청렴도 +':'😈 청렴도 '}${n} · ${why}`,n>0?'good':'bad');karmaCheck()}
@@ -2034,7 +2055,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
   ofcMove(o,tx,ty,sp,dt)});
  if(FS.order&&FS.order.k==='search'&&!th&&FS.t>(FS.order.nx||0)){FS.order.nx=FS.t+rnd(14,24);if(Math.random()<.45&&FS.squad.length){const o=pick(FS.squad);if(!o.in){const p=spawnPed('thief',o.x+rnd(-30,30),o.y+rnd(-30,30));if(solid(p.x,p.y)){p.x=o.x;p.y=o.y}p.run=1;p.fixed=0;FS.footSus=p;M.sfx('whistle');radio(`${o.name}, 수상한 거동자 발견! 불심검문 중 도주. 추격 중!`,'bad')}}}
  teamEquip(dt);
- svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);FS.iaT=(FS.iaT??120)-dt;if(FS.iaT<=0){FS.iaT=rnd(150,260);iaCheck();if(Math.random()<.3)gangOffer()}if(F0().gangDeal===1){FS.gdT=(FS.gdT??300)-dt;if(FS.gdT<=0){FS.gdT=300;M.earn(600);F0().karma=clamp(KAR()-2,-100,100);ftoast('흑룡파 상납금 입금 (+600) — 청렴도 −2','warn')}}FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
+ svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);wxUpdate(dt);FS.iaT=(FS.iaT??120)-dt;if(FS.iaT<=0){FS.iaT=rnd(150,260);iaCheck();if(Math.random()<.3)gangOffer()}if(F0().gangDeal===1){FS.gdT=(FS.gdT??300)-dt;if(FS.gdT<=0){FS.gdT=300;M.earn(600);F0().karma=clamp(KAR()-2,-100,100);ftoast('흑룡파 상납금 입금 (+600) — 청렴도 −2','warn')}}FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
  cityLife(dt);
  escortUpdate(dt,A);
  for(const c of FS.cars)if(c.state==='sup')supCar(c,dt);
@@ -2124,6 +2145,7 @@ function update(dt){
 const cv=document.createElement('canvas'),ctx=cv.getContext('2d'),buf=document.createElement('canvas'),b=buf.getContext('2d'),LC=document.createElement('canvas'),lx=LC.getContext('2d');
 let FZ=(()=>{try{return +localStorage.getItem('mumu_fz')||1}catch(e){return 1}})(),W=300,H=300,DPR=1,Z=3,camX=PL.x,camY=PL.y,vx0=0,vy0=0;
 const rain=[];for(let i=0;i<90;i++)rain.push([Math.random(),Math.random(),rnd(.6,1.4)]);
+const PUDDLES=[];{const R5=mul(5151);for(let ty=0;ty<MT;ty++)for(let tx=0;tx<MT;tx++)if(TT[ti(tx,ty)]===0&&R5()<.06)PUDDLES.push([tx*TS+R5()*16,ty*TS+R5()*16,4+R5()*7])}
 const CHV=['s','fq','f','fq','s','bq','b','bq'],CHF=[1,1,0,0,0,0,0,1];
 function chib(L,x,y,a,mv,fr,sc,pose){const d=((Math.round((a||0)/(Math.PI/4))%8)+8)%8;const im=L==='mumu'?M.mumuSprite(fr|0,CHF[d]===1,2,d>=5&&d<=7):M.sprite(L,CHV[d],(fr|0)%4,pose||(mv?'walk':'idle'),!!CHF[d]);const k=(sc||1)*.95,X=Math.round(x-vx0),Y=Math.round(y-vy0);b.fillStyle='rgba(0,0,0,.28)';b.beginPath();b.ellipse(X,Y+3,5*k,2*k,0,0,7);b.fill();b.drawImage(im,Math.round(X-im.width*k/2),Math.round(Y+4-im.height*k),Math.round(im.width*k),Math.round(im.height*k))}
 const LKC=new Map();function pedL(p){let L=LKC.get(p);if(!L){const sk=M.SKIN||['#efc39f'];L=p.kind==='riot'?{k:'patrol',s:sk[0],h:'#222',f:false}:{k:'cit',s:sk[(p.id||p.t|0)%sk.length]||'#efc39f',h:p.hair,f:Math.random()<.45,u:p.col,p:pick(['#2b3350','#3a3a44','#4a5a7a','#6b5a44'])};LKC.set(p,L)}return L}
@@ -2239,6 +2261,7 @@ function render(){
   else if(o.kind==='palace'){b.fillStyle=sh(o.roof,.2);for(let y=r0[1]+2;y<r0[1]+rh-1;y+=3)b.fillRect(r0[0]+1,y,rw-2,1);b.fillStyle='#c9a06a';b.fillRect(r0[0],r0[1]+(rh/2|0),rw,1)}
   else if(o.kind==='night'){b.fillStyle=night>.1?['#ff4fd8','#4fe0ff','#ffe04f'][(o.seed*3)|0]:sh(o.roof,.3);b.fillRect(r0[0],r0[1],rw,1);b.fillRect(r0[0],r0[1]+rh-1,rw,1)}
   else{const n=((o.seed*5)|0)+1;for(let i=0;i<n;i++){const ax=r0[0]+3+((o.seed*(i+3)*131)%1*(rw-10)|0),ay=r0[1]+3+((o.seed*(i+7)*71)%1*(rh-10)|0);b.fillStyle=sh(o.roof,-.35);b.fillRect(ax+1,ay+1,5,4);b.fillStyle=sh(o.roof,.25);b.fillRect(ax,ay,5,4)}}
+  if(FS.wx&&FS.wx.snow>.15){b.fillStyle=`rgba(248,250,255,${Math.min(.85,FS.wx.snow)})`;b.fillRect(r0[0]+1,r0[1]+1,rw-2,rh-2);b.fillStyle=`rgba(200,210,230,${Math.min(.5,FS.wx.snow*.6)})`;b.fillRect(r0[0]+1,r0[1]+rh-2,rw-2,1)}
  }
  // trees
  for(const t of TREES){if(t[0]<vx0-20||t[0]>vx0+bw+20||t[1]<vy0-20||t[1]>vy0+bh+20)continue;const k=1.1,x=Math.round(camX+(t[0]-camX)*1.03-vx0),y=Math.round(camY+(t[1]-camY)*1.03-vy0),r=t[2]|0;void k;
@@ -2247,9 +2270,19 @@ function render(){
  for(const l of LAMPS){const X=l[0]-vx0,Y=l[1]-vy0;if(X<-20||Y<-20||X>bw+20||Y>bh+20)continue;const hx=Math.round(camX+(l[0]-camX)*1.05-vx0),hy=Math.round(camY+(l[1]-camY)*1.05-vy0);
   b.fillStyle='#4a4e57';b.fillRect(X-1,Y-1,3,3);b.strokeStyle='#6a6f7a';b.lineWidth=1;b.beginPath();b.moveTo(X+.5,Y+.5);b.lineTo(hx+.5,hy+.5);b.stroke();b.fillStyle='#2e3138';b.fillRect(hx-2,hy-1,5,3);b.fillStyle=night>.1?'#fff2b0':'#d8dce4';b.fillRect(hx-1,hy,3,1)}
  // weather
- if(s.weather==='비'){b.fillStyle='rgba(170,200,255,.5)';for(const r of rain){b.fillRect(((r[0]*bw+T*30*r[2])%bw)|0,((r[1]*bh+T*280*r[2])%bh)|0,1,4)}}
- if(s.weather==='눈'){b.fillStyle='#fff';for(const r of rain){b.fillRect(((r[0]*bw+Math.sin(T+r[1]*9)*8+bw)%bw)|0,((r[1]*bh+T*25*r[2])%bh)|0,r[2]>1?2:1,r[2]>1?2:1)}}
- if(s.weather==='안개'){b.fillStyle='rgba(220,225,235,.25)';b.fillRect(0,0,bw,bh)}
+ {const w=WX(),k=w.k,wd=w.wind;
+  if(['구름조금','흐림','비','폭우','뇌우','태풍','눈','폭설'].includes(k)){const n=k==='구름조금'?3:6;b.fillStyle=`rgba(10,18,40,${k==='구름조금'?.1:.14})`;for(let i=0;i<n;i++){const cx=((i*733+T*(8+wd*30))%(NB*BW+600))-300,cy=((i*457)%(NB*BW)),X=cx-vx0,Y=cy-vy0;if(X<-260||Y<-200||X>bw+260||Y>bh+200)continue;b.beginPath();b.ellipse(X,Y,150+i*20,90+i*12,.3,0,7);b.ellipse(X+90,Y+30,110,70,0,0,7);b.fill()}}
+  const dark={'흐림':.08,'비':.14,'폭우':.24,'뇌우':.28,'태풍':.3,'폭설':.1,'황사':0}[k]||0;if(dark){b.fillStyle=`rgba(20,28,48,${dark})`;b.fillRect(0,0,bw,bh)}
+  if(w.wet>.05){b.fillStyle=`rgba(120,150,190,${.12*w.wet})`;for(const q of PUDDLES){const X=q[0]-vx0,Y=q[1]-vy0;if(X<-20||Y<-20||X>bw+20||Y>bh+20)continue;b.beginPath();b.ellipse(X,Y,q[2]*w.wet,q[2]*.45*w.wet,0,0,7);b.fill()}}
+  if(w.snow>.05){b.fillStyle=`rgba(245,248,255,${.3*w.snow})`;b.fillRect(0,0,bw,bh)}
+  if(['비','폭우','뇌우','태풍'].includes(k)){const m=k==='비'?1:2,L=k==='비'?4:7;b.fillStyle=k==='비'?'rgba(170,200,255,.5)':'rgba(190,210,255,.6)';for(let j=0;j<m;j++)for(const r of rain){const x=((r[0]*bw+T*(30+wd*160)*r[2]+j*37)%bw+bw)%bw,y=((r[1]*bh+T*280*r[2]+j*53)%bh);if(Math.abs(wd)>.6){b.fillRect(x|0,y|0,2,1);b.fillRect((x+wd)|0,(y+1)|0,2,1);b.fillRect((x+wd*2)|0,(y+2)|0,1,L-2)}else b.fillRect(x|0,y|0,1,L)}}
+  if(k==='눈'||k==='폭설'){b.fillStyle='#fff';const m=k==='폭설'?2:1;for(let j=0;j<m;j++)for(const r of rain){b.fillRect(((r[0]*bw+Math.sin(T+r[1]*9)*8+T*wd*40+j*41)%bw+bw)%bw|0,((r[1]*bh+T*25*r[2]+j*61)%bh)|0,r[2]>1?2:1,r[2]>1?2:1)}}
+  if(k==='태풍'){b.fillStyle='rgba(90,120,60,.8)';for(let i=0;i<24;i++){const x=((i*97+T*220*Math.sign(wd))%bw+bw)%bw,y=((i*61+Math.sin(T*3+i)*20+T*40)%bh);b.fillRect(x|0,y|0,2,1)}}
+  if((SEAS()==='봄'||SEAS()==='가을')&&(k==='맑음'||k==='구름조금')){b.fillStyle=SEAS()==='봄'?'rgba(255,190,215,.9)':'rgba(230,140,50,.9)';for(let i=0;i<22;i++){const x=((i*131+T*(14+i%5))%bw),y=((i*89+T*(18+i%7))%bh);b.fillRect(x|0,y|0,2,1);b.fillRect((x+1)|0,(y+1)|0,1,1)}}
+  if(k==='안개'){const [px,py]=[PL.x-vx0,PL.y-vy0],g=b.createRadialGradient(px,py,40,px,py,Math.max(bw,bh)*.55);g.addColorStop(0,'rgba(220,225,235,.05)');g.addColorStop(1,'rgba(220,225,235,.82)');b.fillStyle=g;b.fillRect(0,0,bw,bh)}
+  if(k==='황사'){b.fillStyle='rgba(205,170,95,.26)';b.fillRect(0,0,bw,bh)}
+  if(k==='폭염'){b.fillStyle='rgba(255,180,80,.08)';b.fillRect(0,0,bw,bh);b.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<8;i++){const y=((i*53+T*12)%bh)|0;b.fillRect(0,y,bw,1)}}
+  if(w.bolt){const X=w.bolt.x-vx0,Y=w.bolt.y-vy0;b.strokeStyle=`rgba(230,240,255,${w.bolt.t*2.5})`;b.lineWidth=2;b.beginPath();let x=X+rnd(-20,20),y=Y-260;b.moveTo(x,y);while(y<Y){x+=rnd(-14,14);y+=rnd(14,30);b.lineTo(x,Math.min(y,Y))}b.stroke()}}
  // night lights
  if(night>0){lx.globalCompositeOperation='source-over';lx.clearRect(0,0,bw,bh);lx.fillStyle=`rgba(4,8,30,${Math.min(.82,night*1.6)})`;lx.fillRect(0,0,bw,bh);lx.globalCompositeOperation='destination-out';
   const hole=(x,y,r,a)=>{x-=vx0;y-=vy0;if(x<-r||y<-r||x>bw+r||y>bh+r)return;const g=lx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.fillRect(x-r,y-r,2*r,2*r)};
@@ -2391,7 +2424,7 @@ const css=document.createElement('style');css.textContent=`
 .fsb{background:var(--y);color:#1b1400;border-radius:6px;padding:4px 10px;min-height:32px;font-family:'Do Hyeon';font-size:16px}
 `;document.head.appendChild(css);
 const F=document.createElement('div');F.id='field';F.hidden=true;F.innerHTML=`
-<header id="fhud"><button class="fsb" data-a="fbtn" data-v="station" id="fSt">경찰서</button><div class="chip"><b id="fClk"></b></div><div class="chip"><i>예산</i><b id="fBud"></b></div><div class="chip" data-a="fbtn" data-v="cmd"><i id="fRk">현장평가</i><b id="fSc"></b></div><div class="chip"><b id="fSpd"></b></div></header>
+<header id="fhud"><button class="fsb" data-a="fbtn" data-v="station" id="fSt">경찰서</button><div class="chip"><b id="fClk" data-a="fbtn" data-v="wx"></b></div><div class="chip"><i>예산</i><b id="fBud"></b></div><div class="chip" data-a="fbtn" data-v="cmd"><i id="fRk">현장평가</i><b id="fSc"></b></div><div class="chip"><b id="fSpd"></b></div></header>
 <div id="fmis" data-a="fbtn" data-v="go"></div><button id="fAP" data-a="fbtn" data-v="apstop" hidden>자동 이동 중 · 멈추기</button><button id="fAD" data-a="fbtn" data-v="duty" hidden></button><canvas id="fmm" width="224" height="224" data-a="fbtn" data-v="map"></canvas><div id="fzm"><button id="fzin" aria-label="확대">+</button><button id="fzout" aria-label="축소">−</button></div><div id="fdist" class="dh"></div>
 <div id="fjoy"><div id="fknob"></div></div>
 <div id="fbtns"><button data-a="fbtn" data-v="act" id="fAct" hidden>상호작용</button><button data-a="fbtn" data-v="car" id="fCar">탑승</button><button data-a="fbtn" data-v="siren" id="fSir">사이렌</button><button data-a="fbtn" data-v="cp" id="fCp">단속<br>설치</button><button data-a="fbtn" data-v="radio" id="fRad">무전</button><button data-a="fbtn" data-v="cmd" id="fCmd">지휘</button><button data-a="fbtn" data-v="duty" id="fDuty">자동<br>근무</button><button data-a="fbtn" data-v="map">지도</button><button data-a="fbtn" data-v="mumu" id="fMu">무무<br>동행</button></div>
@@ -2487,6 +2520,7 @@ function btn(v){
  M.audioInit();
  if(v==='act'){const c=context();if(c)c.f();return}
  if(v==='car'){if(PL.car)exitCar();else boardAny();return}
+ if(v==='wx')return wxPanel();
  if(v==='siren'){if(!PL.car){ftoast('순찰차에 타야 합니다','warn');return}PL.car.siren=!PL.car.siren;FS.sirT=0;if(!PL.car.siren&&FS.pull&&FS.pull.state==='pull')releaseCar(FS.pull);return}
  if(v==='cp'){
   if(FS.cp){const st=FS.cp.st;show(`<h3 class="dh">음주단속 종료</h3><div class="bars"><span>측정 차량</span><b>${st.checked||0}</b><span></span><span>면허정지</span><b>${st.susp||0}</b><span></span><span>면허취소</span><b>${st.rev||0}</b><span></span><span>측정거부</span><b>${st.ref||0}</b><span></span><span>단속 회피 도주</span><b>${st.fled||0}</b><span></span><span>놓친 음주 운전자</span><b class="ng">${st.miss||0}</b><span></span></div><div class="lst">${opt('cpok','단속 종료하고 장비 철수')}${opt('close','계속 단속')}</div>`);FS.proc={kind:'cpend'};return}
@@ -2504,7 +2538,7 @@ function btn(v){
 }
 let hudT=0;
 function hud(){$('field').classList.toggle('inside',!!FS.inside);
- const s=S(),h=s.min/60|0,m=s.min%60|0;$('fClk').textContent=`${s.day}일차 ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${s.weather}`;
+ const s=S(),h=s.min/60|0,m=s.min%60|0;$('fClk').textContent=`${s.day}일차 ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${WX().k} ${wxTemp()}°`;
  $('fBud').textContent=fmt(s.budget);$('fSc').textContent=fmt(FS.score);{const f=S().field;if(f&&f.entry){const r=f.rank||0;$('fRk').textContent=`${KAR()>=35?'😇':KAR()<=-30?'😈':''}${'★'.repeat(r<3?1:r<6?2:r<10?3:4)} ${PRANK[r]}`}}
  $('fSpd').textContent=PL.car?`${Math.round(Math.abs(PL.car.spd)*M2KM)} km/h`:'도보';
  $('fCar').textContent=PL.car?'하차':'탑승';$('fSir').classList.toggle('on',!!(PL.car&&PL.car.siren));$('fCp').innerHTML=FS.cp?'단속<br>종료':'단속<br>설치';$('fMu').classList.toggle('on',FS.mumuOn);
