@@ -168,7 +168,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'1.14.0',date:'2026-12-22',time:'11:00',build:'024'};
+const VER={v:'1.15.0',date:'2026-12-22',time:'12:10',build:'025'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -259,6 +259,7 @@ arson:{n:'Suspected arson',f:'detective',st:1,d:4,t:120,need:3,rw:800,s:7,x:80,d
 stalking:{n:'Stalking',f:'civil',st:0,d:3,t:140,need:1,rw:400,s:5,x:45,dist:['home','school','comm'],desc:'An ex-partner keeps waiting outside the caller’s home.',cl:['Dozens of texts a day','Loitering outside the building again today'],o:[['Emergency order · personal protection','judge',1],['Secure message evidence','invest',0],['Just tell them to change their number','civic',-1]]},
 drug:{n:'Suspected drugs',f:'investigation',st:1,d:3,t:120,need:2,rw:500,s:5,x:55,dist:['night','comm','tour'],night:1,desc:'Someone is acting strangely in the club alley.',cl:['Dilated pupils, incoherent speech','Small plastic baggie in pocket'],o:[['Field test, then arrest','invest',1],['Protective custody, take to hospital','civic',0],['Treat as drunk and send home','judge',-1]]},
 hitrun:{n:'Hit-and-run',f:'traffic',st:1,d:4,t:120,need:2,rw:650,s:6,x:65,dist:['home','comm','ind','school'],desc:'A car hit a pedestrian and drove off.',cl:['White car, damaged front bumper','A passing bus dashcam may have caught it'],o:[['Secure dashcams, put out an alert','invest',1],['Help the victim first','civic',0],['Unsolved — no witnesses','judge',-1]]},
+gang:{n:'Gang intel',f:'detective',st:1,d:4,t:150,need:2,rw:550,s:6,x:60,dist:['night','comm'],night:1,desc:'A report about gangsters in the nightlife district came in.',cl:['Several men in black suits','The name “Black Dragon” came up'],o:[['Report to the organized-crime unit',3,1],['Handle as an ordinary case',1,0],['Ignore',0,-1]]},
 cyber:{n:'Cybercrime',f:'cyber',st:4,d:4,t:300,need:2,rw:700,s:5,x:70,dist:['home','comm','school'],desc:'Several people were scammed by fake second-hand listings.',cl:['Many complaints about the same bank account','Post history is being preserved'],o:[['Secure account and post records, then coordinate','invest',1],['Collect victim statements','civic',0],['Just ask the site to delete the post','judge',-1]]}};
 
 const RES=[

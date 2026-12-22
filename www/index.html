@@ -168,7 +168,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'1.14.0',date:'2026-12-22',time:'11:00',build:'024'};
+const VER={v:'1.15.0',date:'2026-12-22',time:'12:10',build:'025'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -259,6 +259,7 @@ arson:{n:'방화 의심 화재',f:'detective',st:1,d:4,t:120,need:3,rw:800,s:7,x
 stalking:{n:'스토킹',f:'civil',st:0,d:3,t:140,need:1,rw:400,s:5,x:45,dist:['home','school','comm'],desc:'헤어진 연인이 집 앞에서 계속 기다린다는 신고입니다.',cl:['하루 수십 통의 문자','오늘도 건물 앞을 배회 중'],o:[['긴급응급조치·신변보호 등록','judge',1],['증거 메시지 확보','invest',0],['연락처를 바꾸라고만 안내','civic',-1]]},
 drug:{n:'마약 의심',f:'investigation',st:1,d:3,t:120,need:2,rw:500,s:5,x:55,dist:['night','comm','tour'],night:1,desc:'클럽 골목에서 이상 행동을 하는 사람이 있다는 신고입니다.',cl:['동공이 확장되고 횡설수설','주머니에 작은 비닐봉지'],o:[['간이시약 검사 후 현행범 체포','invest',1],['보호조치 후 병원 이송','civic',0],['술 취한 걸로 보고 귀가','judge',-1]]},
 hitrun:{n:'뺑소니',f:'traffic',st:1,d:4,t:120,need:2,rw:650,s:6,x:65,dist:['home','comm','ind','school'],desc:'보행자를 치고 그대로 달아난 차량이 있습니다.',cl:['흰색 승용차, 앞범퍼 파손','근처 버스 블랙박스에 찍혔을 가능성'],o:[['블랙박스 확보·차량 수배','invest',1],['피해자 구호 우선','civic',0],['목격자 없어 미제 처리','judge',-1]]},
+gang:{n:'조직폭력 첩보',f:'detective',st:1,d:4,t:150,need:2,rw:550,s:6,x:60,dist:['night','comm'],night:1,desc:'유흥가 일대 조직폭력배 관련 신고가 들어왔습니다.',cl:['검은 양복 차림 여러 명','“흑룡파”라는 이름이 언급됨'],o:[['조직범죄수사대에 첩보 보고',3,1],['일반 사건으로 처리',1,0],['무시',0,-1]]},
 cyber:{n:'사이버 범죄',f:'cyber',st:4,d:4,t:300,need:2,rw:700,s:5,x:70,dist:['home','comm','school'],desc:'중고거래 허위 판매로 여러 명이 피해를 봤습니다.',cl:['같은 계좌로 다수 피해 접수','게시글 작성 기록 보존 중'],o:[['계좌·게시글 기록 확보 후 공조','invest',1],['피해자 진술 취합','civic',0],['사이트에 글 삭제만 요청','judge',-1]]}};
 
 const RES=[
