@@ -517,9 +517,17 @@ function context(){
  const mj=nearest(FS.calls,46,o=>o.maj);if(mj)return {t:'Scene actions',f:()=>majPanel(mj)};
  const k=nearest(FS.calls,30,o=>o.type!=='bolo'&&!o.scene&&!o.maj);if(k)return {t:'Investigate',f:()=>startCall(k)};
  const pc=nearest(FS.cars,24,o=>o.kind==='police'&&o.state==='parked');if(pc)return {t:'Enter car',f:()=>enter(pc)};
+ if(!PL.car&&!FS.inside){const ip=nearest(FS.cars,26,o=>o.illegal&&!o.ticket);if(ip)return {t:'🅿 Illegal parking',f:()=>parkPanel(ip)};
+  const pd=nearest(FS.peds,20,o=>(o.kind==='ped'||o.kind==='child')&&!o.gone&&!o.talked);if(pd)return {t:'🗣 Talk · stop & ID',f:()=>stopPed(pd)}}
  return null;
 }
-function enter(c){PL.car=c;c.state='player';c.siren=false;M.sfx('door');if(FS.mumuOn)ftoast('Mumu hopped in too')}
+function boardAny(){if(FS.inside)inExit();if(FS.proc){M.RT.lock=false;FS.proc=null;M.closeModal()}
+ let pc=nearest(FS.cars,30,o=>o.kind==='police'&&o.state==='parked'&&!o.dead);if(pc)return enter(pc);
+ pc=nearest(FS.cars,700,o=>o.kind==='police'&&o.state==='parked'&&!o.dead);
+ if(pc){const a=pc.ang;PL.x=pc.x-Math.cos(a)*14;PL.y=pc.y-Math.sin(a)*14;ftoast('Ran to the nearest patrol car and got in','good');return enter(pc)}
+ const [rx,ry,ra]=nearRoad(PL.x,PL.y),c=mkCar({x:rx,y:ry,ang:ra,kind:'police',col:'#f2f4f8',model:'Patrol car',plate:`Police ${ri(10,99)}-${ri(10,99)}`,state:'parked',spd:0});FS.cars.push(c);
+ ftoast('Reserve car assigned — getting in','good');radio('Dispatch, Mumu 1. Need a reserve patrol car.','warn','Dispatch copies. Sending a reserve car to you.');enter(c)}
+function enter(c){if(!c||c.dead)return;PL.car=c;c.state='player';c.siren=false;M.sfx('door');if(FS.mumuOn)ftoast('Mumu hopped in too')}
 function exitCar(){const c=PL.car;if(!c)return;if(Math.hypot(c.vx,c.vy)>25){ftoast('Stop the car first','warn');return}
  const a=c.ang,lx=c.x-Math.cos(a)*14,ly=c.y-Math.sin(a)*14;PL.x=solid(lx,ly)?c.x+Math.cos(a)*14:lx;PL.y=solid(lx,ly)?c.y+Math.sin(a)*14:ly;
  c.state='parked';c.vx=c.vy=0;c.spd=0;PL.car=null;MU.x=PL.x+6;MU.y=PL.y+6;M.sfx('door')}
@@ -778,6 +786,7 @@ function fx(v){
   if(P.step==='approach'){add(P,v==='a1'?'Kept distance · ordered out':'Excessive force',v==='a1'?12:-12);P.step='miranda';return render2()}
   if(P.step==='miranda'){M.sfx('cuff');add(P,v==='m1'?'Miranda warning given':'No Miranda warning — arrest may be unlawful',v==='m1'?20:-30);
    S().field.arrests++;
+   if(P.ped&&P.ped.wantedWhy){P.ped.gone=1;add(P,`${P.ped.wantedWhy} subject arrested`,18);S().field.arrests++;FS.custody={name:d.name,why:P.ped.wantedWhy};FS.target={x:STN.x+64,y:STN.y+100,label:'transport to the station'};return done(P,'<p>Subject in custody. <b>transport to the station</b>.</p>')}
    if(P.ped&&P.ped.drugB){P.ped.gone=1;P.ped.taken=1;P.ped.dn=d.name;add(P,'Rights read, then cuffed',6);const pp=P.ped;M.RT.lock=false;FS.proc=null;M.closeModal();return drugAfter(pp)}
    if(P.ped&&P.ped.gangR){P.ped.gone=1;const R=FS.raid;if(R){R.caught++;R.got.push(d.name)}add(P,'Fleeing gang member caught',20);ftoast('Runner caught — will be referred with the rest','good');raidCheck();return done(P)}
    if(P.ped&&P.ped.maj){P.ped.gone=1;add(P,`${P.ped.majWhy} suspect arrested`,20);FS.custody={name:d.name,why:P.ped.majWhy};FS.target={x:STN.x+64,y:STN.y+100,label:'transport to the station'};return done(P,'<p>Cuffs on. Finish any remaining scene actions, then <b>transport to the station</b>.</p>')}
@@ -899,6 +908,7 @@ function tapWorld(wx,wy){
 }
 function apGoTarget(){const tg=FS.custody?{x:STN.x+64,y:STN.y+100}:FS.suspect&&FS.suspect.state!=='caught'?FS.suspect:FS.rally&&FS.rally.state==='call'?FS.rally:FS.fest&&FS.fest.state==='call'?FS.fest:FS.plow?FS.plow.car:FS.target;
  if(!tg){ftoast('No objective right now. Tap the map to go somewhere','warn');return}
+ if(FS.inside)inExit();if(!PL.car&&Math.hypot(tg.x-PL.x,tg.y-PL.y)>420)boardAny();
  if(tg===FS.suspect||(FS.plow&&tg===FS.plow.car))apGo(tg.x,tg.y,{follow:tg});else apGo(tg.x,tg.y);ftoast(PL.car?'Auto-driving to objective':'Moving to objective')}
 /* ================= police automation ================= */
 const AUTO_D={squad:10,escort:3,crew:6,sup:4,backup:1,arrest:1,cp:1,chat:1,cmd:0};
@@ -1737,6 +1747,25 @@ function intgAuto(cu){const ser=SERIOUS.test(cu.why),sc=Math.round((15+8+20+15+1
  radio(`Mumu 1, ${cu.name}  interview done. Rights given, video recorded. ${ser?'detention warrant':'no detention'} , then sent to prosecutors.`,'good','Control copies.')}
 function stairsPanel(){const cur=FS.inside.kind;FS.proc={kind:'stairs'};show(`<h3 class="dh">Stairs & elevator</h3><p class="mut">Now: ${FS.inside.D.n}</p><div class="lst">${[['station2','2F — Chief’s office, conference room, admin, investigations, women & youth, cyber unit'],['station','1F — 112 Command Center, detectives, interview rooms, lockup, front desk'],['stationb1','B1 — garage, evidence room, indoor range']].filter(f=>f[0]!==cur).map(f=>opt('fl_'+f[0],f[1])).join('')}${opt('close','Close')}</div>`)}
 function stairsFx(v){FS.proc=null;M.RT.lock=false;M.closeModal();M.sfx('door');inEnter(v.slice(3),null,1)}
+/* ---------- free actions: stops, talk, parking ---------- */
+const WANTED=['Fraud warrant','Theft warrant','Unpaid-fine warrant','Assault warrant'];
+function stopPed(p){p.talked=1;p.fixed=1;const r=Math.random();p.role=p.kind==='child'?'kid':r<.05?'wanted':r<.1?'knife':r<.17?'drunk':r<.25?'lost':'norm';
+ const lines={kid:'(The child is about to cry) I lost my mom…',wanted:'(Avoiding eye contact) Why? I’m busy.',knife:'(Clutching the bag) It’s nothing.',drunk:'(Slurring) Officer~ where do I live again…',lost:'Excuse me… which way is Mumu Station?',norm:pick(['Thanks for your hard work!','Is something going on?','Quiet around here lately, right?'])};
+ FS.proc={kind:'ped',p};show(`<h3 class="dh">Talking with a citizen</h3>${say('Citizen',lines[p.role])}<div class="lst">${opt('q_id','Give your name and unit, explain why, then ask for ID','Police Duties Act Art. 3 — they may refuse')}${opt('q_bag','Ask to check their bag','Needs their consent')}${opt('q_help','Give directions or help — just talk','')}${opt('q_force','Take their ID by force','Unlawful — this is voluntary')}</div>`)}
+function pedFx(v){const P=FS.proc,p=P.p;FS.proc=null;M.RT.lock=false;M.closeModal();p.fixed=0;const ok=t=>{ftoast(t,'good')},s=S();
+ if(v==='q_force'){FS.score-=8;ftoast('Unlawful forced ID check — complaint filed, internal review','bad');return}
+ if(v==='q_help'){if(p.role==='lost'){ok('Gave directions to Mumu Station — “Thank you!”');s.stats.solved++;M.earn(20)}else if(p.role==='kid'){ok('Child protected — taken to the station, guardian contacted (182)');M.earn(80);FS.score+=6}else if(p.role==='drunk'){ok('Drunk person protected — handed to family');FS.score+=5}else ok('“Thanks for your work!” Public satisfaction up');const dd=s.dist.find(z=>z.id===distAt(p.x,p.y));if(dd)dd.sat=clamp(dd.sat+1,0,100);return}
+ const consent=p.role==='wanted'?Math.random()<.6:p.role==='knife'?Math.random()<.5:Math.random()<.9;
+ if(!consent){ftoast('They declined — it’s voluntary, so you let them go politely','warn');FS.score+=2;if(p.role==='wanted'){p.kind='thief';p.run=1;p.fixed=0;p.wantedWhy=pick(WANTED);FS.footSus=p;radio('Mumu 1, subject fled during a stop. In pursuit.','bad')}return}
+ if(v==='q_id'){M.sfx('radio');if(p.role==='wanted'){const w=pick(WANTED);p.kind='thief';p.state='caught';p.wantedWhy=w;radio(`Dispatch check: ${w} subject confirmed!`,'bad','Mumu 1, taking them into custody.');ftoast(`ID check — ${w}! Arrest them`,'bad');return}
+  if(p.role==='kid')return ok('Lost child — guardian found via pre-registration, reunited');ok('ID check — nothing found. Thanked them')}
+ if(v==='q_bag'){if(p.role==='knife'){p.kind='thief';p.state='caught';p.wantedWhy='Carrying a weapon (minor offense)';ftoast('Folding knife found in the bag — find out why, then act','bad');return}ok('Nothing in the bag — thanks for cooperating')}}
+function parkPanel(c){FS.proc={kind:'park',c};show(`<h3 class="dh">Illegal parking</h3><p class="mut">${c.model||'Car'} · ${c.plate||''} · parked on the sidewalk, blocking pedestrians</p><div class="lst">${opt('pk_call','Call the owner to move it','Warn first')}${opt('pk_ticket','Put a parking ticket on it (Road Traffic Act Art. 32)','')}${opt('pk_tow','Request tow','If long-term or blocking')}</div>`)}
+function parkFx(v){const P=FS.proc,c=P.c;FS.proc=null;M.RT.lock=false;M.closeModal();c.ticket=1;
+ if(v==='pk_call'){if(Math.random()<.6){ftoast('The owner moved the car — warning given','good');c.illegal=0;c.state='drive';FS.score+=4}else{ftoast('Owner unreachable — consider a ticket or tow','warn');c.ticket=0}}
+ else if(v==='pk_ticket'){ftoast('Parking ticket issued','good');M.earn(40);FS.score+=3}else{ftoast('Tow truck called — towed','good');c.dead=1;c.gone=FS.t+3;FS.score+=3}}
+function spawnIllegal(){const bl=blocksOf('comm').concat(blocksOf('home'));if(!bl.length)return;const [bx,by]=pick(bl);const x=(bx*BP+4)*TS+8,y=(by*BP+6+ri(0,6))*TS+8;
+ if(FS.cars.some(o=>o.illegal&&Math.hypot(o.x-x,o.y-y)<40))return;const c=mkCar({x,y,ang:0,kind:'civ',col:pick(['#e9ecf1','#1d1f25','#8b9099','#a32b2b']),state:'parked',spd:0});c.illegal=1;c.model=pick(['Sonata','Avante','Grandeur','K5']);c.plate=`${ri(10,99)}- ${ri(1000,9999)}`;FS.cars.push(c)}
 /* ---------- drug deal busts (dead drops, hand-to-hand) ---------- */
 const DTIER=['Pickup (user)','Courier','Ringleader'];
 function DRUG(){const f=S().field;f.drug=f.drug||{tier:0,busts:0};return f.drug}
@@ -1952,7 +1981,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
   ofcMove(o,tx,ty,sp,dt)});
  if(FS.order&&FS.order.k==='search'&&!th&&FS.t>(FS.order.nx||0)){FS.order.nx=FS.t+rnd(14,24);if(Math.random()<.45&&FS.squad.length){const o=pick(FS.squad);if(!o.in){const p=spawnPed('thief',o.x+rnd(-30,30),o.y+rnd(-30,30));if(solid(p.x,p.y)){p.x=o.x;p.y=o.y}p.run=1;p.fixed=0;FS.footSus=p;M.sfx('whistle');radio(`${o.name}, suspicious person ran during a stop! In pursuit!`,'bad')}}}
  teamEquip(dt);
- svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);if(!FS.drugOp&&!AD.on&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
+ svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&!AD.on&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
  cityLife(dt);
  escortUpdate(dt,A);
  for(const c of FS.cars)if(c.state==='sup')supCar(c,dt);
@@ -2110,6 +2139,7 @@ function render(){
  // player & mumu
  for(const f of FS.fires||[]){if(f.lvl<=0)continue;const [x,y]=S2(f.x,f.y);if(x<-60||y<-60||x>bw+60||y>bh+60)continue;const n=f.lvl*46;for(let i=0;i<n;i++){const a=Math.random();b.fillStyle=a<.4?'#ff5a1a':a<.75?'#ffb020':'#fff1a0';const r=Math.random();b.fillRect(x-24+Math.random()*48|0,y-2-r*r*34*f.lvl|0,2+(Math.random()<.3),2)}b.fillStyle='rgba(90,90,90,.4)';for(let i=0;i<9;i++)b.fillRect(x-10+Math.sin(T*1.7+i)*12|0,y-26-i*6,8+i,5)}
  if(FS.rally&&FS.rally.sh)drawRiot(FS.rally);drawRaid();
+ for(const c of FS.cars)if(c.illegal&&!c.ticket&&!c.dead){const X=Math.round(c.x-vx0),Y=Math.round(c.y-vy0-16);b.fillStyle='#2f5bb7';b.fillRect(X-4,Y-4,9,9);b.fillStyle='#fff';b.fillRect(X-2,Y-2,2,5);b.fillRect(X,Y-2,2,1);b.fillRect(X,Y,2,1);b.fillRect(X+1,Y-1,1,1)}
  if(FS.drugOp&&FS.drugOp.type==='drop'&&FS.drugOp.phase!=='end'){const D=FS.drugOp,X=Math.round(D.x-vx0+6),Y=Math.round(D.y-vy0);b.fillStyle='#8a8f99';b.fillRect(X-3,Y-7,7,8);b.fillStyle='#c9ccd4';b.fillRect(X-2,Y-6,5,3);b.fillStyle='#5a5f68';b.fillRect(X-2,Y-2,5,1)}
  if(FS.drugOp)for(const p of FS.drugOp.ppl){if(p.gone)continue;if(p.step==='pick'||(p.has&&p.script)){const X=Math.round(p.x-vx0),Y=Math.round(p.y-vy0-26);b.fillStyle='#f5c518';b.fillRect(X-1,Y-6,3,6);b.fillRect(X-1,Y+2,3,2)}}
  for(const o of FS.svcO||[]){const [x,y]=S2(o.x,o.y);chib(ofcL(o),o.x,o.y,o.ang,o.mv!==0,o.ph);b.fillStyle=o.role==='ff'?'#f5d300':'#ffffff';b.fillRect(x-4,y-6,9,1);if(o.spr){const fx=Math.sin(o.ang),fy=-Math.cos(o.ang);b.fillStyle='rgba(150,210,255,.85)';for(let i=0;i<8;i++){const k=4+i*3+Math.random()*2;b.fillRect(x+fx*k+(Math.random()-.5)*3|0,y+fy*k+(Math.random()-.5)*3|0,1,1)}}}
@@ -2379,6 +2409,8 @@ function fxh(v){
  if(P&&P.kind==='rally')return rallyFx(v);
  if(P&&P.kind==='lock'&&v[0]==='l')return lockFx(v);
  if(P&&P.kind==='raid'&&v.startsWith('r_'))return raidFx(v);
+ if(P&&P.kind==='ped'&&v.startsWith('q_'))return pedFx(v);
+ if(P&&P.kind==='park'&&v.startsWith('pk_'))return parkFx(v);
  if(P&&P.kind==='stairs'&&v.startsWith('fl_'))return stairsFx(v);
  if(P&&P.kind==='drug'&&v.startsWith('d_'))return drugFx(v);
  if(P&&P.kind==='drugev'&&v.startsWith('e_'))return drugEvFx(v);
@@ -2389,7 +2421,7 @@ function fxh(v){
 function btn(v){
  M.audioInit();
  if(v==='act'){const c=context();if(c)c.f();return}
- if(v==='car'){if(PL.car)exitCar();else{const pc=nearest(FS.cars,30,o=>o.kind==='police'&&o.state==='parked');if(pc)enter(pc);else ftoast('No patrol car nearby','warn')}return}
+ if(v==='car'){if(PL.car)exitCar();else boardAny();return}
  if(v==='siren'){if(!PL.car){ftoast('You need to be in a patrol car','warn');return}PL.car.siren=!PL.car.siren;FS.sirT=0;if(!PL.car.siren&&FS.pull&&FS.pull.state==='pull')releaseCar(FS.pull);return}
  if(v==='cp'){
   if(FS.cp){const st=FS.cp.st;show(`<h3 class="dh">End DUI checkpoint</h3><div class="bars"><span>Cars tested</span><b>${st.checked||0}</b><span></span><span>suspension</span><b>${st.susp||0}</b><span></span><span>revocation</span><b>${st.rev||0}</b><span></span><span>Refusals</span><b>${st.ref||0}</b><span></span><span>Fled the checkpoint</span><b>${st.fled||0}</b><span></span><span>Drunk drivers missed</span><b class="ng">${st.miss||0}</b><span></span></div><div class="lst">${opt('cpok','End checkpoint and pack up')}${opt('close','Keep checking')}</div>`);FS.proc={kind:'cpend'};return}
@@ -2458,5 +2490,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('Calls handled',(f.calls||0)-h.calls+' ')}${row('Traffic accident',(f.acc||0)-h.acc+' ')}${row('Arrests & transport',(f.arrests||0)-h.arr+' ')}${row('Breath test',(du.checked||0)-h.chk+' ')}${row('DUI caught (suspension/revocation)',((du.susp||0)+(du.rev||0))-h.det+' ')}${row('Tickets issued',(f.tickets||0)-h.tk+' ')}${row('Budget change',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">Your field score rises the more you follow procedure and look after public safety.</p><div class="row"><button class="btn pri" data-a="mclose">To the station</button></div>`)}
 }
-window.FIELD={startCall,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={startCall,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }
