@@ -229,7 +229,7 @@ function spawnPed(kind,x,y){
  FS.peds.push(p);return p;
 }
 function thiefAI(p,dt){
- if(p.state==='caught'){return}
+ if(p.state==='caught'||p.script){return}
  const tg=PL.car||PL,d=Math.hypot(p.x-tg.x,p.y-tg.y);
  if(!p.run&&d<85){p.run=1;p.fixed=0;FS.footSus=p;ftoast('The suspect is running! Chase him','bad');M.sfx('radio')}
  if(!p.run)return;
@@ -493,6 +493,8 @@ function context(){
  if(PL.car)return null;
  if(inStation(PL.x,PL.y)&&!FS.custody)return {t:'🏢 Go inside the station',f:()=>inEnter('station')};
  if(!PL.car&&Math.hypot(PL.x-JAIL.x,PL.y-JAIL.y)<30)return {t:'🏛 Enter the jail',f:()=>inEnter('prison')};
+ {const dp=drugNear();if(dp)return {t:dp.has?'🚨 Arrest in the act (drugs)':'🚨 Arrest now (before the deal)',f:()=>drugGrab(dp)}}
+ if(FS.drugOp&&FS.drugOp.phase==='brief'&&!FS.proc)return {t:'💊 Drug op briefing',f:drugBrief};
  {const g=GANG(),[hx,hy]=ghqPos();if(!PL.car&&Math.hypot(PL.x-hx,PL.y-hy)<60){if(FS.raid&&!FS.raid.done)return {t:'🕶 Command the raid',f:raidMenu};if(g.ready)return {t:'🕶 Launch the Black Dragon raid',f:raidStart}}}
  const sc=nearScene();if(sc){const r=sceneCtx(sc);if(r)return r}
  const ra=FS.rally;if(ra&&ra.state==='active'){
@@ -776,6 +778,7 @@ function fx(v){
   if(P.step==='approach'){add(P,v==='a1'?'Kept distance · ordered out':'Excessive force',v==='a1'?12:-12);P.step='miranda';return render2()}
   if(P.step==='miranda'){M.sfx('cuff');add(P,v==='m1'?'Miranda warning given':'No Miranda warning — arrest may be unlawful',v==='m1'?20:-30);
    S().field.arrests++;
+   if(P.ped&&P.ped.drugB){P.ped.gone=1;P.ped.taken=1;P.ped.dn=d.name;add(P,'Rights read, then cuffed',6);const pp=P.ped;M.RT.lock=false;FS.proc=null;M.closeModal();return drugAfter(pp)}
    if(P.ped&&P.ped.gangR){P.ped.gone=1;const R=FS.raid;if(R){R.caught++;R.got.push(d.name)}add(P,'Fleeing gang member caught',20);ftoast('Runner caught — will be referred with the rest','good');raidCheck();return done(P)}
    if(P.ped&&P.ped.maj){P.ped.gone=1;add(P,`${P.ped.majWhy} suspect arrested`,20);FS.custody={name:d.name,why:P.ped.majWhy};FS.target={x:STN.x+64,y:STN.y+100,label:'transport to the station'};return done(P,'<p>Cuffs on. Finish any remaining scene actions, then <b>transport to the station</b>.</p>')}
    if(P.ped){P.ped.gone=1;const call=FS.calls.find(c=>c.thief===P.ped);if(call)finishCall(call);add(P,'Theft suspect caught',25);me('Theft suspect caught. Transporting.');s.stats.solved++;s.today.solved++;const dd=s.dist.find(z=>z.id===distAt(PL.x,PL.y));if(dd){dd.crime=clamp(dd.crime-3,0,100);dd.sat=clamp(dd.sat+3,0,100)}
@@ -1306,16 +1309,18 @@ const INMAP={
   hs:{m:['Arrest gang member','gm'],Y:['Arrest the boss','gy'],Z:['Safe — seize proceeds','gz'],B:['Seize ledger and burner phones','gb'],u:['Seize gambling evidence','gu']}},
  prison:{n:'Mumu Detention Center — cell block',m:['####################','#bo#bo#bo#bo#bo#bo##','#..#..#..#..#..#..##','#cc#cc#cc#cc#cc#cc##','#..................#','#...G.........G....#','#cc#cc#cc#cc#cc#cc##','#..#..#..#..#..#..##','#bo#bo#bo#bo#bo#bo##','##########D#########','#n.n.n...#....FlR.p#','#p.......D.........#','#########X##########'],
   hs:{c:['Cells — check inmates','inm'],R:['Officer desk — inmate roster','roll'],n:['Visiting room','visit']}},
- station:{n:'Mumu Station, 1st floor',m:['####################','#P.W..lllF.#I.....I#','#..........#..tt...#','#.dd..dd...D.......#','#..........#########','#.dd..dd...#c.c.c.c#','#..........D.......#','#p........p#########','#..........#p....l.#','#RRR...fff.D...T...#','#.......g..#.f.g...#','#vE..Q....p#.....pQ#','#########X##########'],
-  hs:{P:['Status board — radio and calls','radio'],R:['Front desk','desk'],I:['Interview room','intg'],c:['Holding cells','cell'],E:['Equipment room','gear'],T:['Training ground door','train']}}};
+ station:{n:'Mumu Station, 1st floor',m:['##############################', '#MMMMMM.P.l#W.lll.FF#....#...#', '#..........#........#.tt.#tt.#', '#.dd.dd.dd.#.dd.dd..#.I..#.I.#', '#..........D........D....#...#', '#.dd.dd.dd.#.dd.dd..#....#...#', '#..........#........#p...#..p#', '#p...Q....p#p......p#....#...#', '#####D#########D######D####D##', '#W.l..F.....#e.F.............#', '#.dd.dd.dd..D....#cc#cc#cc#cc#', '#...........#....#..#..#..#..#', '#.p.......Q.#p...#..#..#..#..#', '#####D########D###############', '#v.RRRR..k..p..Q.#AAA.E#.fff.#', '#................#.....#.g...#', '#.hhhh.hhhh......D.....D.....#', '#................#.....#v..T.#', '#p...............#LLLL.#....p#', '#########X####################'],
+  hs:{P:['Status board — radio and calls','radio'],R:['Service counter','desk'],I:['Interview room','intg'],c:['Holding cells','cell'],E:['Equipment room','gear'],A:['Armory — issue firearms and tasers','gear'],T:['Training ground door','train'],k:['Ticket machine','kiosk'],M:['112 Command Center — CCTV and dispatch','radio']},
+  zones:[[4,6,'112 Command Center'],[15,6,'Detectives'],[22,6,'Interview 1'],[27,5,'Interview 2'],[6,11,'Traffic unit'],[22,9,'Holding cells'],[8,15,'Front desk'],[19,17,'Equipment & armory'],[25,17,'Break room']]}};
 function inEnter(kind,call){const D=INMAP[kind];if(!D)return;const m=D.m;let sx=0,sy=0;m.forEach((r,y)=>{const i=r.indexOf('X');if(i>=0){sx=i;sy=y}});
  if(AP.on)apStop();FS.inside={kind,call,D,ret:[PL.x,PL.y],W:m[0].length,H:m.length,tgt:null,ev:{}};PL.x=sx*16+8;PL.y=(sy-1)*16+8;PL.ang=0;M.sfx('door');ftoast(`${D.n}  — you’re inside`,'good')}
 function inExit(){const I=FS.inside;if(!I)return;PL.x=I.ret[0];PL.y=I.ret[1];FS.inside=null;M.sfx('door');ftoast('You’re back outside')}
-function inSolid(x,y){const I=FS.inside,tx=Math.floor(x/16),ty=Math.floor(y/16);if(tx<0||ty<0||tx>=I.W||ty>=I.H)return true;return '#bktSscdevfglFQWpRonuZB'.includes(I.D.m[ty][tx])}
+function inSolid(x,y){const I=FS.inside,tx=Math.floor(x/16),ty=Math.floor(y/16);if(tx<0||ty<0||tx>=I.W||ty>=I.H)return true;return '#bktSscdevfglFQWpRonuZBMAhLk'.includes(I.D.m[ty][tx])}
 function inHot(){const I=FS.inside;let best=null,bd=22;I.D.m.forEach((r,y)=>{for(let x=0;x<r.length;x++){const c=r[x];if(!I.D.hs[c]&&c!=='X')continue;const d=Math.hypot(x*16+8-PL.x,y*16+8-PL.y);if(d<bd){bd=d;best={c,x,y}}}});return best}
 function inCtx(){const h=inHot();if(!h)return null;if(h.c==='X')return {t:'🚪 Go outside',f:inExit};const [t,k]=FS.inside.D.hs[h.c];return {t,f:()=>inAct(h,k)}}
 function inAct(h,k){const I=FS.inside,call=I.call;
- if(I.kind==='station'){if(k==='radio')return radioPanel();if(k==='gear')return gearPanel();if(k==='train')return trMenu();if(k==='intg'){const w=(FS.cells||[]).find(c=>c.st==='held');if(w){I.intgWho=w;M.sfx('door');ftoast(`${w.name} brought from the lockup to the interview room`,'good');later(1.2,()=>intgStart(w));return}return ftoast('No detainees to interview — arrest someone and bring them in','warn')}
+ if(I.kind==='station'){if(k==='radio')return radioPanel();if(k==='gear')return gearPanel();if(k==='train')return trMenu();if(k==='kiosk')return ftoast(pick(['Ticket 37 — please go to counter 2','4 waiting · about 8 minutes','Lost property and criminal-record certificates here']),'good');
+  if(k==='intg'){const w=(FS.cells||[]).find(c=>c.st==='held');if(w){I.intgWho=w;M.sfx('door');ftoast(`${w.name} brought from the lockup to the interview room`,'good');later(1.2,()=>intgStart(w));return}return ftoast('No detainees to interview — arrest someone and bring them in','warn')}
   if(k==='cell')return cellPanel();if(k==='desk'){const t=pick(['Logged a found wallet','Noise complaint — referred to building management','Resident: “The alley streetlight is out” — told the council']);FS.score+=1;return ftoast(`Desk duty: ${t}`,'good')}return}
  if(I.kind==='gang')return raidAct(h,k);
  if(I.kind==='prison'){if(k==='inm'||k==='roll')return prisonPanel();if(k==='visit')return ftoast(pick(['2 visitors waiting — lawyer visits are unlimited','Family visit, 10 minutes — recording notice given','Visit request checked']),'good');return}
@@ -1374,7 +1379,7 @@ function inRenderIso(T){const I=FS.inside,D=I.D,s=inScale(),c=ctx;c.setTransform
  // floor
  {const hz=P(1,1,46)[1];c.fillStyle='rgba(120,160,190,.55)';for(let i=0;i<26;i++){const bw2=18+((i*53)%30),bh2=20+((i*97)%60),bx2=(i*41*1.7+((I.cx*.2)|0))%(W+60)-30;c.fillRect(bx2,hz-bh2,bw2,bh2+4)}c.fillStyle='rgba(160,195,220,.6)';for(let i=0;i<20;i++){const bw2=14+((i*31)%24),bh2=10+((i*71)%40),bx2=(i*57*1.3)%(W+40)-20;c.fillRect(bx2,hz-bh2+6,bw2,bh2)}}
  for(let y=0;y<I.H;y++)for(let x=0;x<I.W;x++){const ch=D.m[y][x];if(ch==='#')continue;
-  if(I.kind==='station'){const off=x<11&&y<8,lob=x<11&&y>=8;if(ch==='X'){tile(x,y,'#3c8a52');continue}if(ch==='D'){tile(x,y,'#a3804f');continue}
+  if(I.kind==='station'){const off=(y<8&&x<20)||(y>8&&y<13&&x<12),lob=y>13&&x<17,cellz=y>8&&y<13&&x>12,arm=y>13&&x>17&&x<23,lng=y>13&&x>23;if(ch!=='X'&&ch!=='D'){if(cellz||arm){tile(x,y,(x+y)%2?'#9aa0a8':'#a4aab2');continue}if(lng){tile(x,y,(x+y)%2?'#7a9a6a':'#729262');continue}}if(ch==='X'){tile(x,y,'#3c8a52');continue}if(ch==='D'){tile(x,y,'#a3804f');continue}
    if(off){tile(x,y,(x+y)%2?'#a8784e':'#b08254');c.strokeStyle='rgba(70,40,20,.28)';c.lineWidth=1;for(let i=1;i<3;i++){const a=P(x,y+i/3),b2=P(x+1,y+i/3);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b2[0],b2[1]);c.stroke()}}
    else if(lob)tile(x,y,(x+y)%2?'#9ea3ad':'#c3c7cf');else tile(x,y,(x+y)%2?'#cdd6e2':'#d9e0ea');continue}
   if(I.kind==='prison'){tile(x,y,ch==='X'?'#3c8a52':ch==='D'?'#a3804f':(y===4||y===5)?((x+y)%2?'#b8bcc4':'#aeb2ba'):y>=10?((x+y)%2?'#cdd6e2':'#d9e0ea'):((x+y)%2?'#9aa0a8':'#a4aab2'));continue}
@@ -1387,10 +1392,10 @@ function inRenderIso(T){const I=FS.inside,D=I.D,s=inScale(),c=ctx;c.setTransform
  // drawable list sorted by depth
  const L=[];const add=(d,f)=>L.push([d,f]);
  for(let y=1;y<I.H;y++)for(let x=1;x<I.W;x++){const ch=D.m[y][x],dp=x+y;
-  if(ch==='#'){if(y===I.H-1||x===I.W-1||(I.kind==='prison'&&y<10))add(dp,()=>box(x,y,1,1,I.kind==='prison'&&y<10&&y!==9?9:6,'#b8bcc4','#8d929c','#7a7f88'));else add(dp,()=>box(x,y,1,1,22,shade(wallC,.02),shade(wallC,-.1),shade(wallC,-.22)));continue}
+  if(ch==='#'){if(y===I.H-1||x===I.W-1||(I.kind==='prison'&&y<10))add(dp,()=>box(x,y,1,1,I.kind==='prison'&&y<10&&y!==9?9:6,'#b8bcc4','#8d929c','#7a7f88'));else add(dp,()=>{const hh=I.kind==='station'?12:22;box(x,y,1,1,hh,shade(wallC,.02),shade(wallC,-.1),shade(wallC,-.22));if(I.kind==='station')poly([P(x,y,hh),P(x+1,y,hh),P(x+1,y+1,hh),P(x,y+1,hh)],'#5a6070')});continue}
   if(ch==='b')add(dp,()=>{box(x,y,1,1,9,'#f4f4f8','#c9ccd6','#b8bcc6');poly([P(x,y+.35,9.5),P(x+1,y+.35,9.5),P(x+1,y+1,9.5),P(x,y+1,9.5)],'#6f93d8')});
   if(ch==='t')add(dp,()=>box(x+.1,y+.1,.8,.8,14,'#9a6a44','#7a5236','#6a4630'));
-  if(ch==='k')add(dp,()=>{box(x,y,1,1,18,'#e6e8ec','#b9bdc6','#a3a8b2');poly([P(x+.3,y+.3,18.5),P(x+.7,y+.3,18.5),P(x+.7,y+.7,18.5),P(x+.3,y+.7,18.5)],'#8a93a3')});
+  if(ch==='k'&&I.kind!=='station')add(dp,()=>{box(x,y,1,1,18,'#e6e8ec','#b9bdc6','#a3a8b2');poly([P(x+.3,y+.3,18.5),P(x+.7,y+.3,18.5),P(x+.7,y+.7,18.5),P(x+.3,y+.7,18.5)],'#8a93a3')});
   if(ch==='S')add(dp,()=>{box(x,y+.2,1,.6,30,'#8a5f3c','#6e4a2e','#5e3f28');for(let i=0;i<3;i++)poly([P(x+.1+i*.3,y+.8,8+i*7),P(x+.35+i*.3,y+.8,8+i*7),P(x+.35+i*.3,y+.8,13+i*7),P(x+.1+i*.3,y+.8,13+i*7)],['#e0574f','#3fcf8e','#f5c518'][i])});
   if(ch==='s')add(dp,()=>box(x,y,1,1,11,'#7a4a8a','#5e3a6e','#4e2f5c'));
   if(ch==='c'&&I.kind==='prison'){add(dp+.2,()=>{c.strokeStyle='#4a4f5a';c.lineWidth=Math.max(1.5,s*.8);for(let i=0;i<=4;i++){const a=P(x+i/4,y+.5),b2=P(x+i/4,y+.5,34);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b2[0],b2[1]);c.stroke()}const t1=P(x,y+.5,34),t2=P(x+1,y+.5,34);c.lineWidth=Math.max(2,s);c.beginPath();c.moveTo(t1[0],t1[1]);c.lineTo(t2[0],t2[1]);c.stroke();const m1=P(x,y+.5,17),m2=P(x+1,y+.5,17);c.beginPath();c.moveTo(m1[0],m1[1]);c.lineTo(m2[0],m2[1]);c.stroke()});continue}
@@ -1404,8 +1409,14 @@ function inRenderIso(T){const I=FS.inside,D=I.D,s=inScale(),c=ctx;c.setTransform
   if(ch==='o')add(dp,()=>{bx3(x+.3,y+.2,0,.4,.45,7,'#e8eaee','#c9ccd4','#b8bcc6');bx3(x+.3,y+.15,7,.4,.12,5,'#dfe2e8','#c0c4cc','#aeb2ba');const q=P(x+.5,y+.45,7.2);c.fillStyle='#8aa0b8';c.beginPath();c.ellipse(q[0],q[1],3*s*.6,1.6*s*.6,0,0,7);c.fill()});
   if(ch==='n')add(dp,()=>{bx3(x,y+.4,0,1,.4,11,'#c9a77a','#a3825a','#8f6d46');fr(x+.05,y+.6,11,.9,20,'rgba(170,210,240,.45)');fr(x+.05,y+.6,11,.9,1,'#9aa0aa');fr(x+.05,y+.6,30,.9,1,'#9aa0aa')});
   if(ch==='c'){if(I.kind==='station')add(dp,()=>{box(x,y,1,1,2,'#666','#555','#444');c.strokeStyle='#3a3d44';c.lineWidth=2;for(let i=0;i<=4;i++){const a=P(x+i/4,y+1),b2=P(x+i/4,y+1,40);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b2[0],b2[1]);c.stroke()}});else add(dp,()=>box(x,y,1,1,16,'#f4f4f8','#c9ccd6','#b8bcc6'))}
-  if(ch==='M')add(dp,()=>{box(x+.1,y+.1,.8,.8,14,'#cfd3da','#aab0ba','#959ba6');box(x+.3,y+.3,.4,.15,12,'#222','#222','#111');const on=(T*2|0)%2;poly([P(x+.3,y+.3,16),P(x+.7,y+.3,16),P(x+.7,y+.3,24),P(x+.3,y+.3,24)],on?'#4af':'#38c')});
-  if(ch==='L')add(dp,()=>{box(x,y,1,1,16,'#f4f4f8','#c9ccd6','#b8bcc6');box(x+.3,y+.3,.4,.4,6,'#555','#444','#333')});
+  if(I.kind==='station'&&'MhkAL'.includes(ch)){
+   if(ch==='M')add(dp,()=>{bx3(x,y+.05,0,1,.25,34,'#2a2d36','#3a3d46','#22252c');for(let r=0;r<2;r++){const on=((T*1.5+x+r)|0)%4;fr(x+.06,y+.3,8+r*12,.88,10,['#2f6bd6','#3fae6a','#4a90e8','#d0a030'][(x+r+on)%4]);fr(x+.12,y+.3,12+r*12,.5,1,'rgba(255,255,255,.6)');fr(x+.12,y+.3,14+r*12,.3,1,'rgba(255,255,255,.4)')}});
+   if(ch==='h')add(dp,()=>{bx3(x+.08,y+.2,0,.84,.6,5,'#3a5a9a','#2f4a80','#263d6a');bx3(x+.08,y+.15,0,.84,.12,11,'#4a6aaa','#2f4a80','#263d6a');fr(x+.48,y+.8,0,.04,5,'#888')});
+   if(ch==='k')add(dp,()=>{bx3(x+.25,y+.3,0,.5,.4,20,'#e8eaee','#cfd3da','#b8bcc6');fr(x+.3,y+.7,12,.4,6,'#2f5bb7');fr(x+.35,y+.7,14,.3,2,'#9fd0ff');fr(x+.4,y+.7,7,.2,1,'#222')});
+   if(ch==='A')add(dp,()=>{bx3(x+.05,y+.4,0,.9,.55,26,'#4a5060','#5a6070','#3a404e');for(let i=0;i<3;i++){fr(x+.12+i*.27,y+.95,4,.2,19,'#2e333e');fr(x+.2+i*.27,y+.95,12,.04,3,'#c9a23a')}fr(x+.1,y+.95,24,.8,1,'#e0574f')});
+   if(ch==='L')add(dp,()=>{bx3(x+.05,y+.4,0,.9,.5,24,'#8a94a8','#9aa4b8','#6a7488');fr(x+.48,y+.9,2,.04,20,'#5a6478');for(let i=0;i<3;i++){fr(x+.15,y+.9,18-i*2,.2,.6,'#5a6478');fr(x+.65,y+.9,18-i*2,.2,.6,'#5a6478')}});}
+  else if(ch==='M')add(dp,()=>{box(x+.1,y+.1,.8,.8,14,'#cfd3da','#aab0ba','#959ba6');box(x+.3,y+.3,.4,.15,12,'#222','#222','#111');const on=(T*2|0)%2;poly([P(x+.3,y+.3,16),P(x+.7,y+.3,16),P(x+.7,y+.3,24),P(x+.3,y+.3,24)],on?'#4af':'#38c')});
+  if(ch==='L'&&I.kind!=='station')add(dp,()=>{box(x,y,1,1,16,'#f4f4f8','#c9ccd6','#b8bcc6');box(x+.3,y+.3,.4,.4,6,'#555','#444','#333')});
   if(ch==='R'&&I.kind!=='station')add(dp,()=>{box(x,y+.1,1,.8,14,'#9a6a44','#7a5236','#6a4630');box(x+.35,y+.2,.3,.1,10,'#222','#222','#111')});
   if(ch==='P'&&I.kind==='station')add(dp,()=>{box(x,y+.6,1,.15,36,'#1d2a44','#1d2a44','#14203a');for(let i=0;i<4;i++)poly([P(x+.15+i*.2,y+.6,18+i%2*8),P(x+.25+i*.2,y+.6,18+i%2*8),P(x+.25+i*.2,y+.6,22+i%2*8),P(x+.15+i*.2,y+.6,22+i%2*8)],['#f5c518','#e0574f','#3fcf8e','#4ab0d9'][i])});
   if(ch==='I')add(dp,()=>box(x+.15,y+.15,.7,.7,13,'#9aa0aa','#7d828c','#6a6f78'));
@@ -1432,10 +1443,10 @@ function inRenderIso(T){const I=FS.inside,D=I.D,s=inScale(),c=ctx;c.setTransform
   if(ch==='R'&&I.kind==='station')add(dp+.01,()=>{bx3(x,y+.55,0,1,.4,13,'#c9a77a','#f4f4f8','#d8dbe2');fr(x,y+.95,3,1,2,'#2f5bb7');bx3(x+.3,y+.45,13,.4,.06,9,'#2b2e36','#33363f','#24272d');fr(x+.33,y+.51,14,.34,7,'#4a90e8')});
   // people at hotspots
   const spr=(Lk,view,pose,flip,sc2,ox,oy,fr)=>{const im=M.sprite(ISOL[Lk],view,fr??((T*4|0)%4),pose,flip);const p=P(x+.5+(ox||0),y+.5+(oy||0));const k=s*1.35*(sc2||1);c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(p[0],p[1],6*k,2.5*k,0,0,7);c.fill();c.drawImage(im,Math.round(p[0]-im.width*k/2),Math.round(p[1]-im.height*k+2*k),Math.round(im.width*k),Math.round(im.height*k))};
-  if(ch==='R'&&(x===2||I.kind!=='station'))add(dp-.2,()=>spr(x===2?'clerk2':'desk','fq','work',0,1,0,-.1));
+  if(ch==='R'&&(x===3||x===5||I.kind!=='station'))add(dp-.2,()=>spr(x===3?'clerk2':'desk','fq','work',0,1,0,-.1));
   if(ch==='P'&&I.kind==='station')add(dp+.5,()=>spr('chief','fq','walk',1,1,0,-.1,0));
-  if(ch==='c'&&I.kind==='station'){const cu=(FS.cells||[])[(x-12)/2];if(cu&&cu!==I.intgWho)add(dp-.5,()=>spr('cell','f','rest',0,.9,0,-.6,0))}
-  if(ch==='I'&&I.kind==='station'&&x===12&&I.intgWho)add(dp+.3,()=>spr('cell','fq','rest',0,.9,1.2,.6,0));
+  if(ch==='c'&&I.kind==='station'){const ci=[18,21,24,27].indexOf(x),cu=ci>=0?(FS.cells||[])[ci]:null;if(cu&&cu!==I.intgWho)add(dp+1.2,()=>spr('cell','f','rest',0,.9,.5,1.4,0))}
+  if(ch==='I'&&I.kind==='station'&&x===22&&I.intgWho)add(dp+.3,()=>spr('cell','fq','rest',0,.9,1.2,.6,0));
   if(ch==='C')add(dp,()=>spr('clerk','fq','walk',0,1,0,0,0));
   if(I.kind==='prison'&&ch==='.'&&(y===2||y===7)&&(x%3===2)){const k=(x-2)/3+(y===7?6:0),L0=inmates()[k];if(L0)add(dp+.1,()=>{const sk=['#efc39f','#dba981','#f7d6b8','#c48b62'][k%4],lk={k:'cit',s:sk,h:['#1a1a1a','#3a2a1a','#555','#2a1f18'][k%4],f:false,u:'#7f9ab3',p:'#6d86a0'},act=((T*.25+k*1.7)|0)%3,pose=act===0?'rest':act===1?'idle':'walk',im=M.sprite(lk,y===2?'f':'b',((T*3)|0)%4,pose,k%2===1),p=P(x-.5+(act===2?Math.sin(T+k)*.3:0),y+.5),kk=s*1.35;c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(p[0],p[1],6*kk,2.5*kk,0,0,7);c.fill();c.drawImage(im,Math.round(p[0]-im.width*kk/2),Math.round(p[1]-im.height*kk+2*kk),Math.round(im.width*kk),Math.round(im.height*kk));
     if(L0.real){c.font='11px "Do Hyeon",sans-serif';const tw=c.measureText(L0.name).width+10;c.fillStyle='rgba(245,197,24,.95)';c.fillRect(p[0]-tw/2,p[1]-im.height*kk-6,tw,15);c.fillStyle='#1b1400';c.textAlign='center';c.textBaseline='middle';c.fillText(L0.name,p[0],p[1]-im.height*kk+1.5)}})}
@@ -1452,7 +1463,8 @@ function inRenderIso(T){const I=FS.inside,D=I.D,s=inScale(),c=ctx;c.setTransform
  if(I.px!==undefined)L.push([I.px/16+I.py/16,()=>drawP('pt',I.px/16,I.py/16,I.pv??2,I.pmov,(T*6|0)%4)]);
  L.push([PL.x/16+PL.y/16,()=>drawP('me',PL.x/16,PL.y/16,I.vk??2,I.mov,(PL.ph|0)%4)]);
  L.sort((a,b)=>a[0]-b[0]);for(const [,f] of L)f();
- if(I.kind==='station'){const ws=[];D.m.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]==='d'||(r[x]==='R'&&x===2))ws.push([x,y])});
+ if(D.zones){c.font='bold 12px "Do Hyeon",sans-serif';c.textAlign='center';c.textBaseline='middle';for(const [zx,zy,zt] of D.zones){const p=P(zx+.5,zy+.5,0),tw=c.measureText(zt).width+12;c.fillStyle='rgba(20,28,56,.78)';c.fillRect(p[0]-tw/2,p[1]-9,tw,18);c.fillStyle='#f5c518';c.fillText(zt,p[0],p[1])}}
+ if(I.kind==='station'){const ws=[];D.m.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]==='d'||(r[x]==='R'&&(x===3||x===5)))ws.push([x,y])});
   I.bubT=(I.bubT??1)-1/60;if(I.bubT<=0){I.bubT=2.2;const w=ws[(Math.random()*ws.length)|0];I.bubs=(I.bubs||[]).filter(b=>b.t>0);I.bubs.push({x:w[0],y:w[1],t:3,txt:IBUB[(Math.random()*IBUB.length)|0],fx:Math.random()<.5})}
   for(const bb of I.bubs||[]){bb.t-=1/60;const p=P(bb.x+.5,bb.y+.05,30),a=Math.min(1,bb.t*2);c.globalAlpha=a;
    if(bb.fx&&bb.t>1.6){const yy=p[1]-8*s-(3-bb.t)*12;c.fillStyle='#f5c518';c.strokeStyle='#8a6a00';c.lineWidth=2;c.beginPath();c.arc(p[0]-10,yy,7,0,7);c.fill();c.stroke();c.font='bold 13px "Do Hyeon",sans-serif';c.textAlign='left';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#1b2040';c.strokeText('+'+(1+((bb.x+bb.y)%3)),p[0],yy);c.fillStyle='#fff';c.fillText('+'+(1+((bb.x+bb.y)%3)),p[0],yy)}
@@ -1679,6 +1691,53 @@ function intgFx(v){const P=FS.proc,cu=P.cu,a=v.slice(1);
  P.step++;M.sfx('click');intgRender()}
 function intgAuto(cu){const ser=SERIOUS.test(cu.why),sc=Math.round((15+8+20+15+15)*.8);FS.score+=sc;M.earn(sc*4);S().field.sent=(S().field.sent||0)+1;
  radio(`Mumu 1, ${cu.name}  interview done. Rights given, video recorded. ${ser?'detention warrant':'no detention'} , then sent to prosecutors.`,'good','Control copies.')}
+/* ---------- drug deal busts (dead drops, hand-to-hand) ---------- */
+const DTIER=['Pickup (user)','Courier','Ringleader'];
+function DRUG(){const f=S().field;f.drug=f.drug||{tier:0,busts:0};return f.drug}
+function drugTip(ft){if(FS.drugOp||FS.raid)return;const g=DRUG(),type=ft||(g.tier>=1&&Math.random()<.6?'meet':'drop');
+ let x,y;if(type==='drop'){const [bx,by]=pick(blocksOf('home').length?blocksOf('home'):blocksOf('comm'));x=(bx*BP+4)*TS+8;y=(by*BP+7)*TS}else{const [bx,by]=pick(blocksOf('park').length?blocksOf('park'):blocksOf('comm'));x=bx*BW+144;y=by*BW+144}
+ FS.drugOp={type,x,y,phase:'brief',t:0,sus:0,pts:[],tier:Math.min(2,g.tier),ppl:[]};const D=FS.drugOp;
+ radio(type==='drop'?`Narcotics unit: tip from an undercover Telegram buy. ${dname(distAt(x,y))} villa: a dead drop is planned in a gas-meter box. 'dead drop' Catch the ${DTIER[D.tier]}in the act.`:`Narcotics unit: ${dname(distAt(x,y))} park: tip on a hand-to-hand deal. Seller meeting a ${DTIER[D.tier]} is expected.`,'bad','Mumu 1, ready for the briefing.');
+ FS.target={x,y,label:'Drug tip — briefing'};drugBrief()}
+function drugBrief(){const D=FS.drugOp;FS.proc={kind:'drug'};show(`<h3 class="dh">Drug deal bust operation</h3><p class="mut">${D.type==='drop'?'Dead drop (stash left for pickup, no contact) · paid in crypto':'Hand-to-hand deal at a park bench · cash and crypto'} · Target: ${DTIER[D.tier]}</p>
+ <div class="clue">Choose your method. A sting is lawful only if it <b>only offers the chance</b>to commit a crime they already intend.</div>
+ <div class="lst">${opt('d_watch',D.type==='drop'?'Stake out unseen; arrest the moment he picks it up':'Stake out; move in the moment goods and cash change hands','Lawful · arrest in the act')}${opt('d_bait','Pose as a buyer and order from an active dealer (opportunity-type sting)','Lawful — target already dealing')}${opt('d_induce','Pester an ordinary person until they get drugs for you','Unlawful — entrapment')}</div>`)}
+function drugFx(v){const D=FS.drugOp;if(!D)return;FS.proc=null;M.RT.lock=false;M.closeModal();
+ if(v==='d_induce'){D.pts.push(['Entrapment — unlawful, evidence inadmissible',-30]);FS.drugOp=null;FS.target=null;ftoast('Unlawful sting — operation cancelled, internal affairs review','bad');return done({title:'Drug investigation',pts:D.pts},'<p>Luring someone with no criminal intent into a crime is unlawful, and the evidence is inadmissible (Supreme Court precedent).</p>')}
+ D.pts.push(v==='d_bait'?['Opportunity-type undercover buy — lawful',12]:['Stakeout planned',8]);D.phase='watch';D.t=0;D.wait=rnd(9,16);
+ FS.target={x:D.x,y:D.y,label:'Stakeout — stay 40–140 m away, unseen'};ftoast('Stakeout on — get too close, or roll up in a marked car, and they will notice','warn')}
+function drugPed(x,y,col){const p=spawnPed('thief',x,y);p.script=1;p.fixed=0;p.sp=0;p.col=col;p.hair=pick(M.HAIR);p.drugB=1;p.majWhy='drug control act violation';FS.drugOp.ppl.push(p);return p}
+function drugUpdate(dt){const D=FS.drugOp;if(!D||D.phase==='brief'||D.phase==='done'||D.phase==='end')return;D.t+=dt;
+ const me=PL.car||PL,d=Math.hypot(me.x-D.x,me.y-D.y),marked=PL.car&&PL.car.kind==='police'&&PL.car.vt!=='unmark';
+ if(D.phase==='watch'||D.phase==='deal'){let inc=0;if(d<40)inc=40;else if(d<70&&marked)inc=30;else if(PL.car&&PL.car.siren&&d<220)inc=50;D.sus=clamp(D.sus+(inc-6)*dt,0,100);
+  FS.target.label=`Stakeout — distance ${Math.round(d)} · suspicion ${Math.round(D.sus)}%`;
+  if(D.sus>=100){D.phase='done';for(const p of D.ppl){p.script=0;p.run=1;p.fixed=0}D.pts.push(['Cover blown — deal off, suspect fled',-15]);radio('Mumu 1, cover blown. Suspect running!','bad');ftoast('Spotted! The suspect is running — chase him down','bad');if(D.ppl[0])FS.footSus=D.ppl[0];else drugEnd();return}}
+ if(D.phase==='watch'&&D.t>D.wait){D.phase='deal';D.t=0;
+  if(D.type==='drop'){const p=drugPed(D.x,D.y+150,'#4a4f5a');p.tx=D.x;p.ty=D.y;p.step='in';ftoast('A man in a hoodie is walking toward the villa…','warn')}
+  else{const a=drugPed(D.x-120,D.y,'#2a2a33'),b=drugPed(D.x+120,D.y,'#6b5a44');a.tx=D.x-8;a.ty=D.y;b.tx=D.x+8;b.ty=D.y;a.step=b.step='in';a.seller=1;ftoast('Two people are heading for the bench…','warn')}}
+ for(const p of D.ppl){if(!p.script||p.gone)continue;const dx=p.tx-p.x,dy=p.ty-p.y,m=Math.hypot(dx,dy);
+  if(m>2){const st=(p.step==='out'?34:26)*dt;p.x+=dx/m*Math.min(st,m);p.y+=dy/m*Math.min(st,m);p.ang=Math.atan2(dx,-dy);p.ph+=dt*6}
+  else if(p.step==='in'){p.step='pick';p.pt=0}
+  if(p.step==='pick'){p.pt+=dt;if(p.pt>(D.type==='drop'?3:4)){p.step='out';p.has=1;p.tx=p.x+(D.type==='drop'?0:(p.seller?-1:1)*260);p.ty=p.y+(D.type==='drop'?260:40);if(!D.said){D.said=1;ftoast(D.type==='drop'?'He took something from the meter box — arrest him now!':'Package and cash changed hands — move in!','bad')}}}
+  if(p.step==='out'&&Math.hypot(p.x-D.x,p.y-D.y)>250){p.gone=1;D.pts.push(['Suspect lost',-12]);ftoast('The suspect is out of sight','bad');drugCheck()}}
+ for(const p of D.ppl)if(!p.script&&!p.gone&&!p.taken&&p.run&&Math.hypot(p.x-D.x,p.y-D.y)>520){p.gone=1;D.pts.push(['Runner got away — wanted notice issued',-10]);drugCheck()}}
+function drugNear(){const D=FS.drugOp;if(!D||PL.car)return null;for(const p of D.ppl){if(p.gone||p.taken)continue;if(Math.hypot(p.x-PL.x,p.y-PL.y)<34)return p}return null}
+function drugGrab(p){const D=FS.drugOp;if(!p.has){D.pts.push(['Arrested before the deal — not caught in the act, weak evidence',-15]);p.weak=1}
+ else D.pts.push(['Arrest in the act — holding drugs',18]);p.script=0;p.state='caught';p.run=0;
+ for(const q of D.ppl)if(q!==p&&!q.gone&&!q.taken&&D.type==='meet'){q.script=0;q.run=1;q.fixed=0;FS.footSus=q;ftoast('The other one is running! Chase!','bad')}
+ if(D.phase==='deal')D.phase='done';startArrestPed(p)}
+function drugAfter(p){const D=FS.drugOp;if(!D)return;FS.proc={kind:'drugev',p};show(`<h3 class="dh">Seizure and testing</h3><p class="mut">${p.has?'Zip bag of white crystals, about '+(D.tier===2?'1.2kg':D.tier===1?'48g':'2g')+' found':'Nothing found on him'}</p><div class="lst">${opt('e_ok','Photograph the scene → seal and sign the evidence → urine field test → send to the national lab','Keeps the chain of custody')}${opt('e_quick','Just pocket it and take it in','No seal or record — evidence can be challenged')}</div>`)}
+function drugEvFx(v){const D=FS.drugOp,P=FS.proc,p=P.p;FS.proc=null;M.RT.lock=false;M.closeModal();if(!D)return;
+ D.pts.push(v==='e_ok'?['Evidence sealed and photographed, field test positive, sent to the national lab',14]:['Evidence mishandled — admissibility challenged',-14]);if(p.has)D.got=(D.got||0)+1;
+ if(!FS.custody&&p.has){FS.custody={name:p.dn||'Suspect',why:'drug control act violation'};FS.target={x:STN.x+64,y:STN.y+100,label:'transport to the station'}}
+ drugCheck()}
+function drugCheck(){const D=FS.drugOp;if(!D||!D.ppl.length)return;if(D.ppl.some(p=>!p.gone&&!p.taken))return;drugEnd()}
+function drugEnd(){const D=FS.drugOp;if(!D||D.phase==='end')return;D.phase='end';const g=DRUG(),ok=(D.got||0)>0;
+ if(ok){g.busts++;S().field.arrests+=D.got;const was=D.tier;if(g.tier<2)g.tier++;else g.tier=0;M.earn(600+was*900);M.addXP(30+was*40);
+  D.pts.push([`${DTIER[was]}  arrested`,15+was*10]);if(was<2)D.pts.push([`Statement and phone forensics → next tier ‘${DTIER[was+1]}’ — trail opened`,6]);else D.pts.push(['Ringleader caught — the whole ring is down',30]);
+  radio(was<2?`Narcotics unit: the seized phone points to the next tier, ${DTIER[was+1]} lead found. Waiting for the next tip.`:'Narcotics unit: ringleader arrested, Telegram shop shut down. Great work!','good','Mumu 1 copies.')}
+ FS.drugOp=null;if(FS.target&&FS.target.x===D.x&&FS.target.y===D.y)FS.target=null;
+ later(.6,()=>done({title:'Drug deal bust',pts:D.pts},`<p class="mut">Tip → lawful method → stakeout → arrest in the act, rights read → evidence sealed, field test, lab analysis → lockup → interview → referral in custody. Law: Narcotics Control Act Arts. 60–61. ${ok?`Next level: <b>${DTIER[g.tier]}</b>`:''}</p>`))}
 /* ---------- gang crackdown (Black Dragon) ---------- */
 const GHQ={bx:5,by:2};function ghqPos(){return [(GHQ.bx*BP+5+1.5)*TS,(GHQ.by*BP+5+4)*TS+10]}
 function GANG(){const f=S().field;f.gang=f.gang||{intel:0,busted:0};return f.gang}
@@ -1847,7 +1906,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
   ofcMove(o,tx,ty,sp,dt)});
  if(FS.order&&FS.order.k==='search'&&!th&&FS.t>(FS.order.nx||0)){FS.order.nx=FS.t+rnd(14,24);if(Math.random()<.45&&FS.squad.length){const o=pick(FS.squad);if(!o.in){const p=spawnPed('thief',o.x+rnd(-30,30),o.y+rnd(-30,30));if(solid(p.x,p.y)){p.x=o.x;p.y=o.y}p.run=1;p.fixed=0;FS.footSus=p;M.sfx('whistle');radio(`${o.name}, suspicious person ran during a stop! In pursuit!`,'bad')}}}
  teamEquip(dt);
- svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);
+ svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);if(!FS.drugOp&&!AD.on&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
  cityLife(dt);
  escortUpdate(dt,A);
  for(const c of FS.cars)if(c.state==='sup')supCar(c,dt);
@@ -2005,6 +2064,8 @@ function render(){
  // player & mumu
  for(const f of FS.fires||[]){if(f.lvl<=0)continue;const [x,y]=S2(f.x,f.y);if(x<-60||y<-60||x>bw+60||y>bh+60)continue;const n=f.lvl*46;for(let i=0;i<n;i++){const a=Math.random();b.fillStyle=a<.4?'#ff5a1a':a<.75?'#ffb020':'#fff1a0';const r=Math.random();b.fillRect(x-24+Math.random()*48|0,y-2-r*r*34*f.lvl|0,2+(Math.random()<.3),2)}b.fillStyle='rgba(90,90,90,.4)';for(let i=0;i<9;i++)b.fillRect(x-10+Math.sin(T*1.7+i)*12|0,y-26-i*6,8+i,5)}
  if(FS.rally&&FS.rally.sh)drawRiot(FS.rally);drawRaid();
+ if(FS.drugOp&&FS.drugOp.type==='drop'&&FS.drugOp.phase!=='end'){const D=FS.drugOp,X=Math.round(D.x-vx0+6),Y=Math.round(D.y-vy0);b.fillStyle='#8a8f99';b.fillRect(X-3,Y-7,7,8);b.fillStyle='#c9ccd4';b.fillRect(X-2,Y-6,5,3);b.fillStyle='#5a5f68';b.fillRect(X-2,Y-2,5,1)}
+ if(FS.drugOp)for(const p of FS.drugOp.ppl){if(p.gone)continue;if(p.step==='pick'||(p.has&&p.script)){const X=Math.round(p.x-vx0),Y=Math.round(p.y-vy0-26);b.fillStyle='#f5c518';b.fillRect(X-1,Y-6,3,6);b.fillRect(X-1,Y+2,3,2)}}
  for(const o of FS.svcO||[]){const [x,y]=S2(o.x,o.y);chib(ofcL(o),o.x,o.y,o.ang,o.mv!==0,o.ph);b.fillStyle=o.role==='ff'?'#f5d300':'#ffffff';b.fillRect(x-4,y-6,9,1);if(o.spr){const fx=Math.sin(o.ang),fy=-Math.cos(o.ang);b.fillStyle='rgba(150,210,255,.85)';for(let i=0;i<8;i++){const k=4+i*3+Math.random()*2;b.fillRect(x+fx*k+(Math.random()-.5)*3|0,y+fy*k+(Math.random()-.5)*3|0,1,1)}}}
  for(const c of FS.cars){if(c.state!=='svc'||c.kind!=='amb'||!c.loaded)continue;const cr=c.crew;if(cr.length===2){const [a,q]=S2((cr[0].x+cr[1].x)/2,(cr[0].y+cr[1].y)/2);b.fillStyle='#f4f4f4';b.fillRect(a-5,q-2,10,4);b.fillStyle='#e03030';b.fillRect(a-1,q-1,2,2)}}
  for(const o of allOfc()){const [x,y]=S2(o.x,o.y);if(x<-10||y<-10||x>bw+10||y>bh+10)continue;chib(ofcL(o),o.x,o.y,o.ang,true,o.ph);
@@ -2272,6 +2333,8 @@ function fxh(v){
  if(P&&P.kind==='rally')return rallyFx(v);
  if(P&&P.kind==='lock'&&v[0]==='l')return lockFx(v);
  if(P&&P.kind==='raid'&&v.startsWith('r_'))return raidFx(v);
+ if(P&&P.kind==='drug'&&v.startsWith('d_'))return drugFx(v);
+ if(P&&P.kind==='drugev'&&v.startsWith('e_'))return drugEvFx(v);
  if(P&&P.kind==='raidboss'&&v[0]==='b')return raidBossFx(v);
  if(P&&P.kind==='leave'){if(v==='leave')leave();else{FS.proc=null;M.RT.lock=false;M.closeModal()}return}
  fx(v);
@@ -2348,5 +2411,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('Calls handled',(f.calls||0)-h.calls+' ')}${row('Traffic accident',(f.acc||0)-h.acc+' ')}${row('Arrests & transport',(f.arrests||0)-h.arr+' ')}${row('Breath test',(du.checked||0)-h.chk+' ')}${row('DUI caught (suspension/revocation)',((du.susp||0)+(du.rev||0))-h.det+' ')}${row('Tickets issued',(f.tickets||0)-h.tk+' ')}${row('Budget change',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">Your field score rises the more you follow procedure and look after public safety.</p><div class="row"><button class="btn pri" data-a="mclose">To the station</button></div>`)}
 }
-window.FIELD={startCall,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={startCall,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }
