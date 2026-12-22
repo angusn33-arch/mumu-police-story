@@ -168,7 +168,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'1.22.0',date:'2026-12-22',time:'22:30',build:'032'};
+const VER={v:'1.22.0',date:'2026-12-22',time:'18:50',build:'032'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -381,6 +381,7 @@ const CHATTER=[
  ['상황실, 무무 7호. 공원 일대 도보 순찰 이상 무.','상황실 확인. 계속 순찰 바람.'],
  ['상황실에서 무무 5호, 관광지 주차 민원 확인 바람.','무무 5호, 출동.'],
  ['무무 8호, 산업단지 외곽 순찰 중. 가로등 고장 한 곳 확인, 구청 통보 요망.','상황실 접수했다.']];
+CHATTER.push(['무무 7호에서 상황실, 차량 조회 바람. 12가 3456.','상황실, 조회 결과 이상 없음. 수배 사항 없다.'],['상황실에서 무무 2호, 코드 1 폭행 신고. 무무시장 사거리 편의점. 신고자 남성, 피해 진술 중.','무무 2호, 코드 1 접수. 3분 내 도착.'],['무무 5호, 현장 도착. 당사자 분리 조치 중. 지원 불요.','상황실 확인. 진행 상황 수시 보고 바람.'],['무무 9호에서 상황실, 신원 조회 바람. 칠오공삼일이.','상황실, 조회 결과 지명수배 없음. 운전면허 정지 상태.'],['상황실에서 전 순찰차, 강남 방면 흰색 승합차 뺑소니 수배. 번호 일부 3-4-7.','무무 4호, 알았다. 검문 실시하겠다.'],['무무 1호 순찰 중 이상 무. 무무로 방면 이동.','상황실 확인.'],['상황실에서 무무 6호, 112 반복 신고자 재신고. 현장 재확인 바람.','무무 6호, 재방문하겠다.'],['무무 3호, 피의자 1명 현행범 체포. 지구대 인계 예정.','상황실 확인. 미란다 고지 확인 바람.']);
 const CHATTER_N=[['상황실에서 전 순찰차, 야간 취약지 순찰 강화 바람. 유흥가 일대 음주 운전 주의.','무무 3호 알았다.'],['무무 6호, 유흥가 주취자 귀가 조치 완료.','상황실 확인. 이상.'],['상황실에서 무무 4호, 편의점 앞 시비 신고. 확인 바람.','무무 4호, 출동.']];
 function radioSay(text,cb){if(!window.SND||!S||S.set.sfx<=0){if(cb)cb();return}SND.radioVoice(text,S.set.tts!==false,cb)}
 function chatter(show){const nt=S.min>=1260||S.min<300,pool=nt&&Math.random()<.5?CHATTER_N:CHATTER,c=pick(pool);radioSay(c[0],()=>setTimeout(()=>radioSay(c[1]),300));if(show)show(c[0]);return c}

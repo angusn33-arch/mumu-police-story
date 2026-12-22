@@ -168,7 +168,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'1.22.0',date:'2026-12-22',time:'22:30',build:'032'};
+const VER={v:'1.22.0',date:'2026-12-22',time:'18:50',build:'032'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -381,6 +381,7 @@ const CHATTER=[
  ['Control, Mumu 7. Foot patrol around the park, all clear.','Control copies. Continue patrol.'],
  ['Control to Mumu 5, check a parking complaint at the tourist area.','Mumu 5, en route.'],
  ['Mumu 8, patrolling outer industrial park. One street light out, please notify the district office.','Control, received.']];
+CHATTER.push(['Mumu 7 to Dispatch, run a plate. 12-GA-3456.','Dispatch, plate comes back clean. No wants.'],['Dispatch to Mumu 2, code 1 assault. Convenience store, Mumu Market intersection. Male caller, giving a statement.','Mumu 2, copy code 1. ETA three minutes.'],['Mumu 5, on scene. Separating the parties. No backup needed.','Dispatch copies. Keep us updated.'],['Mumu 9 to Dispatch, run a person. DOB seven-five-zero-three-one-two.','Dispatch, no warrants. License suspended.'],['Dispatch to all units, BOLO white van, hit-and-run, southbound. Partial plate 3-4-7.','Mumu 4, copy. Setting up a checkpoint.'],['Mumu 1, patrol all clear. Heading toward Mumu-ro.','Control copies.'],['Dispatch to Mumu 6, repeat 911 caller called again. Recheck the scene.','Mumu 6, will go back.'],['Mumu 3, one in custody. Transporting to the substation.','Dispatch copies. Confirm rights were read.']);
 const CHATTER_N=[['Control to all units, step up night patrols in vulnerable areas. Watch for drunk driving around the nightlife district.','Mumu 3, copy.'],['Mumu 6, intoxicated person in the nightlife district sent home safely.','Control copies. Over.'],['Control to Mumu 4, report of a quarrel outside a convenience store. Please check.','Mumu 4, en route.']];
 function radioSay(text,cb){if(!window.SND||!S||S.set.sfx<=0){if(cb)cb();return}SND.radioVoice(text,S.set.tts!==false,cb)}
 function chatter(show){const nt=S.min>=1260||S.min<300,pool=nt&&Math.random()<.5?CHATTER_N:CHATTER,c=pick(pool);radioSay(c[0],()=>setTimeout(()=>radioSay(c[1]),300));if(show)show(c[0]);return c}
