@@ -739,7 +739,7 @@ function done(P,extra){
  show(`<h3 class="dh">${esc(P.title||'Result')} — report</h3><p class="big ${sc>=10?'ok':'ng'}">Grade ${g} · ${sc>=0?'+':''}${sc}pts</p>
  <div class="bars">${P.pts.map(p=>`<span>${esc(p[0])}</span><span></span><b class="${p[1]>=0?'ok':'ng'}">${p[1]>=0?'+':''}${p[1]}</b>`).join('')}</div>
  ${extra||''}<p class="mut">Budget +${fmt(reward)} · Total field score ${fmt(FS.score)} · Day ${s.day}</p><div class="lst">${opt('close','OK')}</div>`);
- FS.proc={kind:'result'};
+ FS.proc={kind:'result'};if(AD.on){const pr=FS.proc;setTimeout(()=>{if(FS.proc===pr){FS.proc=null;M.RT.lock=false;M.closeModal()}},2500)}
 }
 function fx(v){
  const P=FS.proc;if(!P)return;const s=S();
@@ -911,7 +911,8 @@ function apGoTarget(){const tg=FS.custody?{x:STN.x+64,y:STN.y+100}:FS.suspect&&F
  if(FS.inside)inExit();if(!PL.car&&Math.hypot(tg.x-PL.x,tg.y-PL.y)>420)boardAny();
  if(tg===FS.suspect||(FS.plow&&tg===FS.plow.car))apGo(tg.x,tg.y,{follow:tg});else apGo(tg.x,tg.y);ftoast(PL.car?'Auto-driving to objective':'Moving to objective')}
 /* ================= police automation ================= */
-const AUTO_D={squad:10,escort:3,crew:6,sup:4,backup:1,arrest:1,cp:1,chat:1,cmd:0};
+const AUTO_D={squad:10,escort:3,crew:6,sup:4,backup:1,arrest:1,cp:1,chat:1,cmd:0,adDrug:1,adGang:1,adPark:1,adStop:1,adHot:1,adBoard:1};
+const ADO=k=>{const a=Object.assign({},AUTO_D,S().set.auto||{});return a[k]};
 function capOf(k,r){const p=F0().post;let c=CAPS[k][r];if(k==='squad'){if(p==='crime'||p==='cid')c=r>=3?10:2;else if(p==='riot')c=r>=4?10:4;else if(p==='mobile')c=Math.max(c,4);c=Math.max(1,c)}if(p==='mobile'&&k==='escort')c+=1;if(p==='traffic'&&(k==='crew'||k==='escort'))c+=k==='crew'?2:1;return c}
 function AS(){const s=S().set;s.auto=Object.assign({},AUTO_D,s.auto||{});const a=Object.assign({},s.auto),r=prank();for(const k in CAPS)a[k]=Math.min(a[k],capOf(k,r));a.squad=Math.max(1,a.squad);return a}
 const SURK=['Kim','Lee','Park','Choi','Jung','Kang','Cho','Yoon','Jang','Lim','Han','Oh','W','Shin','Kwon','Hwang'],RANKK=['Officer','Officer','Senior Officer','Senior Officer','Sergeant'];
@@ -1773,13 +1774,18 @@ function drugTip(ft){if(FS.drugOp||FS.raid)return;const g=DRUG(),type=ft||(g.tie
  let x,y;if(type==='drop'){const [bx,by]=pick(blocksOf('home').length?blocksOf('home'):blocksOf('comm'));x=(bx*BP+4)*TS+8;y=(by*BP+7)*TS}else{const [bx,by]=pick(blocksOf('park').length?blocksOf('park'):blocksOf('comm'));x=bx*BW+144;y=by*BW+144}
  FS.drugOp={type,x,y,phase:'brief',t:0,sus:0,pts:[],tier:Math.min(2,g.tier),ppl:[]};const D=FS.drugOp;
  radio(type==='drop'?`Narcotics unit: tip from an undercover Telegram buy. ${dname(distAt(x,y))} villa: a dead drop is planned in a gas-meter box. 'dead drop' Catch the ${DTIER[D.tier]}in the act.`:`Narcotics unit: ${dname(distAt(x,y))} park: tip on a hand-to-hand deal. Seller meeting a ${DTIER[D.tier]} is expected.`,'bad','Mumu 1, ready for the briefing.');
- FS.target={x,y,label:'Drug tip — briefing'};drugBrief()}
+ FS.target={x,y,label:'Drug tip — briefing'};if(AD.on&&ADO('adDrug')){FS.proc={kind:'drug'};drugFx('d_watch')}else drugBrief()}
+function drugAuto(p){const D=FS.drugOp;if(!D)return;p.script=0;p.state='caught';p.run=0;p.gone=1;p.taken=1;M.sfx('cuff');
+ D.pts.push(p.has?['Arrest in the act — holding drugs',14]:['Runner caught',10]);D.pts.push(['Rights read, evidence sealed, field test, sent to lab',11]);if(p.has)D.got=(D.got||0)+1;
+ for(const q of D.ppl)if(q!==p&&!q.gone&&!q.taken&&q.script){q.script=0;q.run=1;q.fixed=0;FS.footSus=q}
+ if(!FS.custody&&p.has){FS.custody={name:'Drug suspect',why:'drug control act violation'};FS.target={x:STN.x+64,y:STN.y+100,label:'transport to the station'}}
+ if(D.phase==='deal')D.phase='done';radio('Mumu 1, drug arrest in the act. Evidence sealed.','good');drugCheck()}
 function drugBrief(){const D=FS.drugOp;FS.proc={kind:'drug'};show(`<h3 class="dh">Drug deal bust operation</h3><p class="mut">${D.type==='drop'?'Dead drop (stash left for pickup, no contact) · paid in crypto':'Hand-to-hand deal at a park bench · cash and crypto'} · Target: ${DTIER[D.tier]}</p>
  <div class="clue">Choose your method. A sting is lawful only if it <b>only offers the chance</b>to commit a crime they already intend.</div>
  <div class="lst">${opt('d_watch',D.type==='drop'?'Stake out unseen; arrest the moment he picks it up':'Stake out; move in the moment goods and cash change hands','Lawful · arrest in the act')}${opt('d_bait','Pose as a buyer and order from an active dealer (opportunity-type sting)','Lawful — target already dealing')}${opt('d_induce','Pester an ordinary person until they get drugs for you','Unlawful — entrapment')}</div>`)}
 function drugFx(v){const D=FS.drugOp;if(!D)return;FS.proc=null;M.RT.lock=false;M.closeModal();
  if(v==='d_induce'){D.pts.push(['Entrapment — unlawful, evidence inadmissible',-30]);FS.drugOp=null;FS.target=null;ftoast('Unlawful sting — operation cancelled, internal affairs review','bad');return done({title:'Drug investigation',pts:D.pts},'<p>Luring someone with no criminal intent into a crime is unlawful, and the evidence is inadmissible (Supreme Court precedent).</p>')}
- D.pts.push(v==='d_bait'?['Opportunity-type undercover buy — lawful',12]:['Stakeout planned',8]);D.phase='watch';D.t=0;D.wait=rnd(9,16);
+ D.pts.push(v==='d_bait'?['Opportunity-type undercover buy — lawful',12]:['Stakeout planned',8]);D.phase='watch';D.t=0;D.wait=AD.on?rnd(30,40):rnd(9,16);
  FS.target={x:D.x,y:D.y,label:'Stakeout — stay 40–140 m away, unseen'};ftoast('Stakeout on — get too close, or roll up in a marked car, and they will notice','warn')}
 function drugPed(x,y,col){const p=spawnPed('thief',x,y);p.script=1;p.fixed=0;p.sp=0;p.col=col;p.hair=pick(M.HAIR);p.drugB=1;p.majWhy='drug control act violation';FS.drugOp.ppl.push(p);return p}
 function drugUpdate(dt){const D=FS.drugOp;if(!D||D.phase==='brief'||D.phase==='done'||D.phase==='end')return;D.t+=dt;
@@ -1791,10 +1797,10 @@ function drugUpdate(dt){const D=FS.drugOp;if(!D||D.phase==='brief'||D.phase==='d
   if(D.type==='drop'){const p=drugPed(D.x,D.y+150,'#4a4f5a');p.tx=D.x;p.ty=D.y;p.step='in';ftoast('A man in a hoodie is walking toward the villa…','warn')}
   else{const a=drugPed(D.x-120,D.y,'#2a2a33'),b=drugPed(D.x+120,D.y,'#6b5a44');a.tx=D.x-8;a.ty=D.y;b.tx=D.x+8;b.ty=D.y;a.step=b.step='in';a.seller=1;ftoast('Two people are heading for the bench…','warn')}}
  for(const p of D.ppl){if(!p.script||p.gone)continue;const dx=p.tx-p.x,dy=p.ty-p.y,m=Math.hypot(dx,dy);
-  if(m>2){const st=(p.step==='out'?34:26)*dt;p.x+=dx/m*Math.min(st,m);p.y+=dy/m*Math.min(st,m);p.ang=Math.atan2(dx,-dy);p.ph+=dt*6}
+  if(m>2){const st=(p.step==='out'?(AD.on?18:34):26)*dt;p.x+=dx/m*Math.min(st,m);p.y+=dy/m*Math.min(st,m);p.ang=Math.atan2(dx,-dy);p.ph+=dt*6}
   else if(p.step==='in'){p.step='pick';p.pt=0}
-  if(p.step==='pick'){p.pt+=dt;if(p.pt>(D.type==='drop'?3:4)){p.step='out';p.has=1;p.tx=p.x+(D.type==='drop'?0:(p.seller?-1:1)*260);p.ty=p.y+(D.type==='drop'?260:40);if(!D.said){D.said=1;ftoast(D.type==='drop'?'He took something from the meter box — arrest him now!':'Package and cash changed hands — move in!','bad')}}}
-  if(p.step==='out'&&Math.hypot(p.x-D.x,p.y-D.y)>250){p.gone=1;D.pts.push(['Suspect lost',-12]);ftoast('The suspect is out of sight','bad');drugCheck()}}
+  if(p.step==='pick'){p.pt+=dt;if(p.pt>(D.type==='drop'?3:4)){p.step='out';p.has=1;p.tx=p.x+(D.type==='drop'?0:(p.seller?-1:1)*(AD.on?440:260));p.ty=p.y+(D.type==='drop'?(AD.on?440:260):40);if(!D.said){D.said=1;ftoast(D.type==='drop'?'He took something from the meter box — arrest him now!':'Package and cash changed hands — move in!','bad')}}}
+  if(p.step==='out'&&Math.hypot(p.x-D.x,p.y-D.y)>(AD.on?420:250)){p.gone=1;D.pts.push(['Suspect lost',-12]);ftoast('The suspect is out of sight','bad');drugCheck()}}
  for(const p of D.ppl)if(!p.script&&!p.gone&&!p.taken&&p.run&&Math.hypot(p.x-D.x,p.y-D.y)>520){p.gone=1;D.pts.push(['Runner got away — wanted notice issued',-10]);drugCheck()}}
 function drugNear(){const D=FS.drugOp;if(!D||PL.car)return null;for(const p of D.ppl){if(p.gone||p.taken)continue;if(Math.hypot(p.x-PL.x,p.y-PL.y)<34)return p}return null}
 function drugGrab(p){const D=FS.drugOp;if(!p.has){D.pts.push(['Arrested before the deal — not caught in the act, weak evidence',-15]);p.weak=1}
@@ -1818,11 +1824,11 @@ const GHQ={bx:5,by:2};function ghqPos(){return [(GHQ.bx*BP+5+1.5)*TS,(GHQ.by*BP+
 function GANG(){const f=S().field;f.gang=f.gang||{intel:0,busted:0};return f.gang}
 function gangIntel(n){const g=GANG();if(g.ready)return;g.intel=Math.min(100,g.intel+n);ftoast(`Black Dragon intel +${n} (${g.intel}/100)`,'good');
  if(g.intel>=100){g.ready=1;const [x,y]=ghqPos();FS.target={x,y,label:'Black Dragon office'};M.sfx('radio');radio('Organized-crime unit: search and arrest warrants issued for the Black Dragon office. Raid is a go. Assemble on site.','bad','Mumu 1, moving to the site.')}}
-function raidStart(){const g=GANG(),[x,y]=ghqPos();if(FS.raid)return;
+function raidStart(){const g=GANG(),[x,y]=ghqPos();if(FS.raid)return;const silent=AD.on;
  FS.raid={t0:FS.t,cord:0,in:0,caught:0,run:[],got:[],pts:[],men:[],done:0,esc:0};const R=FS.raid;
  for(let i=0;i<10;i++){const a=Math.PI*(.05+i*.1);R.men.push({x:x-90,y:y,tx:x-66+i*14+(i>4?20:0),ty:y-3+(i%2)*6,ph:0})}
  const bus=mkCar({x:x-60,y:y+30,ang:Math.PI/2,state:'parked',kind:'civ',vt:'rbus',l:40});bus.col='#1d2433';bus.model='SWAT truck';bus.plate='SWAT';FS.cars.push(bus);R.bus=bus;
- radio('Organized-crime unit and SWAT on scene, standing by for Mumu 1.','warn','Mumu 1, taking command.');raidMenu()}
+ radio('Organized-crime unit and SWAT on scene, standing by for Mumu 1.','warn','Mumu 1, taking command.');if(!silent)raidMenu()}
 function raidMenu(){const R=FS.raid;FS.proc={kind:'raid'};
  show(`<h3 class="dh">Black Dragon raid</h3><p class="mut">12 organized-crime detectives · 10 SWAT · executing search and arrest warrants</p>
  <div class="clue">Cordon ${R.cord?'set':'not set'} · entry ${R.in?'Done':'Standing by'} · runners caught ${R.caught}/${R.run.length}</div>
@@ -1841,6 +1847,12 @@ function raidAct(h,k){const R=FS.raid,I=FS.inside,key=h.x+','+h.y;if(!R)return;I
  if(k==='gb'){R.pts.push(['Ledger and burner phones seized — extortion and gambling records',12]);ftoast('Crime ledger secured — key evidence','good')}
  if(k==='gu'){R.pts.push(['Gambling evidence (stakes, chips) seized',6]);ftoast('Seize gambling evidence','good')}
  raidCheck()}
+function raidAuto(){const R=FS.raid;if(!R)return;const D=INMAP.gang;R.gdone=R.gdone||{};const seen={};
+ D.m.forEach((r,y)=>{for(let x=0;x<r.length;x++){const h=D.hs[r[x]];if(!h||R.gdone[x+','+y])continue;R.gdone[x+','+y]=1;const k=h[1];
+  if(k==='gm'){R.pts.push(['Gang member arrested in the act, rights read',5]);R.got.push(pick(['Kim','Lee','Park','Choi','Jung','Kang'])+'○○')}
+  else if(k==='gy'){R.pts.push(['Boss arrested — graduated force, rights read',20]);R.got.push('Black Dragon boss Kang');R.boss=1}
+  else if(!seen[k]){seen[k]=1;R.pts.push([{gz:'Safe — 300 million won in criminal proceeds seized',gb:'Ledger and burner phones seized — extortion and gambling records',gu:'Gambling evidence (stakes, chips) seized'}[k],k==='gb'?10:k==='gz'?8:5])}}});
+ M.sfx('cuff');raidEnd()}
 function raidBossFx(v){const R=FS.raid,P=FS.proc;FS.proc=null;M.RT.lock=false;M.closeModal();
  if(v==='b3'&&Math.random()<.6){R.pts.push(['Knife threat while negotiating — officer injured',-15]);ftoast('He pulled a knife from the drawer! Subdued, but an officer was hurt','bad')}
  R.gdone[P.key]=1;R.boss=1;M.sfx('cuff');R.pts.push(v==='b1'?['Boss arrested — graduated force, rights read',25]:v==='b2'?['Excessive force — gun drawn',-10]:['Boss arrested',10]);R.got.push('Black Dragon boss Kang');ftoast('Boss arrested!','good');raidCheck()}
@@ -1884,8 +1896,8 @@ const AD_WORK={theft:['Victim statement','Check nearby CCTV','Record stolen item
  phishing:['Hear what happened','Request account freeze','Record account details','Hand to investigators'],fraud:['Complainant statement','Secure evidence','Hand to investigators'],disaster:['Seal off the danger zone','Coordinate rescue with fire services','Guide evacuation'],
  event:['Check crowd flow','Control entrances','Safety announcements'],cyber:['Capture evidence screens','Secure access logs','Hand to cyber unit']};
 function adWorkLines(call){return AD_WORK[call.type]||(call.scene?['Protect the rear with lights and triangle','Check injuries · call 119','Photos · dashcam footage','Request tow']:['Check the scene','Take statements','Record actions'])}
-function adCar(){if(PL.car)return true;const lc=FS.cars.filter(c=>c.kind==='police'&&c.state==='parked').sort((a,b)=>Math.hypot(a.x-PL.x,a.y-PL.y)-Math.hypot(b.x-PL.x,b.y-PL.y))[0];
- if(!lc)return false;if(Math.hypot(lc.x-PL.x,lc.y-PL.y)<26){apStop();enter(lc);return true}
+function adCar(){if(PL.car)return true;const lc=FS.cars.filter(c=>c.kind==='police'&&c.state==='parked'&&!c.dead).sort((a,b)=>Math.hypot(a.x-PL.x,a.y-PL.y)-Math.hypot(b.x-PL.x,b.y-PL.y))[0];
+ if(!lc||(ADO('adBoard')&&Math.hypot(lc.x-PL.x,lc.y-PL.y)>500)){if(ADO('adBoard')){boardAny();return !!PL.car}return false}if(Math.hypot(lc.x-PL.x,lc.y-PL.y)<26){apStop();enter(lc);return true}
  if(!AP.on||!AP.dest||Math.hypot(AP.dest[0]-lc.x,AP.dest[1]-lc.y)>30){AD.st='Walking to patrol car';apGo(lc.x+12,lc.y,{onArrive:()=>{if(lc.state==='parked'&&Math.hypot(lc.x-PL.x,lc.y-PL.y)<30)enter(lc)}})}return false}
 function adGo(x,y,r,label,walkOk){const d=Math.hypot(x-PL.x,y-PL.y);AD.st=label;if(AD.gl!==label||!AD.gp||Math.hypot(AD.gp[0]-x,AD.gp[1]-y)>40){AD.gl=label;AD.gp=[x,y];AD.gt=FS.t}
  if(d<r||(!PL.car&&d<70&&FS.t-AD.gt>8)){if(AP.on)apStop();return true}
@@ -1920,6 +1932,16 @@ function adUpdate(dt){if(!AD.on)return;AD.think-=dt;if(AD.hold>0){AD.hold-=dt}
  const pend=FS.calls.find(c=>c.maj&&c.maj.arrested&&Math.hypot(c.x-PL.x,c.y-PL.y)<400);
  if(FS.custody&&pend)return adMaj(pend);
  if(FS.custody){if(PL.car)PL.car.siren=false;adGo(STN.x+64,STN.y+100,20,'Transporting suspect');return}
+ // 6b. drug ops
+ const D=FS.drugOp;if(D&&ADO('adDrug')){if(D.phase==='brief'){drugFx('d_watch');return}
+  const tg=D.ppl.find(p=>!p.gone&&!p.taken&&(p.has||(p.run&&!p.script)));
+  if(tg){if(!adGo(tg.x,tg.y,30,tg.has?'Drug arrest in the act':'Chasing a runner',true))return;if(PL.car&&!adStopCar())return;drugAuto(tg);return}
+  const a=Math.atan2(PL.y-D.y,PL.x-D.x)||0;const wx=D.x+Math.cos(a)*100,wy=D.y+Math.sin(a)*100;if(PL.car&&Math.hypot(D.x-PL.x,D.y-PL.y)<380){if(!adStopCar())return}
+  adGo(wx,wy,24,`Drug stakeout · suspicion ${Math.round(D.sus)}%`,true);return}
+ // 6c. gang raid
+ if(ADO('adGang')&&(FS.raid||GANG().ready)){const [hx,hy]=ghqPos();if(!adGo(hx,hy+20,30,'Commanding the Black Dragon raid',true))return;if(PL.car&&!adStopCar())return;
+  if(!FS.raid){raidStart();return}const R=FS.raid;if(!R.cord){raidFx('r_cord');return}if(!R.in){raidFx('r_go');return}
+  if(R.run.some(p=>!p.gone)){return}if(FS.t-(R.adT||(R.adT=FS.t))>8)raidAuto();AD.st='Arrests and seizures inside the office';return}
  // 2
  if(su&&su.state==='flee'){if(!adCar())return;AD.st='Pursuing fleeing car';PL.car.siren=true;if(!AP.on||AP.follow!==su)apGo(su.x,su.y,{follow:su});return}
  if(su&&su.state==='caught'){if(!adGo(su.x+Math.cos(su.ang)*14,su.y+Math.sin(su.ang)*14,22,'Approaching stopped car'))return;if(!adStopCar())return;AD.st='Suspect arrest';if(AD.job!==su){AD.job=su;AD.t=FS.t}if(FS.t-AD.t>2.2){AD.job=null;adArrestCar(su)}return}
@@ -1954,9 +1976,13 @@ function adUpdate(dt){if(!AD.on)return;AD.think-=dt;if(AD.hold>0){AD.hold-=dt}
   if(FS.t-AD.t>W.length*4){AD.job=null;resolveCall(call,'Mumu 1',.8)}return}
  // 9
  const h=S().min/60;if(A.crew&&(h>=22||h<3)&&!FS.cp&&FS.t>(AD.cpT||60)&&!PL.car){AD.cpT=FS.t+240;btn('cp');if(FS.cp){AD.cpGoal=10+ri(0,6);return}}
+ // 9b. parking & stops
+ if(ADO('adPark')){const ip=FS.cars.filter(c=>c.illegal&&!c.ticket&&!c.dead).sort((a,b)=>Math.hypot(a.x-PL.x,a.y-PL.y)-Math.hypot(b.x-PL.x,b.y-PL.y))[0];if(ip){if(!adGo(ip.x+12,ip.y,22,'Parking enforcement',true))return;if(PL.car&&!adStopCar())return;if(AD.job!==ip){AD.job=ip;AD.t=FS.t}if(FS.t-AD.t>3){AD.job=null;ip.ticket=1;S().field.tickets=(S().field.tickets||0)+1;FS.score+=3;M.earn(40);me(`Illegal parking ${ip.plate||''} parking ticket issued.`)}return}}
+ if(ADO('adStop')&&!PL.car&&FS.t>(AD.stopT||0)){const pd=FS.peds.find(o=>o.kind==='ped'&&!o.gone&&!o.talked&&Math.hypot(o.x-PL.x,o.y-PL.y)<60);if(pd){AD.stopT=FS.t+45;pd.talked=1;const w=Math.random()<.06;if(w){pd.kind='thief';pd.state='caught';pd.wantedWhy=pick(WANTED);radio(`Mumu 1, during a stop: ${pd.wantedWhy} subject confirmed. In custody.`,'bad')}else{FS.score+=2;me('Stop — ID checked with consent, nothing found.')}return}}
  // 10
  if(PL.car)PL.car.siren=false;
- if(!AP.on){if(!adCar())return;let k=0,x,y;do{x=clamp(Math.round((PL.x-32)/BW)+ri(-4,4),0,NB)*BW+32;y=clamp(Math.round((PL.y-32)/BW)+ri(-4,4),0,NB)*BW+32;k++}while(Math.hypot(x-PL.x,y-PL.y)<300&&k<10);
+ if(!AP.on){if(!adCar())return;let k=0,x,y;const hot=ADO('adHot')?S().dist.slice().sort((a,b)=>(b.crime-b.sat*.3)-(a.crime-a.sat*.3))[0]:null,hb=hot?blocksOf(hot.id):[];
+  if(hb.length&&Math.random()<.6){const [bx,by]=pick(hb);x=bx*BW+32;y=by*BW+32;AD.hot=hot.id}else do{x=clamp(Math.round((PL.x-32)/BW)+ri(-4,4),0,NB)*BW+32;y=clamp(Math.round((PL.y-32)/BW)+ri(-4,4),0,NB)*BW+32;k++}while(Math.hypot(x-PL.x,y-PL.y)<300&&k<10);
   AD.st=`${dname(distAt(x,y))}  area patrol`;apGo(x,y)}}
 function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S().set.country)ctryPanel();else entryPanel();return}rankChk();storyTick();if(FS.t>(FS.dlT||0)){FS.dlT=FS.t+1;dailyTick()}
  if(FS.drone){FS.drone.t-=dt;if(FS.drone.t<=0)FS.drone=null}if(FS.tz){FS.tz.t-=dt;if(FS.tz.t<=0)FS.tz=null}
@@ -1981,7 +2007,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
   ofcMove(o,tx,ty,sp,dt)});
  if(FS.order&&FS.order.k==='search'&&!th&&FS.t>(FS.order.nx||0)){FS.order.nx=FS.t+rnd(14,24);if(Math.random()<.45&&FS.squad.length){const o=pick(FS.squad);if(!o.in){const p=spawnPed('thief',o.x+rnd(-30,30),o.y+rnd(-30,30));if(solid(p.x,p.y)){p.x=o.x;p.y=o.y}p.run=1;p.fixed=0;FS.footSus=p;M.sfx('whistle');radio(`${o.name}, suspicious person ran during a stop! In pursuit!`,'bad')}}}
  teamEquip(dt);
- svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&!AD.on&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
+ svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
  cityLife(dt);
  escortUpdate(dt,A);
  for(const c of FS.cars)if(c.state==='sup')supCar(c,dt);
@@ -2286,7 +2312,7 @@ function autoPanel(){const a=S().set.auto=Object.assign({},AUTO_D,S().set.auto||
  const tg=(k,t,sub)=>opt('t-'+k,(a[k]?'☑ ':'☐ ')+t,sub);
  show(`<h3 class="dh">Police automation</h3><p class="mut">Higher rank lets you command more officers. Current rank: ${PRANK[r]}.</p>
  ${row('squad','Squad officers',' ')}${row('escort','Escort car',' ')}${row('crew','Checkpoint team',' ')}${row('sup','Radio backup cars',' ')}
- <div class="lst">${tg('cp','Checkpoint team tests automatically','The team screens, rinses, tests and decides on stopped cars')}${tg('arrest','Squad chases & arrests','Chase, tackle and cuff suspects on foot')}${tg('backup','Auto backup for fleeing cars','Backup cars launch automatically when a car flees')}${tg('chat','Automatic radio reports','Unit reports over the radio')}${opt('cmdp','Back to command')}${opt('close','Close')}</div>`);FS.proc={kind:'auto'}}
+ <div class="lst">${tg('cp','Checkpoint team tests automatically','The team screens, rinses, tests and decides on stopped cars')}${tg('arrest','Squad chases & arrests','Chase, tackle and cuff suspects on foot')}${tg('backup','Auto backup for fleeing cars','Backup cars launch automatically when a car flees')}${tg('chat','Automatic radio reports','Unit reports over the radio')}<p><b>Auto duty scope</b> (Mumu 1 AI)</p>${tg('adDrug','Drug stakeouts & arrests in the act','On a tip: keep stakeout distance → arrest at the deal → seize and test')}${tg('adGang','Command gang raids','When warrants arrive: cordon → show warrant, enter → arrests and seizures')}${tg('adPark','Parking enforcement','Warn or ticket sidewalk parking on patrol')}${tg('adStop','Stops on patrol','Ask suspicious passers-by for ID, with consent')}${tg('adHot','Patrol high-crime areas first','Patrol the least safe districts first')}${tg('adBoard','Auto-board for dispatches','For far trips, find a patrol car or get a reserve car')}${opt('cmdp','Back to command')}${opt('close','Close')}</div>`);FS.proc={kind:'auto'}}
 function radioPanel(){
  const L=FS.calls.map(c=>{const n=c.type==='bolo'?`Wanted car ${c.car?c.car.plate:''}`:M.CT[c.type].n;const d=Math.round(Math.hypot(c.x-PL.x,c.y-PL.y)*PX2M);return opt('go'+c.id,`${n} · ${dname(c.type==='bolo'?distAt(c.x,c.y):c.dist)}`,`${d}m${c.type!=='bolo'?' · Left '+M.tm(c.left):''} — tap to set GPS`)}).join('');
  const f=S().field,du=f.dui;
@@ -2490,5 +2516,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('Calls handled',(f.calls||0)-h.calls+' ')}${row('Traffic accident',(f.acc||0)-h.acc+' ')}${row('Arrests & transport',(f.arrests||0)-h.arr+' ')}${row('Breath test',(du.checked||0)-h.chk+' ')}${row('DUI caught (suspension/revocation)',((du.susp||0)+(du.rev||0))-h.det+' ')}${row('Tickets issued',(f.tickets||0)-h.tk+' ')}${row('Budget change',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">Your field score rises the more you follow procedure and look after public safety.</p><div class="row"><button class="btn pri" data-a="mclose">To the station</button></div>`)}
 }
-window.FIELD={startCall,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={startCall,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }
