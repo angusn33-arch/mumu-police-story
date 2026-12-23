@@ -233,7 +233,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'1.34.0',date:'2026-12-24',time:'07:30',build:'046'};
+const VER={v:'1.35.0',date:'2026-12-24',time:'08:30',build:'047'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -488,25 +488,43 @@ const SC=new Map();
 function paint(g,P,flip){const h=g.length,w=g[0].length,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');for(let y=0;y<h;y++)for(let i=0;i<w;i++){const ch=g[y][i];if(ch==='.')continue;x.fillStyle=P[ch]||'#f0f';x.fillRect(flip?w-1-i:i,y,1,1)}c._g=g;c._P=P;c._f=flip;return c}
 /* 캐릭터 HD 화질: 4배 해상도로 다시 그리기 — 매끄러운 윤곽(Scale2x×2), 재질별 하이라이트·그림자, 눈 반짝임, 얇은 외곽선 */
 const HDC=new WeakMap();
-function HDof(c){if(!c||!c._g)return c;let o=HDC.get(c);if(o)return o;const g0=c._g,P=c._P,fl=c._f,h=g0.length,w=g0[0].length,K=4;
+function HDof(c){if(!c||!c._g)return c;let o=HDC.get(c);if(o)return o;const g0=c._g,P=c._P,fl=c._f,h=g0.length,w=g0[0].length,K=6;
  const G=[];for(let y=-1;y<=h;y++){const r=[];for(let x=-1;x<=w;x++){const sx=fl?w-1-x:x;r.push(y<0||y>=h||x<0||x>=w?'.':(g0[y][sx]||'.'))}G.push(r)}
  const GH=G.length,GW=G[0].length,WW=GW*K,HH=GH*K;o=document.createElement('canvas');o.width=WW;o.height=HH;const ox=o.getContext('2d'),id=ox.createImageData(WW,HH),d=id.data;
  const at=(x,y)=>y<0||y>=GH||x<0||x>=GW?'.':G[y][x];
  const hex=q=>{const n=parseInt(q.slice(1),16);return [n>>16,n>>8&255,n&255]},C={};const col=ch=>C[ch]||(C[ch]=hex(P[ch]||'#ff00ff'));
  const put=(X,Y,r,g,b,a)=>{const i=(Y*WW+X)*4;d[i]=r;d[i+1]=g;d[i+2]=b;d[i+3]=a};
  const solid=new Uint8Array(WW*HH);
- for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const ch=G[y][x];if(ch==='.')continue;const [r0,g0c,b0]=col(ch),flat='KOEeb'.includes(ch);
+ // depth of each cell inside its colour region (from top) -> soft vertical gradient per material
+ const dep=G.map((r,y)=>r.map((ch,x)=>{let k=0;while(k<6&&at(x,y-k-1)===ch)k++;return k}));
+ const run=G.map((r,y)=>r.map((ch,x)=>{let k=0;while(k<8&&at(x,y+k+1)===ch)k++;return k}));
+ const hs=(x,y)=>{let n=(x*374761393+y*668265263)|0;n=(n^(n>>>13))*1274126177|0;return ((n^(n>>>16))&255)/255};
+ for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const ch=G[y][x];if(ch==='.')continue;const [r0,g0c,b0]=col(ch),flat='KOEeb'.includes(ch),cloth='ULHkW'.includes(ch),skin=ch==='S',hair=ch==='h';
   const up=at(x,y-1)!==ch,dn=at(x,y+1)!==ch,lf=at(x-1,y)!==ch,rt=at(x+1,y)!==ch;
+  const cu=at(x,y-1)==='.',cd=at(x,y+1)==='.',cl=at(x-1,y)==='.',cr=at(x+1,y)==='.';
+  const tot=dep[y][x]+run[y][x]+1;
   for(let yy=0;yy<K;yy++)for(let xx=0;xx<K;xx++){
-   // 바깥 모서리 둥글게(실루엣만)
-   const cu=at(x,y-1)==='.',cd=at(x,y+1)==='.',cl=at(x-1,y)==='.',cr=at(x+1,y)==='.';
-   if((cu&&cl&&yy===0&&xx===0)||(cu&&cr&&yy===0&&xx===K-1)||(cd&&cl&&yy===K-1&&xx===0)||(cd&&cr&&yy===K-1&&xx===K-1))continue;
-   let f=0;if(!flat){if(up&&yy===0)f+=.16;if(lf&&xx===0)f+=.08;if(dn&&yy===K-1)f-=.2;if(rt&&xx===K-1)f-=.1;if(yy===1&&xx===1&&up&&lf)f+=.1}
+   // rounded silhouette corners (2px chamfer at K=6)
+   const ce=(a,b)=>a+b<2;
+   if((cu&&cl&&ce(yy,xx))||(cu&&cr&&ce(yy,K-1-xx))||(cd&&cl&&ce(K-1-yy,xx))||(cd&&cr&&ce(K-1-yy,K-1-xx)))continue;
+   let f=0;
+   if(!flat){
+    const v=(dep[y][x]*K+yy+.5)/(tot*K); // 0 top .. 1 bottom within region
+    f+=.13-.3*v;                               // top-lit gradient
+    if(up&&yy<2)f+=yy?.07:.14;if(lf&&xx<2)f+=xx?.04:.08;
+    if(dn&&yy>=K-2)f-=yy===K-1?.2:.1;if(rt&&xx>=K-2)f-=xx===K-1?.12:.06;
+    if(cloth){f+=(hs(x*K+xx,y*K+yy)-.5)*.06;if((xx+yy*2)%7===0)f-=.03}
+    if(hair&&(xx+yy)%4===0&&v<.6)f+=.12;
+    if(skin&&v>.55&&(G[y][x-1]==='S'||G[y][x+1]==='S')){f-=.03}
+   }
    let r=r0,g=g0c,b=b0;if(f>0){r+=(255-r)*f;g+=(255-g)*f;b+=(255-b)*f}else if(f<0){r*=1+f;g*=1+f;b*=1+f}
-   if(ch==='E'&&yy===0&&xx===0){r=g=b=255}
-   if(ch==='Y'&&yy===0&&xx===1){r=255;g=255;b=225}
-   const X=x*K+xx,Y=y*K+yy;put(X,Y,r,g,b,255);solid[Y*WW+X]=1}}
- for(let Y=0;Y<HH;Y++)for(let X=0;X<WW;X++){if(solid[Y*WW+X])continue;let n=false;for(let dy=-2;dy<=2&&!n;dy++)for(let dx=-2;dx<=2;dx++){if(dx*dx+dy*dy>5)continue;const yy=Y+dy,xx=X+dx;if(yy>=0&&yy<HH&&xx>=0&&xx<WW&&solid[yy*WW+xx]){n=true;break}}if(n)put(X,Y,11,13,20,255)}
+   if(skin&&at(x,y+1)==='M'&&yy>=K-2){r=Math.min(255,r+10);g*=.94;b*=.94}
+   if(skin&&dep[y][x]===0&&at(x,y-1)!=='.'&&at(x,y-1)!=='S'&&yy<2){r*=.82;g*=.8;b*=.8} // hat/hair shadow on face
+   if(ch==='E'){if(yy<2&&xx<2){r=g=b=255}else if(yy>=K-2){r=34;g=38;b=70}}
+   if(ch==='Y'&&yy<2&&xx>=1&&xx<=3){r=255;g=255;b=225}
+   if(ch==='R'&&yy<2){r=Math.min(255,r+40);g=Math.min(255,g+40);b=Math.min(255,b+40)}
+   const X=x*K+xx,Y=y*K+yy;put(X,Y,r|0,g|0,b|0,255);solid[Y*WW+X]=1}}
+ for(let Y=0;Y<HH;Y++)for(let X=0;X<WW;X++){if(solid[Y*WW+X])continue;let n=0;for(let dy=-3;dy<=3&&n<2;dy++)for(let dx=-3;dx<=3;dx++){const q=dx*dx+dy*dy;if(q>10)continue;const yy=Y+dy,xx=X+dx;if(yy>=0&&yy<HH&&xx>=0&&xx<WW&&solid[yy*WW+xx]){n=q<=5?2:Math.max(n,1);if(n===2)break}}if(n===2)put(X,Y,11,13,20,255);else if(n===1)put(X,Y,11,13,20,110)}
  ox.putImageData(id,0,0);o.dw=w+2;o.dh=h+2;HDC.set(c,o);return o}
 window.HDof=HDof;
 function sprite(L,view,frame,pose,flip){
