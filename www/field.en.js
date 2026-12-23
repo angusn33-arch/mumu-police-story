@@ -10,9 +10,9 @@ const TS=16,BP=14,NB=12,BW=BP*TS,MT=NB*BP+4,MPX=MT*TS;
 const DV=[[1,0],[0,1],[-1,0],[0,-1]],DA=[Math.PI/2,Math.PI,-Math.PI/2,0];
 function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const R=mul(20261218),rr=(a,b)=>a+R()*(b-a),rp=a=>a[Math.floor(R()*a.length)];
-const DMAP=['HHKCCDDAAHHP','HHSCCDDAAHHK','HPPBCNNAMCCH','HPPXJNNACSCH','HHPKCNTTFCHH','IHHSCCTTHPPH','IIHHCBPTHPPS','IIIHHPPTHHCB','IIHFHHKHCMHH','IIHHSCCHCCNH','IIPPHHCHHKGH','IIPPHHHHHHPP'];
-const DK={J:'jail',G:'acad',F:'fire',M:'hosp',H:'home',C:'comm',D:'dept',A:'airport',S:'subway',P:'park',B:'bank',N:'night',X:'station',K:'school',T:'tour',I:'ind'};
-const dname=id=>id==='jail'?(CTRY()==='us'?'Mumu County Jail':'Mumu Detention Center'):id==='station'?(CTRY()==='us'?'Mumu Police Department':'Mumu Police Station'):id==='acad'?(CTRY()==='us'?'Police Academy':'Police Academy'):id==='fire'?'Fire station':id==='hosp'?'Mumu University Hospital':((S().dist.find(d=>d.id===id)||{}).n||id);
+const DMAP=['HHKCCDDAAHHP','HHSCCDDAAHHK','HPPBCNNAMCCH','HPQXJNNACSCH','HHPKCNTTFCHH','IHHSCCTTHPPH','IIHHCBPTHPPS','IIIHHPPTHHCB','IIHFHHKHCMHH','IIHHSCCHCCNH','IIPPHHCHHKGH','IIPPHHHHHHPP'];
+const DK={Q:'phosp',J:'jail',G:'acad',F:'fire',M:'hosp',H:'home',C:'comm',D:'dept',A:'airport',S:'subway',P:'park',B:'bank',N:'night',X:'station',K:'school',T:'tour',I:'ind'};
+const dname=id=>id==='jail'?(CTRY()==='us'?'Mumu County Jail':'Mumu Detention Center'):id==='station'?(CTRY()==='us'?'Mumu Police Department':'Mumu Police Station'):id==='acad'?(CTRY()==='us'?'Police Academy':'Police Academy'):id==='fire'?'Fire station':id==='hosp'?'Mumu University Hospital':id==='phosp'?'Mumu Police Hospital':((S().dist.find(d=>d.id===id)||{}).n||id);
 const distAt=(x,y)=>DK[DMAP[clamp(Math.floor(y/BW),0,NB-1)][clamp(Math.floor(x/BW),0,NB-1)]];
 const M2KM=0.68,PX2M=.19;
 
@@ -39,7 +39,7 @@ const USQ=[['In the US, driving at 0.08% BAC or above means…',['Arrest for DUI
 const TT=new Uint8Array(MT*MT),SOL=new Uint8Array(MT*MT),ti=(x,y)=>y*MT+x;
 const rx=t=>t>=NB*BP?t-NB*BP:t%BP;
 const isRoadT=(tx,ty)=>rx(tx)<4||rx(ty)<4;
-const JAIL={x:0,y:0};const BLD=[],TREES=[],LAMPS=[],PLANES=[],FIREST=[],HOSP=[],ACAD=[];
+const JAIL={x:0,y:0},PH={x:0,y:0};const BLD=[],TREES=[],LAMPS=[],PLANES=[],FIREST=[],HOSP=[],ACAD=[];
 for(let ty=0;ty<MT;ty++)for(let tx=0;tx<MT;tx++){
  if(isRoadT(tx,ty)){TT[ti(tx,ty)]=0;continue}
  const lx=tx%BP,ly=ty%BP;TT[ti(tx,ty)]=(lx===4||lx===13||ly===4||ly===13)?1:2;
@@ -55,6 +55,7 @@ for(let by=0;by<NB;by++)for(let bx=0;bx<NB;bx++){
  if(k==='C'){setT(bx,by,0,0,8,8,4);addB(bx,by,0,0,4,8,rr(6,10),'#6f88aa',rp(['#56657a','#4a5566','#606a78']),'tower');addB(bx,by,5,0,3,rr(3,6)|0,rr(4,7),'#8c95a3','#6a7280','tower')}
  if(k==='D'){setT(bx,by,0,0,8,8,4);addB(bx,by,0,0,8,6,6.5,'#cdb88c','#a3916a','dept')}
  if(k==='A'){setT(bx,by,0,0,8,8,7);addB(bx,by,0,0,8,2,2,'#d9dde6','#9aa7bd','term');PLANES.push([(bx*BP+9)*TS,(by*BP+10)*TS])}
+ if(k==='Q'){setT(bx,by,0,0,8,8,4);addB(bx,by,0,0,6,6,5,'#eef1f6','#dfe5ef','phosp');addB(bx,by,6,0,2,4,2,'#e2e7ef','#c9d1de','phosp');PH.x=(bx*BP+8)*TS;PH.y=(by*BP+11)*TS+8;HOSP.push([PH.x,PH.y])}
  if(k==='S'){setT(bx,by,0,0,8,8,4);addB(bx,by,3,3,2,2,1,'#2f8a5a','#256d48','subway')}
  if(k==='P'){setT(bx,by,0,0,8,8,2);setT(bx,by,2,2,4,3,5)}
  if(k==='B'){setT(bx,by,0,0,8,8,4);addB(bx,by,1,1,6,4,4,'#e6dcc0','#b8a77a','bank')}
@@ -268,7 +269,9 @@ function thiefAI(p,dt){
  for(const a of [Math.sin(FS.t*1.3)*.4,.45,-.45,.9,-.9,1.35,-1.35,1.8,-1.8,2.3,-2.3,2.8]){const c=Math.cos(a),s2=Math.sin(a),vx=dx*c-dy*s2,vy=dx*s2+dy*c;if(free(p.x+vx*st,p.y+vy*st)){p.x+=vx*st;p.y+=vy*st;p.ang=Math.atan2(vx,-vy);break}}
  p.ph+=dt*12;
  const dp=Math.hypot(p.x-PL.x,p.y-PL.y);let by=null;
+ if(p.state==='fight')return;
  if(!PL.car&&dp<((SK().ctrl||0)>=70?15:10))by='Tackled';else if(PL.car&&dp<26&&Math.hypot(PL.car.vx,PL.car.vy)<80)by='Blocked with the patrol car';else if(FS.mumuOn&&!PL.car&&Math.hypot(p.x-MU.x,p.y-MU.y)<9)by='Mumu blocked the way';else{const o=ofcNear(p.x,p.y,9);if(o){by=`${o.name} took them down`;p.by=o}}
+ if(by&&!by.startsWith('Patrol car')&&!p.fought&&Math.random()<.7){p.fought=1;brawlStart(p,p.sn||'fleeing suspect');return}
  if(by){p.state='caught';p.run=0;p.fixed=1;FS.footSus=null;M.sfx('win');ftoast(`Suspect ${by}! Go over and arrest`,'good');if(by.startsWith('Mumu'))M.sfx('bark');if(p.by&&AS().arrest)later(3,()=>autoArrestPed(p,p.by));return}
  if(dp>450){p.lost=(p.lost||0)+dt;if(p.lost>12&&(p.cctv||0)<2){p.cctv=(p.cctv||0)+1;p.lost=0;radio(`CCTV control center to Mumu 1, fleeing suspect moving through alleys toward ${dname(distAt(p.x,p.y))} . Tracking on camera.`,'warn','Mumu 1, copy. Continuing pursuit.')}if(p.lost>15){p.gone=1;FS.footSus=null;FS.score-=8;radio('Lost the suspect on foot','bad')}}else p.lost=0;
 }
@@ -382,6 +385,38 @@ function callUnit(){const su=FS.suspect;if(!su||su.state!=='flee')return false;c
 
 
 
+
+/* ---------- real-time fights / police hospital ---------- */
+function fighters(){return FS.peds.filter(p=>p.state==='fight'&&!p.gone)}
+function brawlStart(p,why){if(p.state==='fight')return;p.state='fight';p.run=0;p.fixed=1;p.fhp=p.fmax=p.kind==='gang'?140:rnd(70,110);p.atkT=FS.t+.8;p.stun=0;FS.footSus=null;
+ M.sfx('thud');ftoast(`⚔ ${why||'Suspect'} is fighting back! Get close and use [Subdue] to strike, or tase them`,'bad');radio('Mumu 1, suspect fighting back! Requesting nearby units!','bad','Dispatch, sending nearby units.')}
+function dmgFx(x,y,t,col){(FS.dmgT=FS.dmgT||[]).push({x,y,t,c:col||'#ff5a4a',T:FS.t})}
+function brawlUpdate(dt){const F=fighters();if(!F.length){for(const o of allOfc())if(o.ohp!=null&&o.ohp<100&&!o.down)o.ohp=Math.min(100,o.ohp+dt*1.5);if(!PL.down&&PL.hp!=null&&PL.hp<100)PL.hp=Math.min(100,PL.hp+dt*1.5)}if(!F.length&&!(FS.hurt||[]).length&&!PL.down)return;
+ const offs=allOfc().filter(o=>!o.down&&!o.hosp);
+ for(const p of F){if(p.stun>0){p.stun-=dt;p.ph+=dt*2;continue}
+  const tg=[...offs.map(o=>[o,Math.hypot(o.x-p.x,o.y-p.y)]),...(!PL.car&&!PL.down?[[PL,Math.hypot(PL.x-p.x,PL.y-p.y)]]:[])].sort((a,b2)=>a[1]-b2[1])[0];
+  if(!tg||tg[1]>150){p.state='';p.run=1;p.fixed=0;p.fought=1;FS.footSus=p;ftoast('🏃 The suspect breaks free and runs! Pursue!','bad');continue}const [o,d]=tg;
+  if(d>13){const dx=o.x-p.x,dy=o.y-p.y;p.x+=dx/d*55*dt;p.y+=dy/d*55*dt;p.ang=Math.atan2(dx,-dy);p.ph+=dt*6}
+  else if(FS.t>p.atkT){p.atkT=FS.t+rnd(.7,1.2);const dm=ri(5,11)*(p.kind==='gang'?1.4:1)*(o===PL&&GR('vest')?.55:1);p.punch=FS.t;M.sfx('thud');
+   if(o===PL){PL.hp=(PL.hp??100)-dm;dmgFx(PL.x,PL.y-18,'-'+Math.round(dm),'#ff3030');FS.shake=3;if(PL.hp<=0)plDown()}else{o.ohp=(o.ohp??100)-dm;dmgFx(o.x,o.y-18,'-'+Math.round(dm));if(o.ohp<=0)ofcDown(o)}}
+  // partners join the fight
+  for(const q of offs){const dq=Math.hypot(q.x-p.x,q.y-p.y);if(dq<160){if(dq>12)ofcMove(q,p.x,p.y,85,dt);else if(FS.t>(q.hitT||0)){q.hitT=FS.t+rnd(.7,1.1);const dm=ri(7,13);p.fhp-=dm;dmgFx(p.x,p.y-18,'-'+dm,'#ffd23a');q.swing=FS.t;M.sfx('thud')}}}
+  if(AD.on&&!PL.car&&Math.hypot(PL.x-p.x,PL.y-p.y)<16&&FS.t>(FS.adHit||0)){FS.adHit=FS.t+.6;brawlHit(p)}
+  if(p.fhp<=0){p.state='caught';p.fixed=1;p.run=0;M.sfx('win');ftoast('🔗 Subdued and cuffed! Walk up to process the arrest','good');FS.score+=6;FS.fightW=(FS.fightW||0)+1;if(AS().arrest){const q=offs[0];if(q)later(2,()=>autoArrestPed(p,q))}}}
+ // injured: transport, treat, return
+ for(const o of FS.hurt||[]){if(o.hosp&&FS.t>o.hosp){o.hosp=0;o.down=0;o.ohp=100;o.gone=0;o.x=PH.x;o.y=PH.y+6;o.in=0;radio(`Mumu Police Hospital: ${o.name} officer treated and returning to duty.`,'good');ftoast(`🏥 ${o.name} officer treated — back on duty`,'good');o.healed=1}}
+ FS.hurt=(FS.hurt||[]).filter(o=>!o.healed);
+ if(PL.down&&FS.t>PL.down){PL.down=0;PL.hp=100;ftoast('🏥 Treated at Mumu Police Hospital — back on duty','good')}
+ FS.dmgT=(FS.dmgT||[]).filter(e=>FS.t-e.T<1)}
+function brawlHit(p,taser){const dm=taser?ri(30,40):ri(12,18)+((SK().ctrl||0)>=70?5:0);p.fhp-=dm;if(taser){p.stun=3;M.sfx('shutter');dmgFx(p.x,p.y-18,'⚡ Stunned','#7fd3ff')}else{M.sfx('thud');dmgFx(p.x,p.y-18,'-'+dm,'#ffd23a')}PL.swing=FS.t;p.x+=Math.sin(PL.ang)*3;p.y-=Math.cos(PL.ang)*3}
+function ofcDown(o){o.down=1;o.ohp=0;M.sfx('fail');ftoast(`🚑 ${o.name} officer injured! Transporting to the police hospital`,'bad');radio(`Mumu 1, officer injured! Request ambulance to Mumu Police Hospital.`,'bad','Dispatch, 119 en route. Police hospital notified.');
+ (FS.hurt=FS.hurt||[]).push(o);svcSpawn('amb',o.x,o.y,{pat:o,police:1});o.hosp=FS.t+rnd(70,110);FS.score-=4}
+function plDown(){PL.hp=0;PL.down=FS.t+20;FS.score-=10;M.sfx('fail');for(const p of fighters()){p.state='';p.run=1;p.fixed=0;FS.footSus=p}
+ radio('Mumu 1 is down! Mumu 1 is down! Rush to the police hospital!','bad','Dispatch, ambulance rolling. Nearby units pursuing the suspect.');ftoast('🏥 You were taken to Mumu Police Hospital — back in 20 seconds','bad');PL.x=PH.x;PL.y=PH.y+10}
+function drawBrawl(){for(const p of FS.peds){if(p.state!=='fight'||p.gone)continue;const x=Math.round(p.x-vx0),y=Math.round(p.y-vy0)-24;const w=20,f=Math.max(0,p.fhp/p.fmax);b.fillStyle='#0b0d14';b.fillRect(x-w/2-1,y-1,w+2,4);b.fillStyle=f>.5?'#ff5a4a':'#ff9a3a';b.fillRect(x-w/2,y,w*f|0,2);if(p.stun>0&&((FS.t*8)|0)%2){b.fillStyle='#7fd3ff';b.fillRect(x-2,y-6,4,3)}if(FS.t-(p.punch||0)<.15){b.fillStyle='#fff';b.fillRect(x+4,y+10,3,3)}}
+ for(const o of allOfc()){if(o.ohp!=null&&o.ohp<100&&!o.down){const x=Math.round(o.x-vx0),y=Math.round(o.y-vy0)-24,f=o.ohp/100;b.fillStyle='#0b0d14';b.fillRect(x-9,y-1,18,4);b.fillStyle='#4aa8ff';b.fillRect(x-8,y,16*f|0,2)}if(FS.t-(o.swing||0)<.15){const x=Math.round(o.x-vx0),y=Math.round(o.y-vy0);b.strokeStyle='#e8e8e8';b.lineWidth=1.5;b.beginPath();b.moveTo(x,y-10);b.lineTo(x+Math.sin(o.ang||0)*12,y-10-Math.cos(o.ang||0)*12);b.stroke()}}
+ if(!PL.car&&(PL.hp??100)<100){const x=Math.round(PL.x-vx0),y=Math.round(PL.y-vy0)-26,f=Math.max(0,PL.hp)/100;b.fillStyle='#0b0d14';b.fillRect(x-11,y-1,22,4);b.fillStyle=f>.4?'#3fe07a':'#ff3030';b.fillRect(x-10,y,20*f|0,2)}
+ for(const e of FS.dmgT||[]){const a=1-(FS.t-e.T);b.save();b.globalAlpha=Math.max(0,a);b.font='bold 7px sans-serif';b.textAlign='center';b.fillStyle='#000';b.fillText(e.t,Math.round(e.x-vx0)+.5,Math.round(e.y-vy0-(FS.t-e.T)*14)+.5);b.fillStyle=e.c;b.fillText(e.t,Math.round(e.x-vx0),Math.round(e.y-vy0-(FS.t-e.T)*14));b.restore()}}
 /* ---------- patrol car PA ---------- */
 function paCall(manual){if(!PL.car||!PL.car.siren)return;if(!manual&&FS.t-(FS.paT||-99)<7)return;if(FS.t-(FS.paT||-99)<1.5)return;FS.paT=FS.t;
  const ln=pick(['Emergency response! Clear the way!','Vehicle ahead, pull to the right!','Pedestrians, please stop!','Police vehicle coming through. Move aside!']);
@@ -706,6 +741,7 @@ function context(){
  if(PL.car)return null;
  if(inStation(PL.x,PL.y)&&!FS.custody)return {t:'🏢 Go inside the station',f:()=>inEnter('station')};
  if(!PL.car&&Math.hypot(PL.x-JAIL.x,PL.y-JAIL.y)<30)return {t:'🏛 Enter the jail',f:()=>inEnter('prison')};
+ if(!PL.car){const fp=fighters().map(p=>[Math.hypot(p.x-PL.x,p.y-PL.y),p]).filter(q=>q[0]<22).sort((a,b2)=>a[0]-b2[0])[0];if(fp){const tz=(FS.tzCart??2)>0&&FS.t>(FS.tzCd||0)&&fp[1].stun<=0&&fp[1].fhp>fp[1].fmax*.5;return {t:tz?'⚡ Fire taser (cartridges '+(FS.tzCart??2)+')':'👊 Subdue (baton strike)',f:()=>{if(tz){if(FS.tzCart==null)FS.tzCart=2;FS.tzCart--;FS.tzCd=FS.t+6;brawlHit(fp[1],true)}else brawlHit(fp[1])}}}}
  {const still=!PL.car||Math.hypot(PL.car.vx,PL.car.vy)<5;const mt=missTasks().filter(o=>!o.far||still).map(o=>[o.far?30:Math.hypot(o.x-PL.x,o.y-PL.y),o]).filter(o=>o[0]<36).sort((a,b)=>a[0]-b[0])[0];if(mt)return {t:mt[1].t,f:mt[1].f}}
  {const dt0=disTasks().map(o=>[Math.hypot(o.x-PL.x,o.y-PL.y),o]).filter(o=>o[0]<36).sort((a,b)=>a[0]-b[0])[0];if(dt0)return {t:dt0[1].t,f:dt0[1].f}}
  {const dp=drugNear();if(dp)return {t:dp.has?'🚨 Arrest in the act (drugs)':'🚨 Arrest now (before the deal)',f:()=>drugGrab(dp)}}
@@ -1147,7 +1183,7 @@ function ofcMove(o,tx,ty,sp,dt){const dx=tx-o.x,dy=ty-o.y,d=Math.hypot(dx,dy);if
  for(const a0 of [0,.5,1,1.6,2.3,-.5,-1,-1.6,-2.3]){const a=a0===0?0:a0*sd,c=Math.cos(a),s2=Math.sin(a),vx=ux*c-uy*s2,vy=ux*s2+uy*c;if(ofree(o.x+vx*st,o.y+vy*st)){o.x+=vx*st;o.y+=vy*st;o.sd=a===0?0:sd;const na=Math.atan2(vx,-vy);let df=na-(o.ang||0);df=Math.atan2(Math.sin(df),Math.cos(df));o.ang=(o.ang||0)+df*Math.min(1,dt*12);o.ph+=dt*sp/6;return false}}
  if(!ofree(o.x,o.y)){o.x+=ux*st;o.y+=uy*st}return false}
 function allOfc(){return (FS.squad||[]).filter(o=>!o.in).concat(FS.crew||[],FS.supO||[],FS.kc||[],(FS.spikes||[]).map(k=>k.o))}
-function ofcNear(x,y,r){return allOfc().find(o=>Math.hypot(o.x-x,o.y-y)<r)}
+function ofcNear(x,y,r){return allOfc().find(o=>!o.down&&!o.hosp&&Math.hypot(o.x-x,o.y-y)<r)}
 function autoSay(m,reply){if(AS().chat)radio(m,'good',reply);else ftoast(m,'good')}
 function autoArrestPed(p,o){if(p.gone||p.state!=='caught'||(FS.proc&&FS.proc.ped===p))return;p.gone=1;S().field.arrests++;S().stats.solved++;S().today.solved++;FS.score+=12;M.addXP(4);M.earn(80);M.sfx('cuff');
  autoSay(`${o?o.name:'Squad officers'}, theft suspect arrested in the act. Rights read, requesting transport.`,'Dispatch copies. Transport on the way.')}
@@ -2371,6 +2407,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
  if(FS.squad.length>A.squad)FS.squad.length=A.squad;
  const th=FS.footSus&&FS.footSus.run?FS.footSus:null,fe=FS.fest&&FS.fest.state==='active'?FS.fest:null;
  FS.squad.forEach((o,i)=>{
+  if(o.down||o.hosp)return;
   if(PL.car&&PL.car.vt==='moto'){if(o.in){o.in=0;o.x=PL.x+(i%2?10:-10);o.y=PL.y+10}if(Math.hypot(o.x-PL.x,o.y-PL.y)>300){o.x=PL.x-Math.sin(PL.car.ang)*30;o.y=PL.y+Math.cos(PL.car.ang)*30}ofcMove(o,PL.x,PL.y,95,dt);return}
   if(PL.car){if(!o.in&&Math.hypot(o.x-PL.x,o.y-PL.y)<40)o.in=1;if(!o.in)ofcMove(o,PL.x,PL.y,90,dt);return}
   if(o.in){o.in=0;const a=PL.ang+(i%2?1.3:-1.3);o.x=PL.x+Math.sin(a)*12;o.y=PL.y-Math.cos(a)*12;if(!ofree(o.x,o.y)){o.x=PL.x;o.y=PL.y}}
@@ -2385,7 +2422,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
   ofcMove(o,tx,ty,sp,dt)});
  if(FS.order&&FS.order.k==='search'&&!th&&FS.t>(FS.order.nx||0)){FS.order.nx=FS.t+rnd(14,24);if(Math.random()<.45&&FS.squad.length){const o=pick(FS.squad);if(!o.in){const p=spawnPed('thief',o.x+rnd(-30,30),o.y+rnd(-30,30));if(solid(p.x,p.y)){p.x=o.x;p.y=o.y}p.run=1;p.fixed=0;FS.footSus=p;M.sfx('whistle');radio(`${o.name}, suspicious person ran during a stop! In pursuit!`,'bad')}}}
  teamEquip(dt);
- svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);wxUpdate(dt);disUpdate(dt);xingUpdate(dt);missUpdate(dt);bikeUpdate(dt);paAuto();FS.missT=(FS.missT??rnd(150,300))-dt;if(FS.missT<=0&&!FS.miss){FS.missT=rnd(380,620);if(!FS.dis&&!FS.raid&&!FS.drugOp&&!(FS.suspect&&FS.suspect.state==='flee'))missStart()}FS.disT=(FS.disT??rnd(260,420))-dt;if(FS.disT<=0&&!FS.dis){FS.disT=rnd(420,700);if(!FS.raid&&!FS.drugOp)disStart()}FS.iaT=(FS.iaT??120)-dt;if(FS.iaT<=0){FS.iaT=rnd(150,260);iaCheck();if(Math.random()<.3)gangOffer()}if(F0().gangDeal===1){FS.gdT=(FS.gdT??300)-dt;if(FS.gdT<=0){FS.gdT=300;M.earn(600);F0().karma=clamp(KAR()-2,-100,100);ftoast('Black Dragon payment received (+600) — integrity −2','warn')}}FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
+ svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);wxUpdate(dt);disUpdate(dt);xingUpdate(dt);missUpdate(dt);bikeUpdate(dt);paAuto();brawlUpdate(dt);FS.missT=(FS.missT??rnd(150,300))-dt;if(FS.missT<=0&&!FS.miss){FS.missT=rnd(380,620);if(!FS.dis&&!FS.raid&&!FS.drugOp&&!(FS.suspect&&FS.suspect.state==='flee'))missStart()}FS.disT=(FS.disT??rnd(260,420))-dt;if(FS.disT<=0&&!FS.dis){FS.disT=rnd(420,700);if(!FS.raid&&!FS.drugOp)disStart()}FS.iaT=(FS.iaT??120)-dt;if(FS.iaT<=0){FS.iaT=rnd(150,260);iaCheck();if(Math.random()<.3)gangOffer()}if(F0().gangDeal===1){FS.gdT=(FS.gdT??300)-dt;if(FS.gdT<=0){FS.gdT=300;M.earn(600);F0().karma=clamp(KAR()-2,-100,100);ftoast('Black Dragon payment received (+600) — integrity −2','warn')}}FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
  cityLife(dt);
  escortUpdate(dt,A);
  for(const c of FS.cars)if(c.state==='sup')supCar(c,dt);
@@ -2566,7 +2603,7 @@ function render(){
  if(FS.drugOp)for(const p of FS.drugOp.ppl){if(p.gone)continue;if(p.step==='pick'||(p.has&&p.script)){const X=Math.round(p.x-vx0),Y=Math.round(p.y-vy0-26);b.fillStyle='#f5c518';b.fillRect(X-1,Y-6,3,6);b.fillRect(X-1,Y+2,3,2)}}
  for(const o of FS.svcO||[]){const [x,y]=S2(o.x,o.y);chib(ofcL(o),o.x,o.y,o.ang,o.mv!==0,o.ph);b.fillStyle=o.role==='ff'?'#f5d300':'#ffffff';b.fillRect(x-4,y-6,9,1);if(o.role==='rs'&&o.dig){const k=(FS.t*10|0)%3;b.fillStyle='#c9ccd4';b.fillRect(x+3,y-2+k,5,1);if(k===0){b.fillStyle='#fff2a0';b.fillRect(x+7,y-3,2,2)}}if(o.spr){const fx=Math.sin(o.ang),fy=-Math.cos(o.ang);b.fillStyle='rgba(150,210,255,.85)';for(let i=0;i<8;i++){const k=4+i*3+Math.random()*2;b.fillRect(x+fx*k+(Math.random()-.5)*3|0,y+fy*k+(Math.random()-.5)*3|0,1,1)}}}
  for(const c of FS.cars){if(c.state!=='svc'||c.kind!=='amb'||!c.loaded)continue;const cr=c.crew;if(cr.length===2){const [a,q]=S2((cr[0].x+cr[1].x)/2,(cr[0].y+cr[1].y)/2);b.fillStyle='#f4f4f4';b.fillRect(a-5,q-2,10,4);b.fillStyle='#e03030';b.fillRect(a-1,q-1,2,2)}}
- for(const o of allOfc()){const [x,y]=S2(o.x,o.y);if(x<-10||y<-10||x>bw+10||y>bh+10)continue;RING='#4aa8ff';chib(ofcL(o),o.x,o.y,o.ang,true,o.ph);
+ for(const o of allOfc()){const [x,y]=S2(o.x,o.y);if(x<-10||y<-10||x>bw+10||y>bh+10)continue;if(o.gone||(o.hosp&&!o.down))continue;if(o.down){b.save();b.translate(Math.round(o.x-vx0),Math.round(o.y-vy0));b.rotate(Math.PI/2);RING=null;b.restore();RING='#ff3030';chib(ofcL(o),o.x,o.y+4,o.ang,false,0,1,'rest');continue}RING='#4aa8ff';chib(ofcL(o),o.x,o.y,o.ang,true,o.ph);
   if(o.role==='crew'){b.fillStyle='#e8ff6a';b.fillRect(x-4,y-6,9,1);if(o.job&&o.st!==undefined){b.fillStyle='#1b1d22';b.fillRect(x-6,y-26,13,3);b.fillStyle=o.st===2?'#ff9a3c':'#5ad16a';b.fillRect(x-5,y-25,Math.min(11,o.t/(o.st===2?8.5:3.2)*11)|0,1)}}
   if(o.role==='sup'){b.fillStyle='#f5c518';b.fillRect(x-1,y-6,3,1)}
   const fx=Math.sin(o.ang),fy=-Math.cos(o.ang),rx=Math.cos(o.ang),ry=Math.sin(o.ang);
@@ -2601,6 +2638,7 @@ function render(){
    for(const [p1,q1,p2,q2] of [[b3,r3,b2,r2],[b1,r1,b2,r2]]){const a=Lt(p1,q1),c=Lt(p2,q2);b.strokeStyle=aw;b.lineWidth=2;b.beginPath();b.moveTo(a[0],a[1]);b.lineTo(c[0],c[1]);b.stroke();b.strokeStyle='rgba(255,255,255,.7)';b.lineWidth=1;b.setLineDash([2,2]);b.beginPath();b.moveTo(a[0],a[1]+.5);b.lineTo(c[0],c[1]+.5);b.stroke();b.setLineDash([])}}
   const rw=r2[0]-r0[0],rh=r2[1]-r0[1];b.fillStyle='#14161c';b.fillRect(r0[0]-1,r0[1]-1,rw+2,rh+2);b.fillStyle=sh(o.roof,.18);b.fillRect(r0[0],r0[1],rw,rh);b.fillStyle=o.roof;b.fillRect(r0[0]+1,r0[1]+2,rw-2,rh-3);if(o.w>20&&o.h>20)b.drawImage(roofTex(o),r0[0],r0[1],rw,rh);
   if(o.kind==='police'){b.fillStyle='#f5f7fb';b.fillRect(r0[0]+3,r0[1]+3,rw-6,2);b.fillStyle='#f5c518';const cx=r0[0]+rw/2|0,cy=r0[1]+rh/2|0;b.fillRect(cx-4,cy-4,8,8);b.fillStyle=o.roof;b.fillRect(cx-2,cy-2,4,4);b.fillStyle='#f5f7fb';b.fillRect(cx+12,cy-6,2,12);b.fillRect(cx+20,cy-6,2,12);b.fillRect(cx+12,cy-1,10,2)}
+  else if(o.kind==='phosp'){const cx=r0[0]+rw/2|0,cy=r0[1]+rh/2|0;b.fillStyle='#2f5bb7';b.fillRect(r0[0]+2,r0[1]+2,rw-4,3);if(rw>40){b.fillStyle='#fff';b.beginPath();b.arc(cx,cy,12,0,6.3);b.fill();b.fillStyle='#e23b3b';b.fillRect(cx-2,cy-8,5,17);b.fillRect(cx-8,cy-2,17,5);b.strokeStyle='#2f5bb7';b.lineWidth=1.5;b.beginPath();b.arc(cx,cy,12,0,6.3);b.stroke();b.fillStyle='#1e3a7b';b.font='bold 6px sans-serif';b.textAlign='center';b.fillText('Police Hosp.',cx,r0[1]+rh-5)}}
   else if(o.kind==='hospital'){const cx=r0[0]+rw/2|0,cy=r0[1]+rh/2|0;if(rw>40){b.fillStyle='#e23b3b';b.fillRect(cx-2,cy-8,5,17);b.fillRect(cx-8,cy-2,17,5);b.strokeStyle='#f5c518';b.lineWidth=1;b.beginPath();b.arc(cx+28,cy+8,9,0,7);b.stroke();b.fillStyle='#f5c518';b.fillRect(cx+26,cy+3,1,10);b.fillRect(cx+30,cy+3,1,10);b.fillRect(cx+26,cy+7,5,1)}else{b.fillStyle='#e23b3b';b.fillRect(cx-1,cy-4,3,9);b.fillRect(cx-4,cy-1,9,3)}}
   else if(o.kind==='academy'){const cx=r0[0]+rw/2|0,cy=r0[1]+rh/2|0;b.fillStyle='#f5c518';b.fillRect(cx-6,cy-6,12,12);b.fillStyle='#3a5a8a';b.fillRect(cx-3,cy-3,6,6);b.fillStyle='#fff';b.fillRect(cx-1,cy-1,2,2)}
   else if(o.kind==='fire'){const cx=r0[0]+rw/2|0,cy=r0[1]+rh/2|0;b.fillStyle='#f5f7fb';b.fillRect(r0[0]+3,r0[1]+3,rw-6,2);b.fillStyle='#f5c518';b.fillRect(cx-5,cy-5,10,10);b.fillStyle='#c8382c';b.fillRect(cx-3,cy-3,6,6);b.fillStyle='#fff';b.fillRect(cx-1,cy-2,2,4)}
@@ -2633,7 +2671,7 @@ function render(){
   if(k==='Yellow dust'){b.fillStyle='rgba(205,170,95,.26)';b.fillRect(0,0,bw,bh)}
   if(k==='Heat wave'){b.fillStyle='rgba(255,180,80,.08)';b.fillRect(0,0,bw,bh);b.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<8;i++){const y=((i*53+T*12)%bh)|0;b.fillRect(0,y,bw,1)}}
   if(w.bolt){const X=w.bolt.x-vx0,Y=w.bolt.y-vy0;b.strokeStyle=`rgba(230,240,255,${w.bolt.t*2.5})`;b.lineWidth=2;b.beginPath();let x=X+rnd(-20,20),y=Y-260;b.moveTo(x,y);while(y<Y){x+=rnd(-14,14);y+=rnd(14,30);b.lineTo(x,Math.min(y,Y))}b.stroke()}}
- drawDis(b,vx0,vy0,bw,bh);drawMiss(b,vx0,vy0,bw,bh);drawBikeRiders();
+ drawDis(b,vx0,vy0,bw,bh);drawMiss(b,vx0,vy0,bw,bh);drawBikeRiders();drawBrawl();
  // night lights
  if(night>0){lx.globalCompositeOperation='source-over';lx.clearRect(0,0,bw,bh);lx.fillStyle=`rgba(4,8,30,${Math.min(.82,night*1.6)})`;lx.fillRect(0,0,bw,bh);lx.globalCompositeOperation='destination-out';
   const hole=(x,y,r,a)=>{x-=vx0;y-=vy0;if(x<-r||y<-r||x>bw+r||y>bh+r)return;const g=lx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.fillRect(x-r,y-r,2*r,2*r)};
@@ -2944,5 +2982,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('Calls handled',(f.calls||0)-h.calls+' ')}${row('Traffic accident',(f.acc||0)-h.acc+' ')}${row('Arrests & transport',(f.arrests||0)-h.arr+' ')}${row('Breath test',(du.checked||0)-h.chk+' ')}${row('DUI caught (suspension/revocation)',((du.susp||0)+(du.rev||0))-h.det+' ')}${row('Tickets issued',(f.tickets||0)-h.tk+' ')}${row('Budget change',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">Your field score rises the more you follow procedure and look after public safety.</p><div class="row"><button class="btn pri" data-a="mclose">To the station</button></div>`)}
 }
-window.FIELD={bikeDeploy,_bikes:()=>FS.bikes,inBFS,missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={brawlStart,fighters,PH,bikeDeploy,_bikes:()=>FS.bikes,inBFS,missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }
