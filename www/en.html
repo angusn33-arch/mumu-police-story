@@ -145,7 +145,10 @@ input[type=range]{width:100%;accent-color:var(--y)}
 <style>
 #title{position:fixed;inset:0;z-index:30;background:#0b1630;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;overflow:hidden}
 #title[hidden]{display:none}
-#title::before{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:#1d2f63;border-top:6px solid #2a4590}
+#title::before{display:none}
+#tBg{position:absolute!important;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:0}
+#title h1{background:linear-gradient(180deg,#fff 0%,#ffe9a0 55%,#f5c518 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #0a1230) drop-shadow(0 0 10px rgba(40,90,255,.55))}
+#title p{background:rgba(6,10,26,.55);padding:6px 10px;border-radius:8px}
 #title>*{position:relative}
 #tCv{width:min(62vw,280px);image-rendering:pixelated}
 #title h1{margin:0;font-family:'Do Hyeon';font-weight:400;font-size:clamp(36px,9vw,52px);line-height:1.05}
@@ -154,6 +157,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 #title .btn{font-size:22px;padding:12px 34px}
 </style>
 <div id="title">
+<canvas id="tBg" width="200" height="400"></canvas>
 <canvas id="tCv" width="96" height="80"></canvas>
 <h1>MUMU Police Story</h1>
 <div class="en">무무 경찰청 스토리</div>
@@ -162,13 +166,40 @@ input[type=range]{width:100%;accent-color:var(--y)}
 <div class="row" style="justify-content:center"><a class="btn" id="lgKo" href="index.html" data-a="golang">한국어</a><a class="btn" id="lgEn" href="en.html" data-a="golang">English edition</a></div>
 </div>
 
+<script>
+/* title backdrop: night city + patrol car */
+(function(){const cv=document.getElementById('tBg');if(!cv)return;const c=cv.getContext('2d');let W=200,H=400;
+ const fit=()=>{const r=innerWidth/innerHeight;W=200;H=Math.round(200/r);cv.width=W;cv.height=H};fit();addEventListener('resize',fit);
+ let sd=7;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+ const stars=[...Array(70)].map(()=>[rn(),rn()*.55,rn()]);
+ const mk=(n,hmin,hmax,col,win)=>{const a=[];let x=-10;while(x<W+20){const w=8+rn()*18|0,h=hmin+rn()*(hmax-hmin)|0;a.push({x,w,h,col,win,seed:rn()*999|0,ant:rn()<.25});x+=w+(rn()*3|0)}return a};
+ const L1=mk(0,40,90,'#16204a',.25),L2=mk(0,55,140,'#0f1838',.45),L3=mk(0,30,80,'#0a1028',.7);
+ let t0=performance.now();
+ function frame(now){const ti=document.getElementById('title');if(!ti||ti.hidden){requestAnimationFrame(frame);return}const T=(now-t0)/1000;
+  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#050a1e');g.addColorStop(.55,'#122a6a');g.addColorStop(.8,'#3a3f8a');g.addColorStop(1,'#6a4a7a');c.fillStyle=g;c.fillRect(0,0,W,H);
+  for(const [x,y,k] of stars){const a=.4+.6*Math.abs(Math.sin(T*(.6+k)+k*9));c.fillStyle=`rgba(255,255,240,${a})`;c.fillRect(x*W|0,y*H|0,1,1)}
+  c.fillStyle='#fff6d8';c.beginPath();c.arc(W*.8,H*.12,9,0,7);c.fill();c.fillStyle='#050a1e';c.beginPath();c.arc(W*.8+4,H*.12-2,8,0,7);c.fill();
+  const gy=H*.78;
+  for(let i=0;i<2;i++){const a=Math.sin(T*.5+i*2)*.5-1.57+(i?.4:-.4),x0=W*(i?.7:.25),y0=gy-40;c.fillStyle='rgba(180,210,255,.07)';c.beginPath();c.moveTo(x0,y0);c.lineTo(x0+Math.cos(a-.08)*H,y0+Math.sin(a-.08)*H);c.lineTo(x0+Math.cos(a+.08)*H,y0+Math.sin(a+.08)*H);c.fill()}
+  const layer=(Ls,par,base)=>{for(const b of Ls){const x=((b.x-T*par)%(W+40)+W+40)%(W+40)-20,top=base-b.h;c.fillStyle=b.col;c.fillRect(x|0,top|0,b.w,b.h+4);if(b.ant){c.fillRect(x+b.w/2|0,top-8|0,1,8);if((T*2+b.seed)%2<1){c.fillStyle='#ff3030';c.fillRect(x+b.w/2|0,top-9|0,1,1)}}
+    for(let wy=top+3;wy<base-3;wy+=4)for(let wx=x+2;wx<x+b.w-2;wx+=3){const h=(wx*13+wy*7+b.seed)%17;if(h<17*b.win*.5){const fl=((T*.3+h+b.seed)%9)<.08;c.fillStyle=fl?'#2a3050':h%3?'#ffd77a':'#bfe0ff';c.fillRect(wx|0,wy|0,1,2)}}}};
+  layer(L1,2,gy-18);layer(L2,5,gy-6);layer(L3,9,gy+2);
+  c.fillStyle='#1a1c26';c.fillRect(0,gy+2,W,H-gy);c.fillStyle='#2a2d3a';c.fillRect(0,gy+2,W,3);c.fillStyle='#e2c23a';for(let x=-(T*30%16);x<W;x+=16)c.fillRect(x|0,gy+18,8,1);
+  for(let i=0;i<6;i++){const lx=(i*44+10-T*9%44+44*6)%(44*6)-20;c.fillStyle='#3a3f50';c.fillRect(lx|0,gy-22,1,24);c.fillStyle='#ffe9a0';c.fillRect(lx-1|0,gy-23,3,1);c.fillStyle='rgba(255,220,140,.12)';c.beginPath();c.ellipse(lx,gy+6,10,3,0,0,7);c.fill()}
+  const px=((T*38)%(W+80))-40,py=gy+9,on=(T*6|0)%2;
+  c.fillStyle=on?'rgba(255,40,40,.22)':'rgba(40,90,255,.25)';c.beginPath();c.ellipse(px+10,py+2,30,8,0,0,7);c.fill();
+  c.fillStyle='rgba(255,240,180,.25)';c.beginPath();c.moveTo(px+22,py);c.lineTo(px+60,py-6);c.lineTo(px+60,py+8);c.fill();
+  c.fillStyle='#0a0c12';c.fillRect(px-1,py-4,24,9);c.fillStyle='#f4f6fa';c.fillRect(px,py-3,22,7);c.fillStyle='#1d3a8a';c.fillRect(px,py,22,2);c.fillStyle='#2a3a5a';c.fillRect(px+6,py-6,10,3);c.fillStyle=on?'#ff3030':'#3070ff';c.fillRect(px+8,py-7,3,1);c.fillStyle=on?'#3070ff':'#ff3030';c.fillRect(px+11,py-7,3,1);c.fillStyle='#111';c.fillRect(px+3,py+4,4,2);c.fillRect(px+15,py+4,4,2);c.fillStyle='#ffe9a0';c.fillRect(px+21,py-2,1,2);
+  requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)})();
+</script>
 <script src="rdict.js"></script>
 <script src="audio.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'1.26.0',date:'2026-12-23',time:'15:40',build:'037'};
+const VER={v:'1.27.0',date:'2026-12-23',time:'16:30',build:'038'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -529,8 +560,8 @@ function render(){
  // floors
  for(let gx=0;gx<17;gx++)for(let gy=0;gy<17;gy++){
   const f=plotAt(gx,gy);let c;
-  if(f){const lv=S.fac[f.id];if(lv){const ft=FLOORT[f.id]||'tile';c=ft==='wood'?((gx+gy)%2?'#b08254':'#a8784e'):ft==='carpet'?((gx+gy)%2?'#7a9a6a':'#729262'):ft==='conc'?((gx+gy)%2?'#8a8f99':'#82878f'):ft==='mat'?((gx+gy)%2?'#3d6db5':'#3a68ae'):ft==='grass'?((gx+gy)%2?'#5a9a4a':'#529244'):ft==='white'?((gx+gy)%2?'#e8edf3':'#dde3ea'):ft==='check'?((gx+gy)%2?'#c3c7cf':'#9ea3ad'):sh(f.col,(gx+gy)%2?.42:.5)}else c=f.st<=S.stage?((gx+gy)%2?'#4d5366':'#474d60'):((gx+gy)%2?'#30354a':'#2c3145')}
-  else c=(gx+gy)%2?'#cfd2da':'#c4c8d1';
+  if(f){const lv=S.fac[f.id];if(lv){const ft=FLOORT[f.id]||'tile';c=ft==='wood'?((gx+gy)%2?'#b08254':'#a8784e'):ft==='carpet'?((gx+gy)%2?'#7a9a6a':'#729262'):ft==='conc'?((gx+gy)%2?'#8a8f99':'#82878f'):ft==='mat'?((gx+gy)%2?'#3d6db5':'#3a68ae'):ft==='grass'?((gx+gy)%2?'#5a9a4a':'#529244'):ft==='white'?((gx+gy)%2?'#e8edf3':'#dde3ea'):ft==='check'?((gx+gy)%2?'#c3c7cf':'#9ea3ad'):sh(f.col,(gx+gy)%2?.42:.5)}else{const [x0,y0]=roomOf(f.id),ed=gx===x0||gx===x0+2||gy===y0||gy===y0+2,hh=(gx*7+gy*13)%5;c=f.st<=S.stage?(ed?'#a89c84':hh?'#bdb29a':'#b5aa92'):(ed?'#8a8f99':hh?'#9ba0a9':'#959aa3')}}
+  else c=(gx+gy)%2?'#dcd8cf':'#d4d0c7';
   tile(gx,gy,c);
   if(f&&S.fac[f.id]&&FLOORT[f.id]==='wood'){b.fillStyle='rgba(70,40,20,.22)';for(let i=1;i<3;i++){const a=P(gx,gy+i/3),e=P(gx+1,gy+i/3);for(let k=0;k<=16;k+=2)b.fillRect(Math.round(a[0]+(e[0]-a[0])*k/16),Math.round(a[1]+(e[1]-a[1])*k/16),2,1)}}
   if(f&&S.fac[f.id]&&FLOORT[f.id]==='conc'&&gy%3===2){const a=P(gx,gy+.5);b.fillStyle='#e8d36a';b.fillRect(a[0]-1,a[1],3,1)}
@@ -542,7 +573,7 @@ function render(){
    poly([P(x0,y0,0),P(x0+3,y0,0),P(x0+3,y0,6),P(x0,y0,6)],sh(gl,-.15));poly([P(x0,y0,0),P(x0,y0+3,0),P(x0,y0+3,6),P(x0,y0,6)],sh(gl,-.3));
    poly([P(x0+1.1,y0,0),P(x0+1.9,y0,0),P(x0+1.9,y0,6),P(x0+1.1,y0,6)],sh(f.col,.3));
    for(const it of FURN[f.id])if(it[0][0]==='_')floorItem(it[0],x0+it[1],y0+it[2]);
-  } else if(f.st<=S.stage){const c=P(x0+1.5,y0+1.5);b.fillStyle=(T*2|0)%2?'#f5c518':'#c9a00f';b.fillRect(c[0]-1,c[1]-5,3,11);b.fillRect(c[0]-6,c[1],13,2)}
+  } else if(f.st<=S.stage){for(let i=0;i<12;i++){const t=i/12,col=i%2?'#f5c518':'#1a1a1a';const seg=(a,e)=>{const p1=P(a[0],a[1],1.5),p2=P(e[0],e[1],1.5);b.strokeStyle=col;b.lineWidth=1.2;b.beginPath();b.moveTo(p1[0],p1[1]);b.lineTo(p2[0],p2[1]);b.stroke()};seg([x0+3*t,y0],[x0+3*(t+1/12),y0]);seg([x0,y0+3*t],[x0,y0+3*(t+1/12)])}for(const [ox,oy] of [[.2,.2],[2.8,.2],[.2,2.8]]){const q=P(x0+ox,y0+oy);b.fillStyle='rgba(0,0,0,.3)';b.fillRect(q[0]-2,q[1],5,2);b.fillStyle='#ff7a1a';b.fillRect(q[0]-1,q[1]-5,3,5);b.fillStyle='#fff';b.fillRect(q[0]-1,q[1]-3,3,1)}const c=P(x0+1.5,y0+1.5);b.fillStyle=(T*2|0)%2?'#f5c518':'#c9a00f';b.fillRect(c[0]-1,c[1]-5,3,11);b.fillRect(c[0]-6,c[1],13,2)}
   else{const c=P(x0+1.5,y0+1.5);b.fillStyle='#6b7190';b.fillRect(c[0]-4,c[1]-3,8,6);b.fillRect(c[0]-3,c[1]-7,1,4);b.fillRect(c[0]+2,c[1]-7,1,4);b.fillRect(c[0]-3,c[1]-8,6,1)}
  }
  // outer walls
