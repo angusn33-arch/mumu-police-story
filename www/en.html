@@ -199,7 +199,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'1.28.0',date:'2026-12-23',time:'19:50',build:'040'};
+const VER={v:'1.29.0',date:'2026-12-23',time:'21:20',build:'041'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -537,13 +537,16 @@ function drawChar(o,T){
  const s=sprite(L,o.view||'f',fr,pose,!!o.flip);const p=P(o.x,o.y);
  const bob=moving&&fr%2?1:0;
  b.fillStyle='rgba(0,0,0,.25)';b.fillRect(p[0]-4,p[1]-1,8,2);
- b.drawImage(s,p[0]-6,p[1]-17-bob);
+ {const u=up3(s);b.drawImage(u,p[0]-6,p[1]-17-bob,s.width,s.height)}
 }
+const UP3=new WeakMap();function up3(cv){let o=UP3.get(cv);if(o)return o;const w=cv.width,h=cv.height,sd=cv.getContext('2d').getImageData(0,0,w,h),S32=new Uint32Array(sd.data.buffer);o=document.createElement('canvas');o.width=w*3;o.height=h*3;const ox=o.getContext('2d'),od=ox.createImageData(w*3,h*3),D=new Uint32Array(od.data.buffer),W3=w*3,Pq=(x,y)=>S32[(y<0?0:y>=h?h-1:y)*w+(x<0?0:x>=w?w-1:x)];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const A=Pq(x-1,y-1),B=Pq(x,y-1),C=Pq(x+1,y-1),Dd=Pq(x-1,y),E=Pq(x,y),F2=Pq(x+1,y),G2=Pq(x-1,y+1),H2=Pq(x,y+1),I2=Pq(x+1,y+1);let e0=E,e1=E,e2=E,e3=E,e5=E,e6=E,e7=E,e8=E;if(B!==H2&&Dd!==F2){e0=Dd===B?Dd:E;e1=(Dd===B&&E!==C)||(B===F2&&E!==A)?B:E;e2=B===F2?F2:E;e3=(Dd===B&&E!==G2)||(Dd===H2&&E!==A)?Dd:E;e5=(B===F2&&E!==I2)||(H2===F2&&E!==C)?F2:E;e6=Dd===H2?Dd:E;e7=(Dd===H2&&E!==I2)||(H2===F2&&E!==G2)?H2:E;e8=H2===F2?F2:E}
+  const b0=y*3*W3+x*3;D[b0]=e0;D[b0+1]=e1;D[b0+2]=e2;D[b0+W3]=e3;D[b0+W3+1]=E;D[b0+W3+2]=e5;D[b0+2*W3]=e6;D[b0+2*W3+1]=e7;D[b0+2*W3+2]=e8}ox.putImageData(od,0,0);UP3.set(cv,o);return o}
 function drawMumu(m,T){
  const moving=m.path.length>0,fr=moving?(m.ph|0):((T*1.5|0)%4===0?1:0);
  const s=mumuSprite(fr,!!m.flip,S.mumu.lv,moving&&(m.view==='b'||m.view==='bq')),p=P(m.x,m.y);
  b.fillStyle='rgba(0,0,0,.25)';b.fillRect(p[0]-5,p[1]-1,10,2);
- b.drawImage(s,p[0]-7,p[1]-13-(moving&&fr?1:0));
+ {const u=up3(s);b.drawImage(u,p[0]-7,p[1]-13-(moving&&fr?1:0),s.width,s.height)}
 }
 let rain=[];for(let i=0;i<90;i++)rain.push([Math.random(),Math.random(),rnd(.6,1.4)]);
 function render(){
@@ -905,6 +908,7 @@ function fillSheet(){
  <label class="pick"><input type="checkbox" id="vT" ${S.set.tts!==false?'checked':''}> Read radio chatter aloud (radio static and effects still play when off)</label>
  <div class="row"><button class="btn" data-a="sndtest" data-n="siren">Play siren</button><button class="btn" data-a="radiotest">Radio chatter</button><button class="btn" data-a="sndtest" data-n="bark">Mumu bark</button><button class="btn" data-a="sndtest" data-n="fanfare">Promotion fanfare</button><button class="btn" data-a="sndtest" data-n="radio">Radio</button></div>
  <label class="pick"><input type="checkbox" id="vA" ${S.set.auto?'checked':''}> If a scene decision waits too long, the team decides on its own</label>
+ <label class="pick"><input type="checkbox" id="vV" ${(()=>{try{return localStorage.getItem('mumu_vib')!=='0'}catch(e){return true}})()?'checked':''}> Vibration (on crashes, arrests and emergency alerts)</label>
  <div class="row"><button class="btn" data-a="savenow">Save now</button><button class="btn" data-a="backup">Backup code</button><button class="btn" data-a="restore">Restore</button><button class="btn red" data-a="reset">New game</button></div>
  <div class="cd"><h4>How to play</h4><p>Tap a call card on the left, pick officers and dispatch them. On scene, read the clues and choose a response. Solving cases raises budget, satisfaction and rating; enough rating promotes your station. Drag to pan the map, pinch or use +/− to zoom. One day is 4 real minutes.</p></div>
  <p class="mut">Version v${VER.v} · Build #${VER.build} · ${VER.date} ${VER.time} (KST). Progress is saved automatically in this browser.</p></div>`;
@@ -1056,7 +1060,7 @@ function act(a,ds){
 function goPostIfIdle(o){if(!o.busy&&o.state!=='out')goPost(o)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;audioInit();act(t.dataset.a,t.dataset)});
 document.addEventListener('input',e=>{if(!S)return;if(e.target.id==='vM'){S.set.music=+e.target.value;setVol()}if(e.target.id==='vS'){S.set.sfx=+e.target.value;setVol()}if(e.target.id==='vB'){S.set.amb=+e.target.value;setVol()}});
-document.addEventListener('change',e=>{if(S&&e.target.id==='vA')S.set.auto=e.target.checked;if(S&&e.target.id==='vT')S.set.tts=e.target.checked});
+document.addEventListener('change',e=>{if(S&&e.target.id==='vA')S.set.auto=e.target.checked;if(S&&e.target.id==='vT')S.set.tts=e.target.checked;if(e.target.id==='vV'){try{localStorage.setItem('mumu_vib',e.target.checked?'1':'0')}catch(_){}if(e.target.checked&&navigator.vibrate)navigator.vibrate(40)}});
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!RT.story&&!RT.lock)closeModal()});
 
 /* ================= INPUT ================= */

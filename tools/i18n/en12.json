@@ -1034,5 +1034,7 @@
 "// 앞유리 반사": "// windshield glare",
 "// 전조등·후미등": "// head/tail lights",
 "// 지붕 하이라이트": "// roof highlight",
-"// 차체 명암(좌상단 광원)": "// body shading"
+"// 차체 명암(좌상단 광원)": "// body shading",
+"진동(충돌·체포·재난문자 때 휴대폰 진동)": "Vibration (on crashes, arrests and emergency alerts)",
+"/* Scale3x: 픽셀아트 경계를 매끄럽고 선명하게 3배 확대 */": "/* Scale3x: smooth, sharp 3x pixel-art upscaling */"
 }

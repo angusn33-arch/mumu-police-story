@@ -134,7 +134,9 @@ const FX={
  chant(){const t=now();for(let i=0;i<4;i++){const s=t+i*.32+(i===3?.08:0),g=G(0,busA),bp=F('bandpass',[420,520,480,380][i],2.2,g);N(s,.24,bp);const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=[150,170,160,130][i];o.connect(bp);o.start(s);o.stop(s+.25);env(g,s,.03,.32,.14,.08);send(g,.7)}},
  cash(){const t=now();INS.bell(84,t,.1,1,busS);INS.bell(91,t+.06,.1,1,busS);const g=G(0,busS);N(t+.12,.15,F('highpass',4000,1,g));perc(g,t+.12,.08,.12)}
 };
-function sfx(n){if(!AC||!FX[n])return;try{FX[n]()}catch(e){}}
+const VIB={thud:35,crash:[60,30,60],win:[25,40,25],cbs:[300,150,300,150,300],cuff:[20,30,40],taser:[80,20,80],shot:50,whistle:15,alarm:[100,60,100],firehorn:[40,40,40],beep:12,fail:[60,40,60],horn:30};
+function vib(n){try{if(localStorage.getItem('mumu_vib')==='0')return;const v=VIB[n];if(v&&navigator.vibrate)navigator.vibrate(v)}catch(e){}}
+function sfx(n){vib(n);if(!AC||!FX[n])return;try{FX[n]()}catch(e){}}
 
 /* ---------- 연속음: 사이렌·엔진·타이어·환경음 ---------- */
 let L={};
