@@ -37,7 +37,7 @@ button{border:0;background:none;cursor:pointer;padding:0}
 #fbtns button:active{transform:translateY(2px)}
 #fbtns button::before{font-size:19px;line-height:1;font-family:system-ui,'Noto Color Emoji',sans-serif;filter:drop-shadow(0 1px 0 #000)}
 #fbtns button[data-v=car]::before{content:'🚓'}#fbtns button[data-v=siren]::before{content:'🚨'}#fbtns button[data-v=cp]::before{content:'🚧'}#fbtns button[data-v=radio]::before{content:'📻'}
-#fbtns button[data-v=cmd]::before{content:'🎖️'}#fbtns button[data-v=duty]::before{content:'🤖'}#fbtns button[data-v=map]::before{content:'🗺️'}#fbtns button[data-v=mumu]::before{content:'🐶'}
+#fbtns button[data-v=cmd]::before{content:'🎖️'}#fbtns button[data-v=duty]::before{content:'🤖'}#fbtns button[data-v=map]::before{content:'🗺️'}#fbtns button[data-v=mumu]::before{content:'🐶'}#fbtns button[data-v=pa]::before{content:'📢'}#fbtns button[data-v=pa]{position:absolute;right:0;top:-64px;width:118px;flex-direction:row!important;gap:6px!important;font-size:15px!important;background:linear-gradient(180deg,#f09a2a,#a85a0a)!important;border-color:#ffd08a!important;animation:actP 1.4s ease-in-out infinite}#fbtns button[data-v=pa][hidden]{display:none!important}#ftoasts{bottom:calc(240px + env(safe-area-inset-bottom))!important}
 #fbtns button[data-v=cp] br,#fbtns button[data-v=duty] br,#fbtns button[data-v=mumu] br{display:none}
 #fbtns button.on{background:linear-gradient(180deg,#e0453f,#8a1c1c)!important;border-color:#ff9a9a!important;box-shadow:0 0 14px rgba(255,60,60,.6),0 3px 0 #3a0606!important}
 #fbtns button.duty{background:linear-gradient(180deg,#2fae55,#17602c)!important;border-color:#8affb0!important;box-shadow:0 0 14px rgba(60,220,110,.5),0 3px 0 #06300f!important}
@@ -233,7 +233,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'1.30.0',date:'2026-12-23',time:'22:00',build:'042'};
+const VER={v:'1.31.0',date:'2026-12-23',time:'22:40',build:'043'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -465,8 +465,9 @@ const BQ=BK.map((r,i)=>i===7||i===8?".KhhhhhhhSK.":r);
 const SD=["....KKKK....","...KHHHHKK..","..KHHHHYHHK.","..KHHHHHHHK.","..KkkkkkkkkK","..KhhSSSSSK.","..KhSSSSESK.","..KhSSSSEeK.","..KhSSSSSPK.","...KSSSMSK..","....KUUK....","...KUUWUK...","...KUUUYK...","...KUSUUK...","...KbbbbK...","...KLLLLK...","...KLLLLK...","...KOOOOK..."];
 const HTS=["............","....KKKKK...","...KhhhhhK..","..KhhhhhhhK.","..KhhhhhhhK."];
 const LSA=["..KLLK.KLK..","..KLK...KLK.",".KOK....KOK."];
-const KINDS={patrol:{uni:'#2f5bb7',hat:'#1e3a7b'},det:{uni:'#7d5f3e',hat:null},traffic:{uni:'#cfdc48',hat:'#eef1f7',brim:'#6f7890'},cyber:{uni:'#353a5c',hat:null},chief:{uni:'#203f8f',hat:'#0e1b3d'},cit:{hat:null}};
-function kindOf(o){if(o.rank>=6)return 'chief';const f=o.fac;return f==='detective'||f==='investigation'||f==='forensic'?'det':f==='traffic'?'traffic':f==='cyber'?'cyber':'patrol'}
+const KINDS={patrol:{uni:'#2f5bb7',hat:'#1e3a7b'},det:{uni:'#7d5f3e',hat:null},traffic:{uni:'#cfdc48',hat:'#eef1f7',brim:'#6f7890'},cyber:{uni:'#353a5c',hat:null},chief:{uni:'#203f8f',hat:'#0e1b3d'},cit:{hat:null},
+ sit:{uni:'#8fb3e2',hat:'#1e3a7b'},civ2:{uni:'#a9c6ec',hat:null},inv:{uni:'#2c3550',hat:null},csi:{uni:'#f2f2f2',hat:'#e2e6ee',brim:'#9aa3b5'},k9:{uni:'#3e4a32',hat:'#2a3322',brim:'#1a2014'},air:{uni:'#6a7448',hat:'#3a4228'},riot:{uni:'#1f2a44',hat:'#f2f4f8',brim:'#9aa3b5'},swat:{uni:'#1a1c22',hat:'#111318',brim:'#000'},women:{uni:'#3a4a7a',hat:'#1e2a55'},moto:{uni:'#c8dc3a',hat:'#f4f6fa',brim:'#2a3550'}};
+function kindOf(o){if(o.rank>=6)return 'chief';const f=o.fac;return f==='detective'?'det':f==='investigation'?'inv':f==='forensic'||f==='evidence'?'csi':f==='traffic'?'traffic':f==='cyber'?'cyber':f==='situation'?'sit':f==='civil'?'civ2':f==='k9'?'k9':f==='heli'?'air':f==='cell'?'riot':'patrol'}
 function lookOf(o){return {k:kindOf(o),s:SKIN[o.skin],h:HAIR[o.hair],f:o.g==='f'}}
 function palette(L){const K=KINDS[L.k]||KINDS.patrol;return {K:'#151628',H:K.hat||'#1e3a7b',k:K.brim||'#0e1838',Y:'#f5c518',S:L.s,h:L.h,E:'#151628',e:'#ffffff',P:'#f4a3a3',M:'#a5504a',U:L.u||K.uni,W:'#e8edf7',b:'#151628',L:L.p||'#1b2752',O:'#0b0b10',R:'#e0574f',g:'#e9e2d4',N:'#2c2234'}}
 function sgrid(L,view,frame,pose){
@@ -484,7 +485,30 @@ function sgrid(L,view,frame,pose){
  return g;
 }
 const SC=new Map();
-function paint(g,P,flip){const h=g.length,w=g[0].length,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');for(let y=0;y<h;y++)for(let i=0;i<w;i++){const ch=g[y][i];if(ch==='.')continue;x.fillStyle=P[ch]||'#f0f';x.fillRect(flip?w-1-i:i,y,1,1)}return c}
+function paint(g,P,flip){const h=g.length,w=g[0].length,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');for(let y=0;y<h;y++)for(let i=0;i<w;i++){const ch=g[y][i];if(ch==='.')continue;x.fillStyle=P[ch]||'#f0f';x.fillRect(flip?w-1-i:i,y,1,1)}c._g=g;c._P=P;c._f=flip;return c}
+/* HD characters: 4x redraw with bevel shading, eye sparkle, thin outline */
+const HDC=new WeakMap();
+function HDof(c){if(!c||!c._g)return c;let o=HDC.get(c);if(o)return o;const g0=c._g,P=c._P,fl=c._f,h=g0.length,w=g0[0].length,K=4;
+ const G=[];for(let y=-1;y<=h;y++){const r=[];for(let x=-1;x<=w;x++){const sx=fl?w-1-x:x;r.push(y<0||y>=h||x<0||x>=w?'.':(g0[y][sx]||'.'))}G.push(r)}
+ const GH=G.length,GW=G[0].length,WW=GW*K,HH=GH*K;o=document.createElement('canvas');o.width=WW;o.height=HH;const ox=o.getContext('2d'),id=ox.createImageData(WW,HH),d=id.data;
+ const at=(x,y)=>y<0||y>=GH||x<0||x>=GW?'.':G[y][x];
+ const hex=q=>{const n=parseInt(q.slice(1),16);return [n>>16,n>>8&255,n&255]},C={};const col=ch=>C[ch]||(C[ch]=hex(P[ch]||'#ff00ff'));
+ const put=(X,Y,r,g,b,a)=>{const i=(Y*WW+X)*4;d[i]=r;d[i+1]=g;d[i+2]=b;d[i+3]=a};
+ const solid=new Uint8Array(WW*HH);
+ for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const ch=G[y][x];if(ch==='.')continue;const [r0,g0c,b0]=col(ch),flat='KOEeb'.includes(ch);
+  const up=at(x,y-1)!==ch,dn=at(x,y+1)!==ch,lf=at(x-1,y)!==ch,rt=at(x+1,y)!==ch;
+  for(let yy=0;yy<K;yy++)for(let xx=0;xx<K;xx++){
+   // round outer silhouette corners
+   const cu=at(x,y-1)==='.',cd=at(x,y+1)==='.',cl=at(x-1,y)==='.',cr=at(x+1,y)==='.';
+   if((cu&&cl&&yy===0&&xx===0)||(cu&&cr&&yy===0&&xx===K-1)||(cd&&cl&&yy===K-1&&xx===0)||(cd&&cr&&yy===K-1&&xx===K-1))continue;
+   let f=0;if(!flat){if(up&&yy===0)f+=.16;if(lf&&xx===0)f+=.08;if(dn&&yy===K-1)f-=.2;if(rt&&xx===K-1)f-=.1;if(yy===1&&xx===1&&up&&lf)f+=.1}
+   let r=r0,g=g0c,b=b0;if(f>0){r+=(255-r)*f;g+=(255-g)*f;b+=(255-b)*f}else if(f<0){r*=1+f;g*=1+f;b*=1+f}
+   if(ch==='E'&&yy===0&&xx===0){r=g=b=255}
+   if(ch==='Y'&&yy===0&&xx===1){r=255;g=255;b=225}
+   const X=x*K+xx,Y=y*K+yy;put(X,Y,r,g,b,255);solid[Y*WW+X]=1}}
+ for(let Y=0;Y<HH;Y++)for(let X=0;X<WW;X++){if(solid[Y*WW+X])continue;let n=false;for(let dy=-2;dy<=2&&!n;dy++)for(let dx=-2;dx<=2;dx++){if(dx*dx+dy*dy>5)continue;const yy=Y+dy,xx=X+dx;if(yy>=0&&yy<HH&&xx>=0&&xx<WW&&solid[yy*WW+xx]){n=true;break}}if(n)put(X,Y,11,13,20,255)}
+ ox.putImageData(id,0,0);o.dw=w+2;o.dh=h+2;HDC.set(c,o);return o}
+window.HDof=HDof;
 function sprite(L,view,frame,pose,flip){
  const key=[L.k,L.s,L.h,L.f,L.u,L.p,view,frame%4,pose,flip].join('|');let c=SC.get(key);
  if(!c){c=paint(sgrid(L,view,frame,pose),palette(L),flip);SC.set(key,c)}return c;
@@ -499,7 +523,7 @@ function mumuSprite(frame,flip,lv,back){
  return c;
 }
 const TC=new Map();
-function thumb(L,pose){const key=JSON.stringify(L)+pose;let u=TC.get(key);if(!u){const s=pose==='mumu'?mumuSprite(0,false,S.mumu.lv):sprite(L,'f',0,pose||'idle',false);const c=document.createElement('canvas');c.width=s.width*3;c.height=s.height*3;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(s,0,0,c.width,c.height);u=c.toDataURL();TC.set(key,u)}return u}
+function thumb(L,pose){const key=JSON.stringify(L)+pose;let u=TC.get(key);if(!u){const s=pose==='mumu'?mumuSprite(0,false,S.mumu.lv):sprite(L,'f',0,pose||'idle',false);const hs=HDof(s),c=document.createElement('canvas');c.width=hs.width;c.height=hs.height;const x=c.getContext('2d');x.drawImage(hs,0,0);u=c.toDataURL();TC.set(key,u)}return u}
 
 /* ================= RENDER ================= */
 const cv=$('cv'),ctx=cv.getContext('2d'),buf=document.createElement('canvas'),b=buf.getContext('2d');
@@ -571,7 +595,7 @@ function drawChar(o,T){
  const s=sprite(L,o.view||'f',fr,pose,!!o.flip);const p=P(o.x,o.y);
  const bob=moving&&fr%2?1:0;
  b.fillStyle='rgba(0,0,0,.25)';b.fillRect(p[0]-4,p[1]-1,8,2);
- {const u=up3(s);b.drawImage(u,p[0]-6,p[1]-17-bob,s.width,s.height)}
+ {const u=HDof(s);b.drawImage(u,p[0]-7,p[1]-18-bob,s.width+2,s.height+2)}
 }
 const UP3=new WeakMap();function up3(cv){let o=UP3.get(cv);if(o)return o;const w=cv.width,h=cv.height,sd=cv.getContext('2d').getImageData(0,0,w,h),S32=new Uint32Array(sd.data.buffer);o=document.createElement('canvas');o.width=w*3;o.height=h*3;const ox=o.getContext('2d'),od=ox.createImageData(w*3,h*3),D=new Uint32Array(od.data.buffer),W3=w*3,Pq=(x,y)=>S32[(y<0?0:y>=h?h-1:y)*w+(x<0?0:x>=w?w-1:x)];
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const A=Pq(x-1,y-1),B=Pq(x,y-1),C=Pq(x+1,y-1),Dd=Pq(x-1,y),E=Pq(x,y),F2=Pq(x+1,y),G2=Pq(x-1,y+1),H2=Pq(x,y+1),I2=Pq(x+1,y+1);let e0=E,e1=E,e2=E,e3=E,e5=E,e6=E,e7=E,e8=E;if(B!==H2&&Dd!==F2){e0=Dd===B?Dd:E;e1=(Dd===B&&E!==C)||(B===F2&&E!==A)?B:E;e2=B===F2?F2:E;e3=(Dd===B&&E!==G2)||(Dd===H2&&E!==A)?Dd:E;e5=(B===F2&&E!==I2)||(H2===F2&&E!==C)?F2:E;e6=Dd===H2?Dd:E;e7=(Dd===H2&&E!==I2)||(H2===F2&&E!==G2)?H2:E;e8=H2===F2?F2:E}
@@ -580,7 +604,7 @@ function drawMumu(m,T){
  const moving=m.path.length>0,fr=moving?(m.ph|0):((T*1.5|0)%4===0?1:0);
  const s=mumuSprite(fr,!!m.flip,S.mumu.lv,moving&&(m.view==='b'||m.view==='bq')),p=P(m.x,m.y);
  b.fillStyle='rgba(0,0,0,.25)';b.fillRect(p[0]-5,p[1]-1,10,2);
- {const u=up3(s);b.drawImage(u,p[0]-7,p[1]-13-(moving&&fr?1:0),s.width,s.height)}
+ {const u=HDof(s);b.drawImage(u,p[0]-8,p[1]-14-(moving&&fr?1:0),s.width+2,s.height+2)}
 }
 let rain=[];for(let i=0;i<90;i++)rain.push([Math.random(),Math.random(),rnd(.6,1.4)]);
 function render(){
@@ -1156,7 +1180,7 @@ function boot(data){
  $('tBtn').textContent=pending?'Station (continue)':'Station management';
  const tc=$('tCv').getContext('2d');tc.imageSmoothingEnabled=false;
  const ms=mumuSprite(0,false,2),dog=sprite({k:'patrol',s:SKIN[0],h:HAIR[0],f:true},'f',0,'salute',false),dog2=sprite({k:'det',s:SKIN[2],h:HAIR[1],f:false},'f',0,'idle',true);
- tc.fillStyle='#1d2f63';tc.fillRect(0,62,96,18);tc.drawImage(ms,0,0,14,14,34,34,28,28);tc.drawImage(dog,0,0,12,18,8,26,24,36);tc.drawImage(dog2,0,0,12,18,64,26,24,36);
+ {const cvT=$('tCv');if(cvT.width<200){cvT.width*=4;cvT.height*=4}tc.setTransform(4,0,0,4,0,0);tc.imageSmoothingEnabled=false}tc.fillStyle='#1d2f63';tc.fillRect(0,62,96,18);tc.drawImage(HDof(ms),33,33,32,32);tc.drawImage(HDof(dog),7,25,28,40);tc.drawImage(HDof(dog2),63,25,28,40);
  tc.fillStyle='#f5c518';for(const [x,y] of [[10,6],[80,10],[50,4],[30,14],[70,20]])tc.fillRect(x,y,1,1);
  $('ver').textContent=`MUMU Police Story v${VER.v} · Updated ${VER.date} ${VER.time} (KST) · Build #${VER.build}`;
  requestAnimationFrame(frame);

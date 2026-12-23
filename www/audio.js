@@ -243,5 +243,12 @@ function nextRadio(){const it=rq.shift();if(!it){rBusy=false;return}rBusy=true;c
  const d=speak(t+lag+.04,text);bed(t+lag,d+.1);backg(t+lag,d,disp,urg);errs(t+lag,d,urg?.35:.18);setTimeout(()=>fin(0),(d+lag+.08)*1000);
 }
 function tick(){if(!AC)return;music();ambEvents()}
-window.SND={radioVoice,init,setVol,sfx,track:n=>{if(TR[n])want=n},siren,engine,skid,amb:setAmb,stopLoops,get ready(){return !!AC},_TR:TR};
+/* 순찰차 확성기(PA): 삐옥 삐옥 + 방송 */
+function paSay(text){if(!AC)return;const t=now();
+ for(let k=0;k<2;k++){const s0=t+k*.34,g=G(0,busS),o=O('square',650,s0,s0+.3,F('bandpass',1300,1.2,g));o.frequency.exponentialRampToValueAtTime(1700,s0+.22);o.frequency.exponentialRampToValueAtTime(900,s0+.3);env(g,s0,.01,.22*vol.s,.26,.03)}
+ const ss=window.speechSynthesis;const en=(window.RLANG||document.documentElement.lang)==='en';
+ if(ss&&typeof SpeechSynthesisUtterance!=='undefined'){try{setTimeout(()=>{const u=new SpeechSynthesisUtterance(text);u.lang=en?'en-US':'ko-KR';u.rate=1.08;u.pitch=.85;u.volume=Math.min(1,vol.s);const vs=ss.getVoices().filter(v=>(en?/^en/i:/ko/i).test(v.lang));if(vs.length)u.voice=vs[0];ss.speak(u)},720);
+  const g=G(0,busS);N(t+.7,1.6,F('bandpass',1500,.6,g));env(g,t+.7,.05,.03*vol.s,1.4,.1);return}catch(e){}}
+ const d=speak(t+.75,text);void d}
+window.SND={paSay,radioVoice,init,setVol,sfx,track:n=>{if(TR[n])want=n},siren,engine,skid,amb:setAmb,stopLoops,get ready(){return !!AC},_TR:TR};
 }
