@@ -88,10 +88,10 @@ const MMc=document.createElement('canvas');MMc.width=MMc.height=MT;
   if(t===0){const vx=rx(tx),vy=rx(ty),inV=vx<4,inH=vy<4;
    if(inV&&!inH){g.fillStyle='#e2c23a';if(vx===1)g.fillRect(px+14,py,1,TS);if(vx===2)g.fillRect(px+1,py,1,TS);
     if(vy===4||vy===13){g.fillStyle='#d8d8d8';g.fillRect(px+2,py+2,4,12);g.fillRect(px+10,py+2,4,12)}
-    else if(vx===0||vx===3){g.fillStyle='#6b6e75';if(ty%2)g.fillRect(vx?px+14:px+1,py+2,1,10)}}
+    else{if(vx===0||vx===3){g.fillStyle='#6b6e75';if(ty%2)g.fillRect(vx?px+14:px+1,py+2,1,10)}if((vx===1||vx===3)&&ty%2===0){g.fillStyle='#d4d6da';g.fillRect(px,py+3,1,10)}}}
    if(inH&&!inV){g.fillStyle='#e2c23a';if(vy===1)g.fillRect(px,py+14,TS,1);if(vy===2)g.fillRect(px,py+1,TS,1);
     if(vx===4||vx===13){g.fillStyle='#d8d8d8';g.fillRect(px+2,py+2,12,4);g.fillRect(px+2,py+10,12,4)}
-    else if(vy===0||vy===3){g.fillStyle='#6b6e75';if(tx%2)g.fillRect(px+2,vy?py+14:py+1,10,1)}}
+    else{if(vy===0||vy===3){g.fillStyle='#6b6e75';if(tx%2)g.fillRect(px+2,vy?py+14:py+1,10,1)}if((vy===1||vy===3)&&tx%2===0){g.fillStyle='#d4d6da';g.fillRect(px+3,py,10,1)}}}
    if(inH&&inV){g.fillStyle='#363940';if((tx+ty)%2)g.fillRect(px,py,TS,TS)}
   }
   if(t===1){g.fillStyle='#a49d90';g.fillRect(px,py,TS,1);g.fillRect(px,py,1,TS);g.fillRect(px+8,py,1,TS);
@@ -198,6 +198,12 @@ function carSpr(col,kind){
   // plate
   z.fillStyle='#f4f4f4';z.fillRect(X0+BW2/2-K,(L-1)*K+1,K*2,K-2);
  }
+ if(kind==='police'||kind==='suv'){
+  // KR 112 patrol livery: white body, blue side band + lime stripe, hood emblem, roof 112
+  const by0=4*K,by1=(L-4)*K;z.fillStyle='#1d4fb8';z.fillRect(X0+1,by0,K,by1-by0);z.fillRect(X0+BW2-K-1,by0,K,by1-by0);z.fillStyle='#d9f23a';z.fillRect(X0+K+1,by0+2,2,by1-by0-4);z.fillRect(X0+BW2-K-3,by0+2,2,by1-by0-4);
+  z.fillStyle='#1d4fb8';z.beginPath();z.arc(X0+BW2/2,3*K,K*.9,0,6.3);z.fill();z.fillStyle='#f5c518';z.beginPath();z.arc(X0+BW2/2,3*K,K*.45,0,6.3);z.fill();
+  const ry=(kind==='suv'?15:15)*K;z.fillStyle='#f4f6fa';z.fillRect(X0+2*K,ry,BW2-4*K,K*3);z.fillStyle='#111';z.font=`bold ${K*2.6}px sans-serif`;z.textAlign='center';z.textBaseline='middle';z.save();z.translate(X0+BW2/2,ry+K*1.55);z.rotate(Math.PI);z.fillText('112',0,0);z.restore();z.fillStyle='#1d4fb8';z.font=`bold ${K*1.6}px sans-serif`;z.save();z.translate(X0+BW2/2,(L-6)*K);z.rotate(Math.PI);z.fillText('POLICE',0,0);z.restore();
+  z.fillStyle='#1d4fb8';z.fillRect(X0+K,(L-3)*K,BW2-2*K,K)}
  if(kind==='police'||kind==='suv'||kind==='uspol'||kind==='ussuv'){const ly=(kind==='suv'?11:12)*K;z.fillStyle='#c8ccd4';z.fillRect(X0+K,ly-1,BW2-2*K,2*K+2);z.fillStyle='#ff2a2a';z.fillRect(X0+K+1,ly,BW2/2-K-1,2*K);z.fillStyle='#2a5cff';z.fillRect(X0+BW2/2,ly,BW2/2-K-1,2*K);z.fillStyle='rgba(255,255,255,.7)';z.fillRect(X0+K+2,ly+1,2,1);z.fillRect(X0+BW2/2+2,ly+1,2,1)}
  if(big){z.fillStyle='rgba(170,210,255,.45)';z.fillRect(X0+K+1,2*K+1,BW2-2*K-2,2);z.fillStyle='#fffbe0';z.fillRect(X0+1,0,K*2,2);z.fillRect(X0+BW2-2*K-1,0,K*2,2);z.fillStyle='#ff2a2a';z.fillRect(X0+1,L*K-2,K*2,2);z.fillRect(X0+BW2-2*K-1,L*K-2,K*2,2)}
  c3.dw=W+2;c3.dh=L;SPC.set(key,c3);return c3;
@@ -240,7 +246,7 @@ const BODYL={mini:20,hatch:22,box:21,suvc:26,van:28,pickup:28,sport:24,dlv:30,sc
 function mkCar(o){const m=pick(CARS);const bd=(!o.kind||o.kind==='civ')?m[2]:undefined;return Object.assign({id:++FS.cid,x:0,y:0,ang:0,spd:0,vx:0,vy:0,kind:'civ',body:bd,col:m[1],model:m[0],plate:plate(),state:'drive',dir:0,lane:0,dec:'',turn:-1,stopT:0,w:bd==='scoot'?6:12,l:BODYL[bd]||24,vmax:bd==='sport'?rnd(95,120):bd==='scoot'?rnd(80,105):bd==='mixer'||bd==='dlv'?rnd(60,78):rnd(70,95),hp:100,siren:false,drv:null,po:0},o)}
 function sig(i,j,vert){const t=(FS.t+((i*7+j*3)%15)+15)%15;if(vert)return t<6?'g':t<7.5?'y':'r';return t<7.5?'r':t<13.5?'g':'y'}
 function emList(){if(FS._emT===FS.t&&FS._em)return FS._em;const em=PL.car&&PL.car.siren&&Math.hypot(PL.car.vx||0,PL.car.vy||0)>12?[PL.car]:[];for(const e of FS.cars)if(e.siren&&e!==PL.car&&e.kind!=='plow'&&e.state!=='parked'&&e.state!=='block'&&(e.spd||0)>12&&Math.hypot(e.x-PL.x,e.y-PL.y)<700)em.push(e);FS._emT=FS.t;FS._em=em;return em}
-function laneOf(dir,road){return road*BW+(dir===1||dir===2?16:48)}
+function laneOf(dir,road,sub){const b0=road*BW;if(sub==null)return b0+(dir===1||dir===2?16:48);return dir===1||dir===2?b0+(sub?8:24):b0+(sub?56:40)}
 
 /* ================= SPAWN ================= */
 function spawnCiv(cx0,cy0,minD,maxD){
@@ -248,13 +254,13 @@ function spawnCiv(cx0,cy0,minD,maxD){
  for(let tries=0;tries<16;tries++){
   const vert=Math.random()<.5,dir=vert?pick([1,3]):pick([0,2]);
   const along=vert?CY:CX,cross=vert?CX:CY;
-  const road=clamp(Math.round((cross+rnd(-MX,MX)-32)/BW),0,NB),lane=laneOf(dir,road);
+  const road=clamp(Math.round((cross+rnd(-MX,MX)-32)/BW),0,NB),sub=Math.random()<.55?1:0,lane=laneOf(dir,road,sub);
   const pos=clamp(along+rnd(-MX,MX),30,MPX-30);
   const x=vert?lane:pos,y=vert?pos:lane;
   if(Math.hypot(x-PL.x,y-PL.y)<330||Math.hypot(x-CX,y-CY)<MN||Math.hypot(x-CX,y-CY)>MX*1.3)continue;
   if(FS.cars.some(c=>Math.hypot(c.x-x,c.y-y)<50))continue;
   const r=Math.random(),kind=cx0===undefined&&r<.035?'police':r<.08?'taxi':r<.12?'bus':r<.17?'truck':'civ';
-  const c=mkCar({x,y,dir,lane,ang:DA[dir],kind,spd:40});if(kind==='civ'){c.runner=Math.random()<.07;c.speeder=Math.random()<.08;if(c.speeder)c.vmax=rnd(122,140)}
+  const c=mkCar({x,y,dir,lane,sub,ang:DA[dir],kind,spd:40});if(['bus','truck'].includes(kind)||['dlv','mixer','scoot'].includes(c.body)){c.sub=1;c.lane=laneOf(dir,road,1);if(vert)c.x=c.lane;else c.y=c.lane}if(kind==='civ'){c.runner=Math.random()<.07;c.speeder=Math.random()<.08;if(c.speeder)c.vmax=rnd(122,140)}
   if(kind==='taxi'){c.col='#f08a24';c.model='Taxi'}if(kind==='bus'){c.col='#2f9a5a';c.model='City bus';c.l=40}if(kind==='truck'){c.col='#3f6fc0';c.model='Porter truck';c.l=28}if(kind==='police'){c.col='#f2f4f8';c.model='Patrol car';c.plate=`Police ${ri(10,99)}-${ri(10,99)}`;c.call=pick(['Mumu 2','Mumu 4','Mumu 6','Mumu 8']);c.vmax=80}
   FS.cars.push(c);return c;
  }
@@ -320,7 +326,7 @@ function aiCar(c,dt){
  const cp=FS.cp;
  if(cp&&c.state==='drive'&&c.kind!=='police'&&c.cpDone!==cp.id){
   const vert=c.dir%2===1;
-  if(cp.axis===(vert?'v':'h')&&Math.abs(c.lane-laneOf(c.dir,cp.road))<5){
+  if(cp.axis===(vert?'v':'h')&&Math.abs(c.lane-laneOf(c.dir,cp.road))<12){
    const along=vert?c.y:c.x,line=cp.pos+(c.dir===1||c.dir===0?-16:16),d=(line-along)*(c.dir===1||c.dir===0?1:-1);
    if(d>-6){
     if(!c.drv)c.drv=genDriver(distAt(c.x,c.y),c);
@@ -349,12 +355,13 @@ function aiCar(c,dt){
  if(gob&&gob.state==='wreck'&&gob.scene&&!c.sec&&c.spd>48&&gap<42&&c.state==='drive'){c.sec=1;const sc=gob.scene,p=(M.dark()>.2||S().weather!=='Clear')?.5:.25;
   if(Math.random()<p&&sc.wrecks.length<5){c.state='wreck';c.scene=sc;c.spd=0;sc.second++;sc.wrecks.push(c);M.sfx('thud');ftoast('Secondary crash! Protect the rear with a warning triangle and lights','bad');radio('Control to Mumu 1, another rear-end crash behind the accident scene!','bad');return}}
  c.slow=slow;
+ if(c.state==='drive'&&!c.yo&&c.sub!=null&&gob&&gob.state==='drive'&&gob.dir===c.dir&&gap<70&&(gob.spd||0)<c.vmax*.65&&FS.t>(c.lcT||0)&&!c.dec){c.lcT=FS.t+4;const ns=c.sub?0:1,nl=laneOf(c.dir,Math.round((c.lane-32)/BW),ns);if(!FS.cars.some(o=>o!==c&&Math.abs((c.dir%2===1?o.x:o.y)-nl)<9&&Math.hypot(o.x-c.x,o.y-c.y)<46)){c.sub=ns;c.lane=nl}}
  if(c.state==='drive'&&!c.yo){if(c.spd<3&&gap<60&&!(c.yieldT>FS.t-1)){c.stk=(c.stk||0)+dt}else if(c.spd>8)c.stk=0;
   if(c.stk>2.5&&gob&&gob.state!=='drive'&&gob.state!=='check'&&!(c.ovT>FS.t)&&!FS.cars.some(o=>o!==c&&o.dir===(c.dir+2)%4&&Math.hypot(o.x-c.x,o.y-c.y)<170)){c.ovT=FS.t+3.2;c.ign=gob;c.ignT=FS.t+3.2;c.stk=0}
   else if(c.stk>5&&gob&&gob.state==='drive'&&gob.dir!==c.dir){c.ign=gob;c.ignT=FS.t+2.5;c.stk=3}
   else if(c.stk>7&&gob&&gob.state==='drive'&&(gob.stk||0)>7){c.ign=gob;c.ignT=FS.t+3;c.stk=3}
   if(c.stk>22&&Math.hypot(c.x-PL.x,c.y-PL.y)>360){c.dead=1;return}}
- if(bar&&c.state==='drive'&&c.spd<3&&gap<60){c.wt=(c.wt||0)+dt;if(c.wt>2.2){c.wt=0;const rd=Math.round((c.lane-32)/BW);c.dir=(c.dir+2)%4;c.lane=laneOf(c.dir,rd);c.dec='';c.turn=-1;c.spd=10}}else if(c.spd>5)c.wt=0;
+ if(bar&&c.state==='drive'&&c.spd<3&&gap<60){c.wt=(c.wt||0)+dt;if(c.wt>2.2){c.wt=0;const rd=Math.round((c.lane-32)/BW);c.dir=(c.dir+2)%4;c.lane=laneOf(c.dir,rd,c.sub);c.dec='';c.turn=-1;c.spd=10}}else if(c.spd>5)c.wt=0;
  if(c.state==='pull'){c.spd=Math.max(0,c.spd-90*dt);c.lane+=(c.pullLane-c.lane)*Math.min(1,dt*3);if(c.spd<2){c.state='pulled';M.sfx('door');ftoast('The car pulled over. Get out and make the stop')}}
  else if(c.state==='impound'){c.spd=Math.max(0,c.spd-120*dt);c.lane+=(c.pullLane-c.lane)*Math.min(1,dt*3);if(FS.t>c.gone)c.dead=1}
  else{
@@ -369,7 +376,7 @@ function aiCar(c,dt){
  c.x+=fx*c.spd*dt;c.y+=fy*c.spd*dt;
  const su0=unit?FS.suspect:null,dsu=su0?Math.hypot(su0.x-c.x,su0.y-c.y):999;
  if(dsu<85){c.x+=(su0.x-c.x)/dsu*70*dt;c.y+=(su0.y-c.y)/dsu*70*dt}
- else{const ob=(c.dir===1||c.dir===2)?-1:1,want=c.ovT>FS.t?-ob*30:c.yo?ob*11:0;c.ofs=(c.ofs||0)+(want-(c.ofs||0))*Math.min(1,dt*(c.yo?3:2));if(vert)c.x+=(c.lane+c.ofs-c.x)*Math.min(1,dt*5);else c.y+=(c.lane+c.ofs-c.y)*Math.min(1,dt*5)}
+ else{const ob=(c.dir===1||c.dir===2)?-1:1,want=c.ovT>FS.t?-ob*(c.sub===1?16:30):c.yo?ob*11:0;c.ofs=(c.ofs||0)+(want-(c.ofs||0))*Math.min(1,dt*(c.yo?3:2));const rb=Math.round((c.lane-32)/BW)*BW,tgl=clamp(c.lane+c.ofs,rb+7,rb+57);if(vert)c.x+=(tgl-c.x)*Math.min(1,dt*5);else c.y+=(tgl-c.y)*Math.min(1,dt*5)}
  c.vx=fx*c.spd;c.vy=fy*c.spd;
  if(c.state==='drive'||c.state==='flee'||c.state==='unit'){
   const pos=vert?c.y:c.x,neg=c.dir>=2;let kk,ed;
@@ -377,7 +384,7 @@ function aiCar(c,dt){
   if(ed>0&&ed<40&&kk>=0&&kk<=NB&&c.dec!==c.dir+':'+kk){c.dec=c.dir+':'+kk;decide(c,kk)}
   if(c.turn>=0){
    if(c.turn===c.dir){if(ed>60||ed<-70)c.turn=-1}
-   else{const nd=c.turn,nv=nd%2===1,lc=nv?laneOf(nd,c.I[0]):laneOf(nd,c.I[1]);
+   else{const nd=c.turn,nv=nd%2===1,lc=nv?laneOf(nd,c.I[0],c.sub):laneOf(nd,c.I[1],c.sub);
     const cur=nv?c.x:c.y;const hit=nv?((c.dir===0&&c.x>=lc)||(c.dir===2&&c.x<=lc)):((c.dir===1&&c.y>=lc)||(c.dir===3&&c.y<=lc));void cur;
     if(hit){if(nv)c.x=lc;else c.y=lc;c.dir=nd;c.lane=lc;c.turn=-1;c.spd*=.65}}
   }
@@ -689,7 +696,7 @@ function plowUpdate(dt){const P=FS.plow,c=P.car;if(c.dead){FS.plow=null;return}c
  if(P.t>=35){FS.plow=null;c.siren=false;const s=S();M.earn(250);M.addXP(30);FS.score+=20;s.field.calls++;s.stats.solved++;s.today.solved++;me('Snowplow zone escort complete. Road reopened.');ftoast('Snowplow escort done! Budget +250 · Rating +20','good');M.sfx('win')}}
 function startFlee(c,fromCp){
  c.state='flee';c.wanted=1;if(!c.drv)c.drv=genDriver(distAt(c.x,c.y),c);
- if(fromCp){c.dir=(c.dir+2)%4;c.lane=laneOf(c.dir,Math.round((c.lane-32)/BW));c.dec='';c.turn=-1;c.spd=30;if(FS.cp)FS.cp.st.fled++}
+ if(fromCp){c.dir=(c.dir+2)%4;c.lane=laneOf(c.dir,Math.round((c.lane-32)/BW),c.sub);c.dec='';c.turn=-1;c.spd=30;if(FS.cp)FS.cp.st.fled++}
  FS.suspect=c;c.hp=100;c.slow=0;FS.lost=0;later(5,()=>{if(AS().backup&&callUnit())later(9,()=>{if(AS().backup)callUnit()})});
  radio(`Mumu 1, ${c.model} pursuing a fleeing car! Requesting backup!`,'bad','Control copies, nearby units responding.');
 }
@@ -2461,7 +2468,7 @@ function update(dt){
   if(c.siren){
    const resp=FS.dis||FS.footSus||(FS.suspect&&FS.suspect.state==='flee')||FS.calls.some(k=>k.type!=='bolo'&&!k.arr&&Math.hypot(k.x-PL.x,k.y-PL.y)>150);
    if(!FS.pull){const fx=Math.sin(c.ang),fy=-Math.cos(c.ang);for(const o of FS.cars){if(resp&&!(o.viol||o.speed||o.spdV||o.wanted||o===AP.follow))continue;if(o.state!=='drive'||o.kind==='bus'||o.kind==='police'||o.kind==='plow'||o.wanted)continue;const dx=o.x-c.x,dy=o.y-c.y,al=dx*fx+dy*fy,lat=Math.abs(dx*fy-dy*fx);
-     if(al>15&&al<95&&lat<20){o.po+=dt;if(o.po>1.2){o.state='pull';const rv=DV[(o.dir+1)%4];o.pullLane=o.lane+(o.dir%2===1?rv[0]:rv[1])*11;FS.pull=o;if(!o.drv)o.drv=genDriver(distAt(o.x,o.y),o);ftoast(`${o.model} ${o.plate} signaled to pull over`);break}}else o.po=Math.max(0,o.po-dt)}}}
+     if(al>15&&al<95&&lat<20){o.po+=dt;if(o.po>1.2){o.state='pull';const rv=DV[(o.dir+1)%4];{const rb=Math.round((o.lane-32)/BW)*BW;o.pullLane=clamp(o.lane+(o.dir%2===1?rv[0]:rv[1])*11,rb+7,rb+57)}FS.pull=o;if(!o.drv)o.drv=genDriver(distAt(o.x,o.y),o);ftoast(`${o.model} ${o.plate} signaled to pull over`);break}}else o.po=Math.max(0,o.po-dt)}}}
  }else{
   if(window.SND)SND.stopLoops();
   const m=Math.hypot(ix,iy),sp=(m>.9?82:58)*(GR('shoes')?1.16:1);let nx=PL.x+ix*sp*dt,ny=PL.y+iy*sp*dt;
@@ -2596,7 +2603,7 @@ function render(){
  for(const c of FS.cars){const [x,y]=S2(c.x,c.y);if(x<-40||y<-40||x>bw+40||y>bh+40)continue;
   b.fillStyle='rgba(0,0,0,.3)';b.save();b.translate(x+2,y+2);b.rotate(c.ang);b.fillRect(-6,-c.l/2,12,c.l);b.restore();
   {const mk=c===PL.car?'#ffd23a':(c===FS.suspect||c.wanted||c.state==='flee')?'#ff3b3b':null;b.save();b.translate(x,y);b.rotate(c.ang);const hw=c.kind==='moto'?3.5:6.5;if(c.kind!=='moto'){b.strokeStyle='rgba(10,12,18,.9)';b.lineWidth=1;b.strokeRect(-hw,-c.l/2-.5,hw*2,c.l+1)}if(mk){b.strokeStyle=mk;b.lineWidth=1.6;b.globalAlpha=.6+.4*Math.sin(T*6);b.strokeRect(-hw-2,-c.l/2-2.5,hw*2+4,c.l+5)}b.restore()}
-  rot(carSpr(c.col,c.kind==='police'&&CTRY()==='us'&&(!c.vt||c.vt==='suv')?(c.vt?'ussuv':'uspol'):(c.vt||(c.kind==='civ'&&c.body)||c.kind)),c.x,c.y,c.ang);
+  rot(carSpr(c.col,(c.vt||(c.kind==='civ'&&c.body)||c.kind)),c.x,c.y,c.ang);
   {const ps=c._ps??c.spd;c._br=(c.spd<ps-.4||(c.spd<4&&c.state==='drive'))?.35:Math.max(0,(c._br||0)-.016);c._ps=c.spd;if(c._br>0&&c.kind!=='moto'){b.save();b.translate(x,y);b.rotate(c.ang);b.fillStyle='#ff2a2a';b.fillRect(-5,c.l/2-1,3,2);b.fillRect(2,c.l/2-1,3,2);b.fillStyle='rgba(255,40,40,.35)';b.fillRect(-6,c.l/2,12,3);b.restore()}}
   if(c.turn>=0&&c.turn!==c.dir&&c.state==='drive'&&(T*3|0)%2){const rt=c.turn===(c.dir+1)%4?1:-1;b.save();b.translate(x,y);b.rotate(c.ang);b.fillStyle='#ffb020';b.fillRect(rt>0?4:-6,-c.l/2,2,2);b.fillRect(rt>0?4:-6,c.l/2-2,2,2);b.fillStyle='rgba(255,176,32,.3)';b.fillRect(rt>0?5:-8,-c.l/2-1,3,4);b.restore()}
   if((c.kind==='police'||c.kind==='amb'||c.kind==='fire'||c.kind==='rescue')&&c.siren){const on=(T*8|0)%2;b.save();b.translate(x,y);b.rotate(c.ang);b.fillStyle=on?'#ff3030':'#ffffff';b.fillRect(-4,-1,4,2);b.fillStyle=on?'#ffffff':'#3060ff';b.fillRect(0,-1,4,2);b.restore()}
