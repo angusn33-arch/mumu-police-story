@@ -138,7 +138,7 @@ const MMc=document.createElement('canvas');MMc.width=MMc.height=MT;
 const SPC=new Map();
 let PARKED_DONE=false;function paintParked(){if(PARKED_DONE)return;PARKED_DONE=true;const g=G.getContext('2d'),R3=mul(4242),cols=['#e9ecf1','#1d1f25','#8b9099','#3a5a8a','#a32b2b','#c9c2b0','#2f4a3a'];
  for(let ty=0;ty<MT;ty++)for(let tx=0;tx<MT;tx++){if(TT[ti(tx,ty)]!==6||SOL[ti(tx,ty)])continue;const ly=ty%BP;if(!(ly===6||ly===10)||tx%2===0||R3()>.6)continue;
-  const im=carSpr(cols[R3()*cols.length|0],'civ'),x=tx*TS+8,y=ty*TS+16;g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x-5,y-11,12,24);g.save();g.translate(x,y);if(R3()<.5)g.rotate(Math.PI);g.drawImage(im,-im.width/2|0,-12);g.restore()}}
+  const im=carSpr(cols[R3()*cols.length|0],'civ'),x=tx*TS+8,y=ty*TS+16;g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x-5,y-11,12,24);g.save();g.translate(x,y);if(R3()<.5)g.rotate(Math.PI);g.drawImage(im,-(im.dw||im.width)/2|0,-12,im.dw||im.width,im.dh||im.height);g.restore()}}
 function carSpr(col,kind){
  const key=col+kind;let c=SPC.get(key);if(c)return c;
  const L=kind==='bus'||kind==='rbus'?40:kind==='fire'?36:kind==='rescue'?32:kind==='truck'?28:kind==='suv'||kind==='ussuv'?26:kind==='moto'?14:24,W=kind==='moto'?6:12;c=document.createElement('canvas');c.width=W;c.height=L;const x=c.getContext('2d');
@@ -165,7 +165,31 @@ function carSpr(col,kind){
  x.fillStyle='rgba(255,255,255,.28)';x.fillRect(3,11,1,Math.max(2,L-20));x.fillStyle='rgba(255,255,255,.18)';x.fillRect(3,6,W-6,1);
  x.fillStyle='#fff6c0';x.fillRect(2,0,2,1);x.fillRect(W-4,0,2,1);x.fillStyle='#d22';x.fillRect(2,L-1,2,1);x.fillRect(W-4,L-1,2,1);
  const c2=document.createElement('canvas');c2.width=W+2;c2.height=L;const y2=c2.getContext('2d');y2.drawImage(c,1,0);y2.fillStyle='#0e0f14';y2.fillRect(0,7,1,2);y2.fillRect(W+1,7,1,2);y2.fillStyle=sh(body,-.1);y2.fillRect(0,8,1,1);y2.fillRect(W+1,8,1,1);
- SPC.set(key,c2);return c2;
+ const K=3,c3=document.createElement('canvas');c3.width=(W+2)*K;c3.height=L*K;const z=c3.getContext('2d');z.imageSmoothingEnabled=false;z.drawImage(c2,0,0,c3.width,c3.height);
+ const X0=K,BW2=W*K,big=['bus','rbus','truck','fire','rescue','tow','plow'].includes(kind);
+ // 바퀴
+ z.fillStyle='#08090c';for(const yy of [3,L-7]){z.fillRect(X0-2,yy*K,3,K*3+1);z.fillRect(X0+BW2-1,yy*K,3,K*3+1)}if(L>=32){z.fillRect(X0-2,(L/2|0)*K,3,K*3);z.fillRect(X0+BW2-1,(L/2|0)*K,3,K*3)}
+ z.fillStyle='#5a5e68';for(const yy of [3,L-7]){z.fillRect(X0-2,yy*K+3,1,K*3-5);z.fillRect(X0+BW2+1,yy*K+3,1,K*3-5)}
+ // 차체 명암(좌상단 광원)
+ const gL=z.createLinearGradient(X0,0,X0+BW2,0);gL.addColorStop(0,'rgba(255,255,255,.22)');gL.addColorStop(.35,'rgba(255,255,255,0)');gL.addColorStop(.75,'rgba(0,0,0,0)');gL.addColorStop(1,'rgba(0,0,0,.25)');z.fillStyle=gL;z.fillRect(X0+2,K,BW2-4,(L-2)*K);
+ if(!big&&kind!=='moto'){
+  // 앞유리 반사
+  z.fillStyle='rgba(170,210,255,.55)';z.beginPath();z.moveTo(X0+2*K,6*K+1);z.lineTo(X0+4*K,6*K+1);z.lineTo(X0+2*K+2,10*K-1);z.lineTo(X0+2*K,10*K-1);z.fill();
+  z.fillStyle='rgba(255,255,255,.35)';z.fillRect(X0+BW2-4*K,6*K+2,2,4*K-4);
+  z.fillStyle='rgba(170,210,255,.35)';z.fillRect(X0+2*K+1,(L-8)*K+1,BW2-4*K-2,2);
+  // 지붕 하이라이트
+  z.fillStyle='rgba(255,255,255,.16)';z.fillRect(X0+3*K,11*K,K*2,Math.max(K,(L-21)*K));
+  // 사이드미러
+  z.fillStyle='#0e0f14';z.fillRect(X0-3,7*K,3,K+1);z.fillRect(X0+BW2,7*K,3,K+1);
+  // 전조등·후미등
+  z.fillStyle='#fffbe0';z.fillRect(X0+K+1,1,K*2,K-1);z.fillRect(X0+BW2-3*K-1,1,K*2,K-1);z.fillStyle='rgba(255,250,200,.6)';z.fillRect(X0+K+2,0,K*2-2,1);z.fillRect(X0+BW2-3*K,0,K*2-2,1);
+  z.fillStyle='#ff2a2a';z.fillRect(X0+K,(L-1)*K,K*2+1,K-1);z.fillRect(X0+BW2-3*K-1,(L-1)*K,K*2+1,K-1);
+  // 번호판
+  z.fillStyle='#f4f4f4';z.fillRect(X0+BW2/2-K,(L-1)*K+1,K*2,K-2);
+ }
+ if(kind==='police'||kind==='suv'||kind==='uspol'||kind==='ussuv'){const ly=(kind==='suv'?11:12)*K;z.fillStyle='#c8ccd4';z.fillRect(X0+K,ly-1,BW2-2*K,2*K+2);z.fillStyle='#ff2a2a';z.fillRect(X0+K+1,ly,BW2/2-K-1,2*K);z.fillStyle='#2a5cff';z.fillRect(X0+BW2/2,ly,BW2/2-K-1,2*K);z.fillStyle='rgba(255,255,255,.7)';z.fillRect(X0+K+2,ly+1,2,1);z.fillRect(X0+BW2/2+2,ly+1,2,1)}
+ if(big){z.fillStyle='rgba(170,210,255,.45)';z.fillRect(X0+K+1,2*K+1,BW2-2*K-2,2);z.fillStyle='#fffbe0';z.fillRect(X0+1,0,K*2,2);z.fillRect(X0+BW2-2*K-1,0,K*2,2);z.fillStyle='#ff2a2a';z.fillRect(X0+1,L*K-2,K*2,2);z.fillRect(X0+BW2-2*K-1,L*K-2,K*2,2)}
+ c3.dw=W+2;c3.dh=L;SPC.set(key,c3);return c3;
 }
 function pedSpr(shirt,hair,fr,kind){
  const key=shirt+hair+fr+kind;let c=SPC.get(key);if(c)return c;c=document.createElement('canvas');c.width=9;c.height=10;const x=c.getContext('2d');
@@ -624,12 +648,20 @@ function drive(c,dt,ix,iy){
  if(!carHits(c,nx,ny,c.ang)){c.x=nx;c.y=ny}
  else{const sp=Math.hypot(c.vx,c.vy);if(!carHits(c,nx,c.y,c.ang)){c.x=nx;c.vy*=-.2}else if(!carHits(c,c.x,ny,c.ang)){c.y=ny;c.vx*=-.2}else{c.vx*=-.3;c.vy*=-.3}
   if(sp>60&&FS.t-FS.thud>.4){FS.thud=FS.t;M.sfx('thud')}}
+ if(c===PL.car){const mv=Math.hypot(c.x-(c.ux??c.x),c.y-(c.uy??c.y));c.ux=c.x;c.uy=c.y;const want=Math.abs(thr)>.1||Math.abs(ix)>.1;
+  if(want&&mv<.35*60*dt)c.stuckT=(c.stuckT||0)+dt;else if(mv>1)c.stuckT=0;
+  if(c.stuckT>1.3||carHits(c,c.x,c.y,c.ang)&&(c.embT=(c.embT||0)+dt)>.6){c.stuckT=0;c.embT=0;unstickCar(c)}}
 }
+function carFree(c,x,y,a){if(carHits(c,x,y,a))return false;for(const o of FS.cars){if(o===c)continue;if(Math.hypot(o.x-x,o.y-y)<(c.l+o.l)/2*.62+4)return false}return true}
+function unstickCar(c){const angs=[c.ang,0,Math.PI/2,Math.PI,-Math.PI/2];
+ for(let r=6;r<=90;r+=6)for(let k=0;k<16;k++){const a=k*Math.PI/8,x=c.x+Math.cos(a)*r,y=c.y+Math.sin(a)*r;for(const an of angs)if(carFree(c,x,y,an)){c.x=x;c.y=y;c.ang=an;c.vx=c.vy=0;c.spd=0;if(c===PL.car){PL.x=x;PL.y=y}ftoast('Your car was wedged — moved it to a clear spot','warn');return true}}
+ const rr=nearRoad(c.x,c.y);for(const an of [rr[2],rr[2]+Math.PI])for(let d=0;d<200;d+=10)for(const sg of [1,-1]){const x=rr[0]+(an%Math.PI?sg*d:0),y=rr[1]+(an%Math.PI?0:sg*d);if(carFree(c,x,y,an)){c.x=x;c.y=y;c.ang=an;c.vx=c.vy=0;if(c===PL.car){PL.x=x;PL.y=y}ftoast('Your car was wedged — moved it back onto the road','warn');return true}}
+ return false}
 function collide(){
  const dyn=[PL.car,FS.suspect&&FS.suspect.state==='flee'?FS.suspect:null].filter(Boolean);
  for(const d of dyn)for(const o of FS.cars){if(o===d)continue;const dx=o.x-d.x,dy=o.y-d.y,dist=Math.hypot(dx,dy),mn=(d.l+o.l)/2*.62+3;
   if(dist<mn&&dist>0){const nx=dx/dist,ny=dy/dist,ov=mn-dist;
-   if(d===PL.car){d.x-=nx*ov;d.y-=ny*ov;if(carHits(d,d.x,d.y,d.ang)){d.x+=nx*ov;d.y+=ny*ov}const imp=Math.max(0,d.vx*nx+d.vy*ny);d.vx-=nx*imp*1.3;d.vy-=ny*imp*1.3;
+   if(d===PL.car){d.x-=nx*ov;d.y-=ny*ov;if(carHits(d,d.x,d.y,d.ang)){d.x+=nx*ov;d.y+=ny*ov;if(o!==FS.suspect&&!carHits(o,o.x+nx*ov,o.y+ny*ov,o.ang)){o.x+=nx*ov;o.y+=ny*ov}}const imp=Math.max(0,d.vx*nx+d.vy*ny);d.vx-=nx*imp*1.3;d.vy-=ny*imp*1.3;
     if(o===FS.suspect){o.hp-=imp*.45;o.spd*=.45;o.stopT=.5;if(imp>20)M.sfx('thud')}else if(o.state==='drive'){o.stopT=1.4;if(imp>40&&FS.t-FS.thud>.5){FS.thud=FS.t;M.sfx('thud');FS.score-=2;setTimeout(()=>M.sfx('horn'),350)}}}
    else{o.stopT=1;d.spd*=.7}}}
 }
@@ -2415,7 +2447,7 @@ function chib(L,x,y,a,mv,fr,sc,pose){const d=((Math.round((a||0)/(Math.PI/4))%8)
 const LKC=new Map();function pedL(p){let L=LKC.get(p);if(!L){const sk=M.SKIN||['#efc39f'];L=p.kind==='riot'?{k:'patrol',s:sk[0],h:'#222',f:false}:{k:'cit',s:sk[(p.id||p.t|0)%sk.length]||'#efc39f',h:p.hair,f:Math.random()<.45,u:p.col,p:pick(['#2b3350','#3a3a44','#4a5a7a','#6b5a44'])};LKC.set(p,L)}return L}
 function ofcL(o){if(!o._L){const p=o.post,det=p==='crime'||p==='cid';o._L=o.col==='#e8e8e8'||p==='csi'?{k:'cit',s:'#f7d6b8',h:'#333',f:false,u:'#f2f2f2',p:'#e0e0e0'}:det?{k:'det',s:'#efc39f',h:'#2a1f18',f:Math.random()<.3}:o.role==='ff'?{k:'cit',s:'#efc39f',h:'#222',f:false,u:'#3a3a2a',p:'#3a3a2a'}:o.role==='rs'?{k:'cit',s:'#efc39f',h:'#222',f:false,u:'#f07a1a',p:'#e06a10'}:o.role==='emt'?{k:'cit',s:'#efc39f',h:'#222',f:Math.random()<.4,u:'#f2f2f2',p:'#2b6bd6'}:{k:'patrol',s:pick(['#efc39f','#f7d6b8','#dba981']),h:pick(['#1a1a1a','#2a1f18','#3a2a1a']),f:Math.random()<.3}}return o._L}
 const MEL={k:'patrol',s:'#efc39f',h:'#2a1f18',f:false};
-function rot(img,x,y,a,w,h){b.save();b.translate(Math.round(x-vx0),Math.round(y-vy0));b.rotate(a);b.drawImage(img,-(w||img.width)/2|0,-(h||img.height)/2|0);b.restore()}
+function rot(img,x,y,a,w,h){b.save();b.translate(Math.round(x-vx0),Math.round(y-vy0));b.rotate(a);const dw=w||img.dw||img.width,dh=h||img.dh||img.height;b.drawImage(img,-dw/2|0,-dh/2|0,dw,dh);b.restore()}
 function render(){
  const s=S(),T=FS.t;
  const sp=PL.car?Math.hypot(PL.car.vx,PL.car.vy):0;
