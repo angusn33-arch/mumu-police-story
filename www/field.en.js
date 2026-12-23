@@ -353,6 +353,67 @@ function callUnit(){const su=FS.suspect;if(!su||su.state!=='flee')return false;c
  radio(`${c.call}, backup en route. Heading toward the fleeing car.`,'good','Control copies. Join up with Mumu 1.');return true}
 
 
+
+/* ---------- missing persons / drone / K9 ---------- */
+const MCOL=[['#c0392b','a red jacket'],['#2e86de','a blue jacket'],['#27ae60','a green vest'],['#f1c40f','a yellow raincoat'],['#8e44ad','a purple coat'],['#e67e22','an orange puffer']];
+function ringPt(bx,by){const q={bx,by,t:rnd(0,576),sp:0,ox:0,oy:0};ringPos(q);return [q.x,q.y]}
+function missStart(){if(FS.miss||FS.dis||FS.raid)return;const kid=Math.random()<.4,bx0=clamp(Math.floor(PL.x/BW)+ri(-2,2),0,NB-1),by0=clamp(Math.floor(PL.y/BW)+ri(-2,2),0,NB-1);
+ const [rx,ry]=ringPt(bx0,by0);let bx,by,n=0;do{bx=clamp(bx0+ri(-2,2),0,NB-1);by=clamp(by0+ri(-2,2),0,NB-1);n++}while(n<20&&Math.abs(bx-bx0)+Math.abs(by-by0)<2);
+ const [mx,my]=ringPt(bx,by),cl=pick(MCOL),nm=pick(['Kim','Lee','Park','Choi','Jung','Han','Yoon'])+'○○';
+ const rep=spawnPed('rep',rx,ry);rep.col=kid?'#d98ab0':'#6d7b8d';
+ const m=spawnPed(kid?'child':'ped',mx,my);m.fixed=0;m.miss=1;m.col=cl[0];if(!kid)m.hair='#d8d8d8';m.bx=bx;m.by=by;m.sp=kid?18:9;m.t=rnd(0,576);
+ const M2=FS.miss={kid,nm,age:kid?ri(5,8):ri(74,86),cl,rep,p:m,ph:'go',t:0,area:null,drone:null,dog:null,pts:[],esc:0};
+ radio(`Dispatch to Mumu 1, code 1 missing person. ${kid?`Lost child ${nm}(${M2.age})`:`senior with dementia ${nm}(${M2.age})`} has not come home. Reporter waiting at ${dname(distAt(rx,ry))} .`,'bad','Mumu 1, en route.');
+ FS.target={x:rx,y:ry,miss:1,label:kid?'👧 Missing child':'👴 Missing senior'}}
+function missTasks(){const D=FS.miss;if(!D)return [];const T=[],m=D.p;
+ if(D.ph==='go'||D.ph==='meet')T.push({x:D.rep.x,y:D.rep.y,t:'🗣 Interview family — description, last seen',f:()=>missMeet()});
+ if(D.ph==='search'){
+  if(!D.drone)T.push({x:PL.x,y:PL.y,far:1,t:'🛸 Launch police drone — thermal search',f:()=>{D.drone={x:PL.x,y:PL.y,t:0,ph:'out'};M.sfx('click');radio('Mumu 1 to Dispatch, drone launched over the search area. Starting thermal sweep.','info','Control copies.');D.pts.push(['Drone thermal search',6])}});
+  if(!D.dog)T.push({x:PL.x,y:PL.y,far:1,t:'🐕 Deploy K9 — track by clothing scent',f:()=>{D.dog={x:PL.x+8,y:PL.y+6,ang:0,ph:0,trail:[]};M.sfx('whistle');ftoast('The K9 sniffs the missing person’s clothes and starts tracking!','good');D.pts.push(['K9 deployed',6])}});
+  if(Math.hypot(m.x-PL.x,m.y-PL.y)<34)T.push({x:m.x,y:m.y,t:`🙋 Talk — “${D.kid?'Hey there, what’s your name?':'Sir, may I have your name?'}”`,f:()=>missFound()})}
+ if(D.ph==='found'){if(D.cold&&!D.amb)T.push({x:m.x,y:m.y,t:'🚑 Possible hypothermia — call 119',f:()=>{D.amb=1;svcSpawn('amb',m.x,m.y,{pat:m});m.fixed=1;D.pts.push(['Hypothermia first aid & 119 handover',10]);radio('Mumu 1 to Dispatch, missing person found. Hypothermic, requesting 119.','warn','Dispatch, 119 en route. We’ll tell the family which hospital.')}});
+  else if(!D.esc)T.push({x:m.x,y:m.y,t:'🤝 Take them back to the family',f:()=>{D.esc=1;m.fixed=1;ftoast(D.kid?'“Hold my hand, let’s go find your mom.”':'“Sir, let me take you home.”','good')}});
+  if(D.esc&&(Math.hypot(m.x-D.rep.x,m.y-D.rep.y)<60||(Math.hypot(PL.x-D.rep.x,PL.y-D.rep.y)<45&&Math.hypot(m.x-PL.x,m.y-PL.y)<50))||D.amb&&(m.gone||D.ambDone))T.push({x:D.rep.x,y:D.rep.y,fin:1,t:'📋 Handed over — report all clear',f:()=>missEnd(false)})}
+ return T}
+function missMeet(){const D=FS.miss;D.ph='search';const m=D.p,a=rnd(0,6.28),r=rnd(40,110);D.area={x:m.x+Math.cos(a)*r,y:m.y+Math.sin(a)*r,r:190};D.pts.push(['Interviewed family, got description',5]);
+ me(`${D.kid?'Guardian':'Family'}: “${D.nm}, ${D.age}… ${D.cl[1]}, that’s what they’re wearing. ${D.kid?'I looked away for a second at the playground…':'He went for a walk three hours ago and hasn’t come back. He left his phone.'}”`);
+ radio(`Mumu 1 to Dispatch, missing person is wearing ${D.cl[1]}. ${D.kid?'Lost child':'senior with dementia'} — broadcast an alert. Request CCTV check.`,'warn','Dispatch, alert sent to all units and the CCTV center.');
+ FS.target={x:D.area.x,y:D.area.y,miss:1,label:'🔎 Search area'};const W=S().weather;D.cold=(typeof wxTemp==='function'&&wxTemp()<3)||W==='Snow'||jailHour()>=20||jailHour()<5}
+function missFound(){const D=FS.miss;const m=D.p;D.ph='found';m.fixed=1;m.sp=0;M.sfx('win');FS.target={x:D.rep.x,y:D.rep.y,miss:1,label:'👪 Family'};
+ D.pts.push([D.t<120?'Found quickly':'Missing person found',D.t<120?15:8]);
+ ftoast(D.kid?`“…${D.nm}. I lost my mom…“ — matches the description! Found safe`:`“Where am I…?” ${D.cl[1]} — matches the description! Found safe`,'good');
+ radio(`Mumu 1 to Dispatch, missing person ${D.nm} found. ${D.cold?'Low body temperature, needs care.':'Healthy.'}`,'good','Dispatch copies. Cancelling the alert.')}
+function missEnd(fail){const D=FS.miss;if(!D)return;const pts=D.pts.slice();if(fail){pts.push(['Not found — handed over to search team',-15])}else pts.push([D.kid?'Lost child handed to guardian':'Returned senior to family',12]);
+ if(!fail&&D.kid===false)pts.push(['Explained GPS trackers & fingerprint pre-registration',3]);
+ D.p.gone=1;D.rep.gone=1;FS.miss=null;FS.missT=rnd(380,620);if(FS.target&&FS.target.miss)FS.target=null;const s=S();if(!fail){s.stats.solved++;s.today.solved++}s.field.calls++;
+ done({title:D.kid?'Missing Child Search':'Missing Senior Search',pts},`<div class="clue">In missing-person cases 'golden time' is everything. Police interview the family for a description, broadcast alerts and search with CCTV, thermal drones and K9s. For seniors with dementia, 'GPS wander tracker' and  'fingerprint pre-registration' make them much faster to find.</div>`)}
+function missUpdate(dt){const D=FS.miss;if(!D)return;D.t+=dt;const m=D.p;
+ if(D.ph==='go'&&Math.hypot(D.rep.x-PL.x,D.rep.y-PL.y)<60)D.ph='meet';
+ if(D.ph==='search'||D.ph==='go'||D.ph==='meet'){if(!m.fixed){m.t+=m.sp*dt;m.ph+=dt*2;ringPos(m)}}
+ if(D.ph==='found'&&D.esc&&!D.amb){if(!ofcMove(m,PL.x+(Math.random()-.5)*4,PL.y+12,52,dt))m.ph+=dt*4}
+ if(D.amb&&m.gone)D.ambDone=1;
+ if(D.ph==='found'){D.fT=D.fT??D.t;if(D.t-D.fT>25&&Math.hypot(m.x-D.rep.x,m.y-D.rep.y)>50){if(!D.repC){D.repC=1;radio('Dispatch to Mumu 1, the family was notified and is heading to you.','info')}D.rep.fixed=1;ofcMove(D.rep,m.x+10,m.y,46,dt);D.rep.ph+=dt*5}}
+ if(D.drone){const d=D.drone;d.t+=dt;const tx=d.ph==='out'?(D.area?D.area.x:m.x):PL.x,ty=d.ph==='out'?(D.area?D.area.y:m.y):PL.y;const dx=tx-d.x,dy=ty-d.y,dd=Math.hypot(dx,dy);if(dd>3){const st=Math.min(dd,120*dt);d.x+=dx/dd*st;d.y+=dy/dd*st}
+  if(d.ph==='out'&&dd<6){d.sw=(d.sw||0)+dt;d.x=tx+Math.cos(d.sw*.8)*Math.min(150,d.sw*20);d.y=ty+Math.sin(d.sw*.8)*Math.min(150,d.sw*20);if(Math.hypot(d.x-m.x,d.y-m.y)<70&&!D.seen&&D.ph==='search'){D.seen=1;FS.target={x:m.x,y:m.y,miss:1,label:'🌡 Thermal contact'};radio(`Drone operator: thermal contact. ${D.cl[1]} seen walking near ${dname(distAt(m.x,m.y))} .`,'good');M.sfx('beep')}if(d.sw>40)d.ph='back'}
+  if(d.ph==='back'&&dd<6)d.done=1}
+ if(D.seen&&D.ph==='search'&&FS.target&&FS.target.miss){FS.target.x=m.x;FS.target.y=m.y}
+ if(D.dog){const g=D.dog,tx=D.ph==='search'?m.x:PL.x+10,ty=D.ph==='search'?m.y:PL.y+8,dd=Math.hypot(tx-g.x,ty-g.y);const lead=Math.hypot(g.x-PL.x,g.y-PL.y);const sp=D.ph==='search'?(lead>90?0:58):70;if(dd>(D.ph==='search'?14:18)&&sp>0){ofcMove(g,tx,ty,sp,dt);g.ph+=dt*10;if(Math.random()<dt*6)g.trail.push([g.x,g.y,FS.t]);}else g.ph+=dt*2;g.trail=g.trail.filter(t=>FS.t-t[2]<8);
+  if(D.ph==='search'&&dd<16&&!D.dogHit){D.dogHit=1;ftoast('The K9 barks and sits — found them!','good');M.sfx('beep');FS.target={x:m.x,y:m.y,miss:1,label:'🐕 K9 alert'}}
+  if(D.ph==='search'&&lead>90&&FS.t-(D.dwT||-99)>10){D.dwT=FS.t;ftoast('The K9 is waiting — follow it','warn')}}
+ if(D.ph==='search'&&D.t>200&&!D.late){D.late=1;radio(`Dispatch to Mumu 1, missing for ${Math.round(D.t/60)} min since the report. ${D.cold?'It’s cold. Risk of hypothermia.':'Search quickly.'}`,'warn')}
+ if(D.ph!=='found'&&D.t>360)missEnd(true)}
+function drawMiss(b,vx0,vy0,bw,bh){const D=FS.miss;if(!D)return;const T=FS.t;
+ if(D.area&&D.ph==='search'){const X=D.area.x-vx0,Y=D.area.y-vy0;b.save();b.strokeStyle='rgba(245,197,24,.55)';b.setLineDash([6,5]);b.lineWidth=1.5;b.beginPath();b.arc(X,Y,D.area.r,0,6.283);b.stroke();b.setLineDash([]);b.restore()}
+ if(D.ph!=='found'){const x=Math.round(D.rep.x-vx0),y=Math.round(D.rep.y-vy0-22);if(D.ph!=='search'){b.fillStyle='#f5c518';b.fillRect(x-1,y-6,3,7);b.fillRect(x-1,y+3,3,2)}}
+ if(D.ph==='found'||D.seen||D.dogHit){const x=Math.round(D.p.x-vx0),y=Math.round(D.p.y-vy0-22);b.fillStyle=D.ph==='found'?'#2fae5a':'#e03a3a';b.beginPath();b.arc(x,y,4,0,6.283);b.fill()}
+ if(D.dog){const g=D.dog;for(const t of g.trail){const a=1-(T-t[2])/8;b.fillStyle=`rgba(120,90,60,${a*.5})`;b.fillRect(Math.round(t[0]-vx0),Math.round(t[1]-vy0),2,2)}
+  b.save();b.translate(Math.round(g.x-vx0),Math.round(g.y-vy0));b.rotate(g.ang||0);const w=Math.sin(g.ph)*2,lg=Math.sin(g.ph*1.3)*1.5;b.fillStyle='rgba(0,0,0,.28)';b.beginPath();b.ellipse(1,2,5,9,0,0,6.283);b.fill();
+  b.fillStyle='#3a2615';b.fillRect(-4,-3+lg,2,3);b.fillRect(3,-3-lg,2,3);b.fillRect(-4,5-lg,2,3);b.fillRect(3,5+lg,2,3);
+  b.fillStyle='#a8743c';b.fillRect(-3,-5,7,13);b.fillStyle='#2a1c10';b.fillRect(-2,-3,5,8);b.fillStyle='#a8743c';b.fillRect(-2,-10,5,6);b.fillStyle='#2a1c10';b.fillRect(-1,-12,3,3);b.fillStyle='#111';b.fillRect(0,-13,1,1);
+  b.fillStyle='#3a2615';b.fillRect(-3,-11,2,3);b.fillRect(2,-11,2,3);b.fillStyle='#1d4fb8';b.fillRect(-3,-5,7,2);b.fillStyle='#fff';b.fillRect(-1,-5,3,1);b.fillStyle='#a8743c';b.fillRect(Math.round(w),8,2,5);b.restore()}
+ if(D.drone&&!D.drone.done){const d=D.drone,x=Math.round(d.x-vx0),y=Math.round(d.y-vy0);b.fillStyle='rgba(0,0,0,.22)';b.fillRect(x-4+6,y-3+10,9,7);const yy=y-14;b.strokeStyle='#2a2d33';b.lineWidth=1.5;b.beginPath();b.moveTo(x-6,yy-6);b.lineTo(x+6,yy+6);b.moveTo(x+6,yy-6);b.lineTo(x-6,yy+6);b.stroke();b.fillStyle='#1d2b44';b.fillRect(x-3,yy-3,6,6);
+  for(const [ox,oy] of [[-6,-6],[6,-6],[-6,6],[6,6]]){b.fillStyle='rgba(200,210,220,.5)';b.beginPath();b.ellipse(x+ox,yy+oy,4,1.3,(T*40)%6.28,0,6.283);b.fill()}b.fillStyle=(T*3|0)%2?'#ff3030':'#3070ff';b.fillRect(x-1,yy+3,2,1);
+  if(d.ph==='out'&&d.sw){b.save();b.globalAlpha=.12;b.fillStyle='#ff7a30';b.beginPath();b.arc(x,y,34,0,6.283);b.fill();b.restore()}}}
 /* ---------- crosswalk pedestrians / jaywalking ---------- */
 function sigLeft(i,j,vert){const t=(FS.t+((i*7+j*3)%15)+15)%15;return vert?(t>=7.5?15-t:0):(t<7.5?7.5-t:0)}
 function xingSpawn(){const i0=Math.round(PL.x/BW),j0=Math.round(PL.y/BW);
@@ -578,6 +639,7 @@ function context(){
  if(PL.car)return null;
  if(inStation(PL.x,PL.y)&&!FS.custody)return {t:'🏢 Go inside the station',f:()=>inEnter('station')};
  if(!PL.car&&Math.hypot(PL.x-JAIL.x,PL.y-JAIL.y)<30)return {t:'🏛 Enter the jail',f:()=>inEnter('prison')};
+ {const still=!PL.car||Math.hypot(PL.car.vx,PL.car.vy)<5;const mt=missTasks().filter(o=>!o.far||still).map(o=>[o.far?30:Math.hypot(o.x-PL.x,o.y-PL.y),o]).filter(o=>o[0]<36).sort((a,b)=>a[0]-b[0])[0];if(mt)return {t:mt[1].t,f:mt[1].f}}
  {const dt0=disTasks().map(o=>[Math.hypot(o.x-PL.x,o.y-PL.y),o]).filter(o=>o[0]<36).sort((a,b)=>a[0]-b[0])[0];if(dt0)return {t:dt0[1].t,f:dt0[1].f}}
  {const dp=drugNear();if(dp)return {t:dp.has?'🚨 Arrest in the act (drugs)':'🚨 Arrest now (before the deal)',f:()=>drugGrab(dp)}}
  if(FS.drugOp&&FS.drugOp.phase==='brief'&&!FS.proc)return {t:'💊 Drug op briefing',f:drugBrief};
@@ -2085,7 +2147,9 @@ function adCar(){if(PL.car)return true;const lc=FS.cars.filter(c=>c.kind==='poli
 function adGo(x,y,r,label,walkOk){const d=Math.hypot(x-PL.x,y-PL.y);AD.st=label;if(AD.gl!==label||!AD.gp||Math.hypot(AD.gp[0]-x,AD.gp[1]-y)>40){AD.gl=label;AD.gp=[x,y];AD.gt=FS.t}
  if(d<r||(!PL.car&&d<70&&FS.t-AD.gt>8)){if(AP.on)apStop();return true}
  if(!PL.car&&FS.t-AD.gt>14&&d<200){if(!solid(x,y)){PL.x=x;PL.y=y}return true}
- if(PL.car&&d<120){if(!adStopCar())return false}
+ if(FS.t-(AD.pgS||0)>4){AD.pgS=FS.t;if(AD.pgD!=null&&AD.pgL===label&&AD.pgD-d<25&&d<320)AD.walkL=label+'|'+Math.round(x/40)+'|'+Math.round(y/40);AD.pgD=d;AD.pgL=label}
+ const wk=AD.walkL===label+'|'+Math.round(x/40)+'|'+Math.round(y/40);
+ if(PL.car&&(d<120||(wk&&walkOk))){if(!adStopCar())return false}
  if(!PL.car&&d>=260){if(!adCar())return false}
  if(!AP.on||!AP.dest||Math.hypot(AP.dest[0]-x,AP.dest[1]-y)>50)apGo(x,y);return false}
 function adStopCar(){const c=PL.car;if(!c)return true;if(AP.on)apStop();AD.brk=(AD.brk||0)+.4;if(Math.abs(c.spd)<25||AD.brk>1.6){AD.brk=0;c.spd=0;c.vx=c.vy=0;exitCar();return !PL.car}return false}
@@ -2115,6 +2179,16 @@ function adUpdate(dt){if(!AD.on)return;AD.think-=dt;if(AD.hold>0){AD.hold-=dt}
  const pend=FS.calls.find(c=>c.maj&&c.maj.arrested&&Math.hypot(c.x-PL.x,c.y-PL.y)<400);
  if(FS.custody&&pend)return adMaj(pend);
  if(FS.custody){if(PL.car)PL.car.siren=false;adGo(STN.x+64,STN.y+100,20,'Transporting suspect');return}
+ // 5z. missing person
+ if(FS.miss){const D=FS.miss,m=D.p;if(PL.car)PL.car.siren=D.ph!=='found';
+  if(D.ph==='go'||D.ph==='meet'){if(!adGo(D.rep.x,D.rep.y,24,'Missing person · interview family',true))return;if(PL.car&&!adStopCar())return;if(FS.t-(AD.msT||0)>1.5){AD.msT=FS.t;missMeet()}return}
+  if(D.ph==='search'){if(!D.drone){D.drone={x:PL.x,y:PL.y,t:0,ph:'out'};D.pts.push(['Drone thermal search',6]);return}
+   if(!D.dog&&!PL.car){D.dog={x:PL.x+8,y:PL.y+6,ang:0,ph:0,trail:[]};D.pts.push(['K9 deployed',6]);return}
+   const known=D.seen||D.dogHit;const tx=known||D.dog?(D.dog&&!known?D.dog.x:m.x):D.area.x,ty=known||D.dog?(D.dog&&!known?D.dog.y:m.y):D.area.y;
+   if(!adGo(tx,ty,known?22:30,known?'Approaching the person':D.dog?'Following the K9':'Heading to search area',true))return;if(PL.car&&!adStopCar())return;
+   if(Math.hypot(m.x-PL.x,m.y-PL.y)<34&&FS.t-(AD.msT||0)>1.2){AD.msT=FS.t;missFound()}return}
+  if(D.ph==='found'){const T=missTasks();if(T.length&&FS.t-(AD.msT||0)>1.5){const o=T[0];if(Math.hypot(o.x-PL.x,o.y-PL.y)>30){adGo(o.x,o.y,24,'Protecting & handing over',true);if(!o.fin||Math.hypot(o.x-PL.x,o.y-PL.y)>30)return}AD.msT=FS.t;o.f();return}
+   if(D.esc){if(!adGo(D.rep.x,D.rep.y,26,'Walking back to the family',true))return}else AD.st='Waiting for EMS';return}}
  // 6a. disaster
  if(FS.dis){const D=FS.dis;if(D.ph==='go'){if(PL.car)PL.car.siren=true;adGo(D.x,D.y,60,'Responding to disaster');return}
   const T=disTasks();if(T.length){const o=T.map(o=>[Math.hypot(o.x-PL.x,o.y-PL.y),o]).sort((a,b)=>a[0]-b[0])[0][1];if(!adGo(o.x,o.y,26,'Disaster · '+o.t.replace(/^\S+ /,''),true))return;if(PL.car&&!adStopCar())return;if(FS.t-(AD.dsT||0)>1.6){AD.dsT=FS.t;o.f()}return}
@@ -2194,7 +2268,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
   ofcMove(o,tx,ty,sp,dt)});
  if(FS.order&&FS.order.k==='search'&&!th&&FS.t>(FS.order.nx||0)){FS.order.nx=FS.t+rnd(14,24);if(Math.random()<.45&&FS.squad.length){const o=pick(FS.squad);if(!o.in){const p=spawnPed('thief',o.x+rnd(-30,30),o.y+rnd(-30,30));if(solid(p.x,p.y)){p.x=o.x;p.y=o.y}p.run=1;p.fixed=0;FS.footSus=p;M.sfx('whistle');radio(`${o.name}, suspicious person ran during a stop! In pursuit!`,'bad')}}}
  teamEquip(dt);
- svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);wxUpdate(dt);disUpdate(dt);xingUpdate(dt);FS.disT=(FS.disT??rnd(260,420))-dt;if(FS.disT<=0&&!FS.dis){FS.disT=rnd(420,700);if(!FS.raid&&!FS.drugOp)disStart()}FS.iaT=(FS.iaT??120)-dt;if(FS.iaT<=0){FS.iaT=rnd(150,260);iaCheck();if(Math.random()<.3)gangOffer()}if(F0().gangDeal===1){FS.gdT=(FS.gdT??300)-dt;if(FS.gdT<=0){FS.gdT=300;M.earn(600);F0().karma=clamp(KAR()-2,-100,100);ftoast('Black Dragon payment received (+600) — integrity −2','warn')}}FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
+ svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);wxUpdate(dt);disUpdate(dt);xingUpdate(dt);missUpdate(dt);FS.missT=(FS.missT??rnd(150,300))-dt;if(FS.missT<=0&&!FS.miss){FS.missT=rnd(380,620);if(!FS.dis&&!FS.raid&&!FS.drugOp&&!(FS.suspect&&FS.suspect.state==='flee'))missStart()}FS.disT=(FS.disT??rnd(260,420))-dt;if(FS.disT<=0&&!FS.dis){FS.disT=rnd(420,700);if(!FS.raid&&!FS.drugOp)disStart()}FS.iaT=(FS.iaT??120)-dt;if(FS.iaT<=0){FS.iaT=rnd(150,260);iaCheck();if(Math.random()<.3)gangOffer()}if(F0().gangDeal===1){FS.gdT=(FS.gdT??300)-dt;if(FS.gdT<=0){FS.gdT=300;M.earn(600);F0().karma=clamp(KAR()-2,-100,100);ftoast('Black Dragon payment received (+600) — integrity −2','warn')}}FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
  cityLife(dt);
  escortUpdate(dt,A);
  for(const c of FS.cars)if(c.state==='sup')supCar(c,dt);
@@ -2429,7 +2503,7 @@ function render(){
   if(k==='Yellow dust'){b.fillStyle='rgba(205,170,95,.26)';b.fillRect(0,0,bw,bh)}
   if(k==='Heat wave'){b.fillStyle='rgba(255,180,80,.08)';b.fillRect(0,0,bw,bh);b.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<8;i++){const y=((i*53+T*12)%bh)|0;b.fillRect(0,y,bw,1)}}
   if(w.bolt){const X=w.bolt.x-vx0,Y=w.bolt.y-vy0;b.strokeStyle=`rgba(230,240,255,${w.bolt.t*2.5})`;b.lineWidth=2;b.beginPath();let x=X+rnd(-20,20),y=Y-260;b.moveTo(x,y);while(y<Y){x+=rnd(-14,14);y+=rnd(14,30);b.lineTo(x,Math.min(y,Y))}b.stroke()}}
- drawDis(b,vx0,vy0,bw,bh);
+ drawDis(b,vx0,vy0,bw,bh);drawMiss(b,vx0,vy0,bw,bh);
  // night lights
  if(night>0){lx.globalCompositeOperation='source-over';lx.clearRect(0,0,bw,bh);lx.fillStyle=`rgba(4,8,30,${Math.min(.82,night*1.6)})`;lx.fillRect(0,0,bw,bh);lx.globalCompositeOperation='destination-out';
   const hole=(x,y,r,a)=>{x-=vx0;y-=vy0;if(x<-r||y<-r||x>bw+r||y>bh+r)return;const g=lx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.fillRect(x-r,y-r,2*r,2*r)};
@@ -2737,5 +2811,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('Calls handled',(f.calls||0)-h.calls+' ')}${row('Traffic accident',(f.acc||0)-h.acc+' ')}${row('Arrests & transport',(f.arrests||0)-h.arr+' ')}${row('Breath test',(du.checked||0)-h.chk+' ')}${row('DUI caught (suspension/revocation)',((du.susp||0)+(du.rev||0))-h.det+' ')}${row('Tickets issued',(f.tickets||0)-h.tk+' ')}${row('Budget change',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">Your field score rises the more you follow procedure and look after public safety.</p><div class="row"><button class="btn pri" data-a="mclose">To the station</button></div>`)}
 }
-window.FIELD={spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }
