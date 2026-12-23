@@ -1027,5 +1027,12 @@
 "/* ---------- 지붕 디테일 텍스처 (건물마다 1회 생성) ---------- */": "/* ---------- roof detail textures ---------- */",
 "/* 타이틀 배경: 밤의 도시 + 순찰차 */": "/* title backdrop: night city + patrol car */",
 "차가 끼어서 빈 자리로 빼냈습니다": "Your car was wedged — moved it to a clear spot",
-"차가 끼어서 도로로 옮겼습니다": "Your car was wedged — moved it back onto the road"
+"차가 끼어서 도로로 옮겼습니다": "Your car was wedged — moved it back onto the road",
+"// 바퀴": "// wheels",
+"// 번호판": "// plate",
+"// 사이드미러": "// mirrors",
+"// 앞유리 반사": "// windshield glare",
+"// 전조등·후미등": "// head/tail lights",
+"// 지붕 하이라이트": "// roof highlight",
+"// 차체 명암(좌상단 광원)": "// body shading"
 }

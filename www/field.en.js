@@ -167,24 +167,24 @@ function carSpr(col,kind){
  const c2=document.createElement('canvas');c2.width=W+2;c2.height=L;const y2=c2.getContext('2d');y2.drawImage(c,1,0);y2.fillStyle='#0e0f14';y2.fillRect(0,7,1,2);y2.fillRect(W+1,7,1,2);y2.fillStyle=sh(body,-.1);y2.fillRect(0,8,1,1);y2.fillRect(W+1,8,1,1);
  const K=3,c3=document.createElement('canvas');c3.width=(W+2)*K;c3.height=L*K;const z=c3.getContext('2d');z.imageSmoothingEnabled=false;z.drawImage(c2,0,0,c3.width,c3.height);
  const X0=K,BW2=W*K,big=['bus','rbus','truck','fire','rescue','tow','plow'].includes(kind);
- // 바퀴
+ // wheels
  z.fillStyle='#08090c';for(const yy of [3,L-7]){z.fillRect(X0-2,yy*K,3,K*3+1);z.fillRect(X0+BW2-1,yy*K,3,K*3+1)}if(L>=32){z.fillRect(X0-2,(L/2|0)*K,3,K*3);z.fillRect(X0+BW2-1,(L/2|0)*K,3,K*3)}
  z.fillStyle='#5a5e68';for(const yy of [3,L-7]){z.fillRect(X0-2,yy*K+3,1,K*3-5);z.fillRect(X0+BW2+1,yy*K+3,1,K*3-5)}
- // 차체 명암(좌상단 광원)
+ // body shading
  const gL=z.createLinearGradient(X0,0,X0+BW2,0);gL.addColorStop(0,'rgba(255,255,255,.22)');gL.addColorStop(.35,'rgba(255,255,255,0)');gL.addColorStop(.75,'rgba(0,0,0,0)');gL.addColorStop(1,'rgba(0,0,0,.25)');z.fillStyle=gL;z.fillRect(X0+2,K,BW2-4,(L-2)*K);
  if(!big&&kind!=='moto'){
-  // 앞유리 반사
+  // windshield glare
   z.fillStyle='rgba(170,210,255,.55)';z.beginPath();z.moveTo(X0+2*K,6*K+1);z.lineTo(X0+4*K,6*K+1);z.lineTo(X0+2*K+2,10*K-1);z.lineTo(X0+2*K,10*K-1);z.fill();
   z.fillStyle='rgba(255,255,255,.35)';z.fillRect(X0+BW2-4*K,6*K+2,2,4*K-4);
   z.fillStyle='rgba(170,210,255,.35)';z.fillRect(X0+2*K+1,(L-8)*K+1,BW2-4*K-2,2);
-  // 지붕 하이라이트
+  // roof highlight
   z.fillStyle='rgba(255,255,255,.16)';z.fillRect(X0+3*K,11*K,K*2,Math.max(K,(L-21)*K));
-  // 사이드미러
+  // mirrors
   z.fillStyle='#0e0f14';z.fillRect(X0-3,7*K,3,K+1);z.fillRect(X0+BW2,7*K,3,K+1);
-  // 전조등·후미등
+  // head/tail lights
   z.fillStyle='#fffbe0';z.fillRect(X0+K+1,1,K*2,K-1);z.fillRect(X0+BW2-3*K-1,1,K*2,K-1);z.fillStyle='rgba(255,250,200,.6)';z.fillRect(X0+K+2,0,K*2-2,1);z.fillRect(X0+BW2-3*K,0,K*2-2,1);
   z.fillStyle='#ff2a2a';z.fillRect(X0+K,(L-1)*K,K*2+1,K-1);z.fillRect(X0+BW2-3*K-1,(L-1)*K,K*2+1,K-1);
-  // 번호판
+  // plate
   z.fillStyle='#f4f4f4';z.fillRect(X0+BW2/2-K,(L-1)*K+1,K*2,K-2);
  }
  if(kind==='police'||kind==='suv'||kind==='uspol'||kind==='ussuv'){const ly=(kind==='suv'?11:12)*K;z.fillStyle='#c8ccd4';z.fillRect(X0+K,ly-1,BW2-2*K,2*K+2);z.fillStyle='#ff2a2a';z.fillRect(X0+K+1,ly,BW2/2-K-1,2*K);z.fillStyle='#2a5cff';z.fillRect(X0+BW2/2,ly,BW2/2-K-1,2*K);z.fillStyle='rgba(255,255,255,.7)';z.fillRect(X0+K+2,ly+1,2,1);z.fillRect(X0+BW2/2+2,ly+1,2,1)}
