@@ -205,8 +205,9 @@ function carSpr(col,kind){
   z.fillStyle='#1d4fb8';z.beginPath();z.arc(X0+BW2/2,3*K,K*.9,0,6.3);z.fill();z.fillStyle='#f5c518';z.beginPath();z.arc(X0+BW2/2,3*K,K*.45,0,6.3);z.fill();
   const ry=(kind==='suv'?15:15)*K;z.fillStyle='#f4f6fa';z.fillRect(X0+2*K,ry,BW2-4*K,K*3);z.fillStyle='#111';z.font=`bold ${K*2.6}px sans-serif`;z.textAlign='center';z.textBaseline='middle';z.save();z.translate(X0+BW2/2,ry+K*1.55);z.rotate(Math.PI);z.fillText('112',0,0);z.restore();z.fillStyle='#1d4fb8';z.font=`bold ${K*1.6}px sans-serif`;z.save();z.translate(X0+BW2/2,(L-6)*K);z.rotate(Math.PI);z.fillText('POLICE',0,0);z.restore();
   z.fillStyle='#1d4fb8';z.fillRect(X0+K,(L-3)*K,BW2-2*K,K)}
+ if(kind==='wcan'){z.fillStyle='#1d4fb8';z.fillRect(X0+1,8*K,BW2-2,(L-12)*K*.18);z.fillStyle='#d8dde6';z.beginPath();z.ellipse(X0+BW2/2,(L*.62)*K,BW2*.34,(L*.24)*K,0,0,6.3);z.fill();z.fillStyle='#9aa3b5';z.beginPath();z.ellipse(X0+BW2/2,(L*.62)*K,BW2*.22,(L*.16)*K,0,0,6.3);z.fill();z.fillStyle='#2b2f38';z.fillRect(X0+BW2/2-K,5*K,2*K,6*K);z.fillStyle='#d9f23a';z.fillRect(X0+1,(L-6)*K,BW2-2,K*.6)}
  if(kind==='swatv'){z.fillStyle='#0c0d10';z.fillRect(X0+2*K,5*K,BW2-4*K,(L-10)*K);z.fillStyle='#2a2e38';for(let i=0;i<4;i++)z.fillRect(X0+3*K,(7+i*4)*K,BW2-6*K,K*.6);z.fillStyle='#e9edf5';z.font=`bold ${K*2.2}px sans-serif`;z.textAlign='center';z.textBaseline='middle';z.save();z.translate(X0+BW2/2,(L/2+2)*K);z.rotate(-Math.PI/2);z.fillText('SWAT',0,0);z.restore();z.fillStyle='#d9f23a';z.fillRect(X0+1,4*K,2,(L-8)*K);z.fillRect(X0+BW2-3,4*K,2,(L-8)*K)}
- if(kind==='police'||kind==='suv'||kind==='uspol'||kind==='ussuv'||kind==='swatv'){const ly=(kind==='suv'?11:12)*K;z.fillStyle='#c8ccd4';z.fillRect(X0+K,ly-1,BW2-2*K,2*K+2);z.fillStyle='#ff2a2a';z.fillRect(X0+K+1,ly,BW2/2-K-1,2*K);z.fillStyle='#2a5cff';z.fillRect(X0+BW2/2,ly,BW2/2-K-1,2*K);z.fillStyle='rgba(255,255,255,.7)';z.fillRect(X0+K+2,ly+1,2,1);z.fillRect(X0+BW2/2+2,ly+1,2,1)}
+ if(kind==='police'||kind==='suv'||kind==='uspol'||kind==='ussuv'||kind==='swatv'||kind==='wcan'){const ly=(kind==='suv'?11:12)*K;z.fillStyle='#c8ccd4';z.fillRect(X0+K,ly-1,BW2-2*K,2*K+2);z.fillStyle='#ff2a2a';z.fillRect(X0+K+1,ly,BW2/2-K-1,2*K);z.fillStyle='#2a5cff';z.fillRect(X0+BW2/2,ly,BW2/2-K-1,2*K);z.fillStyle='rgba(255,255,255,.7)';z.fillRect(X0+K+2,ly+1,2,1);z.fillRect(X0+BW2/2+2,ly+1,2,1)}
  if(big){z.fillStyle='rgba(170,210,255,.45)';z.fillRect(X0+K+1,2*K+1,BW2-2*K-2,2);z.fillStyle='#fffbe0';z.fillRect(X0+1,0,K*2,2);z.fillRect(X0+BW2-2*K-1,0,K*2,2);z.fillStyle='#ff2a2a';z.fillRect(X0+1,L*K-2,K*2,2);z.fillRect(X0+BW2-2*K-1,L*K-2,K*2,2)}
  c3.dw=W+2;c3.dh=L;SPC.set(key,c3);return c3;
 }
@@ -244,7 +245,7 @@ function genDriver(dist,car){
   lic:Math.random()<.025?'No license':Math.random()<.02?'License suspended':'Valid',belt:Math.random()<.18,phone:Math.random()<.1,hard:Math.random()<.4,
   look:{k:'cit',s:pick(M.SKIN),h:pick(M.HAIR),f:g==='f',u:pick(SHIRTS),p:pick(['#2b3350','#5a4632','#334a3a','#1c1c26'])}};
 }
-const BODYL={swatv:30,mini:20,hatch:22,box:21,suvc:26,van:28,pickup:28,sport:24,dlv:30,scoot:12,mixer:34};
+const BODYL={wcan:34,swatv:30,mini:20,hatch:22,box:21,suvc:26,van:28,pickup:28,sport:24,dlv:30,scoot:12,mixer:34};
 function mkCar(o){const m=pick(CARS);const bd=(!o.kind||o.kind==='civ')?m[2]:undefined;return Object.assign({id:++FS.cid,x:0,y:0,ang:0,spd:0,vx:0,vy:0,kind:'civ',body:bd,col:m[1],model:m[0],plate:plate(),state:'drive',dir:0,lane:0,dec:'',turn:-1,stopT:0,w:bd==='scoot'?6:12,l:BODYL[bd]||24,vmax:bd==='sport'?rnd(95,120):bd==='scoot'?rnd(80,105):bd==='mixer'||bd==='dlv'?rnd(60,78):rnd(70,95),hp:100,siren:false,drv:null,po:0},o)}
 function sig(i,j,vert){const t=(FS.t+((i*7+j*3)%15)+15)%15;if(vert)return t<6?'g':t<7.5?'y':'r';return t<7.5?'r':t<13.5?'g':'y'}
 function emList(){if(FS._emT===FS.t&&FS._em)return FS._em;const em=PL.car&&PL.car.siren&&Math.hypot(PL.car.vx||0,PL.car.vy||0)>12?[PL.car]:[];for(const e of FS.cars)if(e.siren&&e!==PL.car&&e.kind!=='plow'&&e.state!=='parked'&&e.state!=='block'&&(e.spd||0)>12&&Math.hypot(e.x-PL.x,e.y-PL.y)<700)em.push(e);FS._emT=FS.t;FS._em=em;return em}
@@ -644,7 +645,7 @@ function rallyBroadcast(r,k){const exp=r.step+1;
  M.radioSay(say);ftoast('Police broadcast: '+say,'warn');
  if(k>=2&&k<6){const ps=FS.peds.filter(p=>p.kind==='protest'&&!p.violent);const go=Math.ceil(ps.length*.22);for(let i=0;i<go;i++)ps[i].gone=1}
  if(k===6){r.pts.push(['Lawful procedure followed (end request → voluntary dispersal → 3 orders → direct dispersal)',r.wrong?5:25]);if(r.sh){r.sh.push=1;ftoast('Shield line advancing','warn')}else later(4,()=>rallyEnd(r,'The riot unit moved participants to the sidewalk along the police line. Dispersed with no injuries.'))}}
-function rallyEnd(r,msg){if(r.state==='done')return;r.state='done';const pts=r.pts;if(r.bus){r.bus.gone=FS.t+1;r.bus.dead=1}if(r.sh){pts.push([`Shield line blocked ${r.shieldHits||0}x blocked`,Math.min(10,(r.shieldHits||0)*2)]);r.sh=null}
+function rallyEnd(r,msg){if(r.state==='done')return;r.state='done';const pts=r.pts;if(r.bus){r.bus.gone=FS.t+1;r.bus.dead=1}if(r.wct){r.wct.dead=1}if(r.gasN)msg+=' (Note: Korean police have not used tear gas at rallies since 1999.)';if(r.wct)msg+=' (Note: since 2017, Korean police in principle do not deploy water cannon trucks at rallies.)';if(r.sh){pts.push([`Shield line blocked ${r.shieldHits||0}x blocked`,Math.min(10,(r.shieldHits||0)*2)]);r.sh=null}
  if(r.lawful&&!r.wrong)pts.push(['Peaceful rally protected — no dispersal attempt',20]);
  pts.push([`Police line ${r.line[0]+r.line[1]}/2`,(r.line[0]+r.line[1])*6-4]);
  pts.push([r.talk?'Dialogue police engaged':'No contact with organizers',r.talk?10:-8]);
@@ -661,7 +662,35 @@ function riotDeploy(r){r.riot=1;me('Requesting one riot platoon (shield, arrest 
   for(let i=0;i<14;i++)r.sh.men.push({i,rank:0,x:r.bus.x,y:r.bus.y,ph:0});for(let i=0;i<6;i++)r.sh.men.push({i,rank:1,x:r.bus.x,y:r.bus.y,ph:0});
   M.sfx('thud');ftoast('Riot unit deploying — forming a shield wall','good');radio('Riot platoon 1 on scene. Shield line forming, awaiting orders.','good')});
  r.tension=Math.min(100,r.tension+5)}
-function riotUpdate(r,dt){const L=r.sh;if(!L)return;L.hit=Math.max(0,L.hit-dt);
+function riotWeapon(r,v){const L=r.sh,ok=!r.lawful&&r.step>=5&&r.vio;
+ if(!ok){r.wrong++;r.inc++;r.pts.push([v==='water'?(r.lawful?'Water cannon on a peaceful rally — unlawful force':'Water cannon without dispersal orders or violence'):(r.lawful?'Tear gas on a peaceful rally — serious rights violation':'Tear gas used without legal grounds'),v==='water'?-30:-40]);r.tension=Math.min(100,r.tension+35);karma(-8,v==='water'?'Improper water cannon use':'Improper tear gas use');ftoast(r.lawful?'⚠ This is a registered peaceful rally! Unlawful suppression':'⚠ Not allowed before 3 dispersal orders and actual violence','bad')}
+ const yA=L.y+L.face*40;
+ if(v==='water'){if(!r.wct){r.wct=mkCar({x:L.x1-30,y:L.y-L.face*22,ang:Math.PI/2,state:'parked',kind:'civ',vt:'wcan',l:36});r.wct.col='#e8ecf2';r.wct.model='Police water cannon truck';r.wct.plate='Police';FS.cars.push(r.wct)}
+  r.wc={t:9,ph:0};M.sfx('watercannon');later(3,()=>M.sfx('watercannon'));later(6,()=>M.sfx('watercannon'));M.radioSay('Water cannon will fire. Move to a safe place.');radio('Water cannon 1, warning spray then arc spray. No direct fire.','warn');
+  if(ok)r.pts.push(['Water cannon — warning broadcast & arc-spray rules followed',4])}
+ else{r.gasN=(r.gasN||0)+1;r.gas=r.gas||[];const n=3;for(let i=0;i<n;i++)later(i*.35,()=>{const gx=L.x1+20+Math.random()*(L.x2-L.x1-40),gy=yA+rnd(-10,30);r.gas.push({x:gx,y:gy,t:0,ttl:22,cx:(L.x1+L.x2)/2,cy:L.y,fl:0});M.sfx('gaspop')});
+  M.radioSay('Tear gas will be fired. Disperse immediately.');radio('Riot unit, masks on! Firing tear gas!','warn');FS.flash=.08;
+  if(ok)r.pts.push(['Tear gas used — risk to citizens & nearby shops',-4]);if(r.gasN>=3){r.pts.push(['Excessive tear gas use',-10]);r.inc++}}}
+function riotWeaponUpdate(r,dt){const L=r.sh;if(!L)return;
+ if(r.wc&&r.wc.t>0){r.wc.t-=dt;r.wc.ph+=dt;const sw=(Math.sin(r.wc.ph*.9)+1)/2,ax=L.x1+10+sw*(L.x2-L.x1-20),ay=L.y+L.face*(28+12*Math.sin(r.wc.ph*1.7));r.wc.ax=ax;r.wc.ay=ay;
+  for(const p of FS.peds){if((p.kind!=='protest'&&p.kind!=='leader')||p.gone)continue;const d=Math.hypot(p.x-ax,p.y-ay);if(d<36){p.wet=1;const k=(36-d)*3*dt;p.y+=L.face*k*1.4;p.x+=(p.x-ax)/(d+1)*k;if(p.home)p.home=[p.home[0],p.y];if(p.violent){p.stun=(p.stun||0)+dt*1.2}if(Math.random()<dt*.8&&!p.violent)p.gone=1}}
+  r.tension=Math.max(0,r.tension-dt*4)}
+ for(const g of r.gas||[]){g.t+=dt;const rad=Math.min(70,14+g.t*9);g.r=rad;g.x+=Math.sin(FS.t*.3+g.cx)*dt*4;
+  for(const p of FS.peds){if((p.kind!=='protest'&&p.kind!=='leader'&&p.kind!=='ped')||p.gone)continue;const d=Math.hypot(p.x-g.x,p.y-g.y);if(d<rad){p.cough=FS.t+2;if(p.kind==='ped'&&!p.gasHit){p.gasHit=1;r.pts.push(['Bystander hit by tear gas',-5])}
+    const a=Math.atan2(p.x-g.x,p.y-g.y);p.x+=Math.sin(a)*22*dt;p.y+=Math.cos(a)*22*dt;if(p.violent)p.stun=(p.stun||0)+dt*.8;if(Math.random()<dt*.6&&!p.violent&&p.kind!=='ped')p.gone=1}}
+  if(Math.hypot(PL.x-g.x,PL.y-g.y)<rad*.8&&!PL.car){FS.gasEye=Math.min(1,(FS.gasEye||0)+dt*.6);if(FS.t>(FS.coughT||0)){FS.coughT=FS.t+2.5;M.sfx('cough')}}}
+ if((r.gas||[]).some(g=>g.t<g.ttl)&&FS.t>(r.coughT||0)){r.coughT=FS.t+rnd(1.2,2.4);M.sfx('cough')}
+ r.gas=(r.gas||[]).filter(g=>g.t<g.ttl);
+ for(const p of FS.peds)if(p.violent&&p.stun>2.5&&!p.gone){p.gone=1;r.arr=(r.arr||0)+1;S().field.arrests++;r.pts.push(['Arrest team detains incapacitated violent offender',8]);M.sfx('cuff');ftoast('Arrest team detained an incapacitated violent offender','good')}}
+function drawRiotFx(r){const L=r.sh;if(!L)return;
+ for(const g of r.gas||[]){const a=Math.max(0,Math.min(1,g.t/1.5))*Math.max(0,1-g.t/g.ttl);for(let i=0;i<7;i++){const ang=i*.9+g.t*.25,rr=g.r*(.35+.18*((i*37)%5)/5),x=g.x+Math.cos(ang)*g.r*.45-vx0,y=g.y+Math.sin(ang)*g.r*.3-vy0;const gr=b.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,`rgba(232,236,220,${.75*a})`);gr.addColorStop(1,'rgba(235,238,225,0)');b.fillStyle=gr;b.beginPath();b.arc(x,y,rr,0,7);b.fill()}
+  if(g.t<1.2){b.fillStyle='#555';b.fillRect(g.x-vx0-2,g.y-vy0-1,4,3)}}
+ if(r.wc&&r.wc.t>0&&r.wct){const t=r.wct,nx=t.x-vx0,ny=t.y-vy0-6,ax=r.wc.ax-vx0,ay=r.wc.ay-vy0,mx=(nx+ax)/2,my=Math.min(ny,ay)-16;
+  b.strokeStyle='rgba(200,230,255,.85)';b.lineWidth=4;b.beginPath();b.moveTo(nx,ny);b.quadraticCurveTo(mx,my,ax,ay);b.stroke();b.strokeStyle='rgba(255,255,255,.9)';b.lineWidth=1.5;b.stroke();
+  for(let i=0;i<18;i++){const k=Math.random(),qx=(1-k)*(1-k)*nx+2*(1-k)*k*mx+k*k*ax+rnd(-3,3),qy=(1-k)*(1-k)*ny+2*(1-k)*k*my+k*k*ay+rnd(-3,3);b.fillStyle='rgba(220,240,255,.8)';b.fillRect(qx,qy,2,2)}
+  for(let i=0;i<14;i++){const a=Math.random()*6.3,d=Math.random()*24;b.fillStyle='rgba(225,242,255,.7)';b.fillRect(ax+Math.cos(a)*d,ay+Math.sin(a)*d*.6,2,2)}
+  b.fillStyle='rgba(120,170,220,.25)';b.beginPath();b.ellipse(ax,ay+4,26,10,0,0,7);b.fill()}}
+function riotUpdate(r,dt){const L=r.sh;if(!L)return;riotWeaponUpdate(r,dt);L.hit=Math.max(0,L.hit-dt);
  L.men.forEach(m=>{const tx=m.rank?L.x1+20+m.i*26:L.x1+m.i*12.9,ty=L.y-(m.rank?L.face*12:0),d=Math.hypot(tx-m.x,ty-m.y);if(d>1){const k=Math.min(1,dt*60/d);m.x+=(tx-m.x)*k;m.y+=(ty-m.y)*k;m.ph+=dt*8}m.mv=d>1});
  if(L.push){L.y+=L.face*7*dt;}
  const far=r.by*BW+(L.face>0?78:-14);
@@ -670,7 +699,7 @@ function riotUpdate(r,dt){const L=r.sh;if(!L)return;L.hit=Math.max(0,L.hit-dt);
   if(L.push&&(p.y-far)*L.face>0){p.leave=(p.leave||0)+dt;if(p.leave>1.5)p.gone=1}
   if(p.violent&&!L.push&&rel<18){p.hitT=(p.hitT||0)-dt;if(p.hitT<=0){p.hitT=rnd(1.2,2.4);L.hit=.25;L.hp=Math.max(0,L.hp-3);M.sfx('thud');r.tension=Math.min(100,r.tension+2);r.shieldHits=(r.shieldHits||0)+1}}}
  if(L.push&&!FS.peds.some(p=>p.kind==='protest'&&!p.gone)){L.push=0;rallyEnd(r,'The shield line advanced slowly and moved protesters onto the sidewalk. Dispersed with no injuries.')}}
-function drawRiot(r){const L=r.sh;if(!L)return;const sh=L.hit>0?(Math.random()-.5)*2:0;
+function drawRiot(r){const L=r.sh;if(!L)return;drawRiotFx(r);const sh=L.hit>0?(Math.random()-.5)*2:0;
  for(const m of L.men){const [x,y]=[m.x-vx0+sh,m.y-vy0];chib({k:'patrol',s:'#efc39f',h:'#222',f:false,u:'#1e2f5c'},m.x+sh,m.y,L.face>0?Math.PI:0,m.mv,m.ph);
   b.fillStyle='#e8ecf2';b.fillRect(Math.round(x-4),Math.round(y-18),9,4);b.fillStyle='#1b2340';b.fillRect(Math.round(x-4),Math.round(y-15),9,1);
   if(!m.rank){const sx=Math.round(x-6),sy=Math.round(y-12+(L.face>0?2:0));b.fillStyle='rgba(190,215,240,.72)';b.fillRect(sx,sy,13,15);b.strokeStyle='#5f7390';b.lineWidth=1;b.strokeRect(sx+.5,sy+.5,12,14);b.fillStyle='rgba(255,255,255,.75)';b.fillRect(sx+2,sy+2,1,10);b.fillStyle='#1e2f5c';b.fillRect(sx+3,sy+6,7,2)}
@@ -679,7 +708,7 @@ function drawRiot(r){const L=r.sh;if(!L)return;const sh=L.hit>0?(Math.random()-.
 function rallyMenu(r){FS.proc={kind:'rally',r,step:'menu'};
  show(`<h3 class="dh">Rally management</h3><p class="mut">${esc(r.topic)} · Tension ${Math.round(r.tension)}% · Left ${Math.max(0,Math.round(r.dur-r.t))}s</p>
  <div class="clue" style="font-size:13px">Police line ${r.line[0]+r.line[1]}/2 · Dialogue ${r.talk?'Done':'not yet'} · Riot unit ${r.riot?'Assign':'Unassigned'} · Current step: ${r.step?DSTEP[r.step]:'none'}</div>
- <div class="lst">${r.riot?'':opt('riot','Request riot unit','Shield, arrest and evidence teams — needed for forced dispersal')}${r.sh?(r.sh.push?opt('hold','Halt the shield line — hold',''):opt('push','Advance the shield line — push back','Lawful only after the 3rd dispersal order')):''}${r.sh&&FS.peds.some(p=>p.violent&&!p.gone)?opt('grab','Send in the arrest team — detain violent offenders','Lawful only for recorded offenders'):''}${[1,2,3,4,5,6].map(k=>opt('d'+k,'Broadcast: '+DSTEP[k],k===r.step+1?'next step':'')).join('')}${opt('close','Close')}</div>`)}
+ <div class="lst">${r.riot?'':opt('riot','Request riot unit','Shield, arrest and evidence teams — needed for forced dispersal')}${r.sh?(r.sh.push?opt('hold','Halt the shield line — hold',''):opt('push','Advance the shield line — push back','Lawful only after the 3rd dispersal order')):''}${r.sh?opt('water',r.wc&&r.wc.t>0?'💦 Water cannon firing…':'💦 Fire water cannon','Lawful only after 3 dispersal orders + violence · no direct fire'):''}${r.sh?opt('gas',(r.gasN||0)?`💨 Fire more tear gas (${r.gasN}used)`:'💨 Fire tear gas','Riot unit masks on · violent protests only · risk to bystanders'):''}${r.sh&&FS.peds.some(p=>p.violent&&!p.gone)?opt('grab','Send in the arrest team — detain violent offenders','Lawful only for recorded offenders'):''}${[1,2,3,4,5,6].map(k=>opt('d'+k,'Broadcast: '+DSTEP[k],k===r.step+1?'next step':'')).join('')}${opt('close','Close')}</div>`)}
 function rallyFx(v){const P=FS.proc,r=P.r;
  if(v==='close'){FS.proc=null;M.RT.lock=false;M.closeModal();return}
  if(P.step==='talk'){r.talk=1;if(v==='t1'){r.tension=Math.max(0,r.tension-35);r.pts.push(['Listened to demands, asked for safe cooperation',8])}else if(v==='t2'){r.tension=Math.min(100,r.tension+25);r.pts.push(['Threatening warning raised tension',-12])}else{r.tension=Math.max(0,r.tension-15);r.pts.push(['Explained march route and times',5])}FS.proc=null;M.RT.lock=false;M.closeModal();ftoast(`Tension ${Math.round(r.tension)}%`,v==='t2'?'bad':'good');return}
@@ -687,6 +716,7 @@ function rallyFx(v){const P=FS.proc,r=P.r;
  if(v==='riot'){riotDeploy(r);FS.proc=null;M.RT.lock=false;M.closeModal();return}
  if(v==='push'){FS.proc=null;M.RT.lock=false;M.closeModal();if(r.lawful||r.step<5){r.wrong++;r.pts.push(['Pushed with shields without dispersal orders',-25]);r.tension=Math.min(100,r.tension+30);ftoast(r.lawful?'You cannot push a lawful, peaceful assembly!':'You can only push after the 3rd dispersal order','bad');return}
   r.sh.push=1;r.step=6;r.pts.push(['Lawful procedure followed (end request → voluntary dispersal → 3 orders → direct dispersal)',r.wrong?5:25]);M.radioSay('We are now dispersing the crowd. Please move safely onto the sidewalk.');ftoast('Shield line advancing — “Walk, don’t shove!”','warn');return}
+ if(v==='water'||v==='gas'){FS.proc=null;M.RT.lock=false;M.closeModal();riotWeapon(r,v);return}
  if(v==='hold'){r.sh.push=0;FS.proc=null;M.RT.lock=false;M.closeModal();ftoast('Shield line halted','good');return}
  if(v==='grab'){FS.proc=null;M.RT.lock=false;M.closeModal();const vs=FS.peds.filter(p=>p.violent&&!p.gone);for(const p of vs){if(!p.ev)r.pts.push(['Arrest team sent in without evidence',-6]);p.gone=1;r.arr=(r.arr||0)+1;r.pts.push(['Arrest team — violent offender arrested in the act',10]);S().field.arrests++}r.tension=Math.max(0,r.tension-20);M.sfx('cuff');ftoast(`Arrest team detained ${vs.length}  arrested`,'good');return}
  if(v[0]==='d'){FS.proc=null;M.RT.lock=false;M.closeModal();rallyBroadcast(r,+v.slice(1));return}
@@ -2735,6 +2765,7 @@ function render(){
  drawHelis(b,S2,T);
  ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(buf,0,0);
  if(FS.flash>0){ctx.fillStyle=`rgba(255,255,255,${FS.flash*4})`;ctx.fillRect(0,0,cv.width,cv.height)}
+ if(FS.gasEye>0){FS.gasEye=Math.max(0,FS.gasEye-.006);const gg=ctx.createRadialGradient(cv.width/2,cv.height/2,cv.height*.15,cv.width/2,cv.height/2,cv.height*.7);gg.addColorStop(0,`rgba(230,235,210,${FS.gasEye*.15})`);gg.addColorStop(1,`rgba(160,40,40,${FS.gasEye*.45})`);ctx.fillStyle=gg;ctx.fillRect(0,0,cv.width,cv.height)}
  // overlay
  ctx.setTransform(DPR,0,0,DPR,0,0);
  const O=(x,y)=>[(x-vx0)*Z,(y-vy0)*Z];
@@ -3016,5 +3047,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('Calls handled',(f.calls||0)-h.calls+' ')}${row('Traffic accident',(f.acc||0)-h.acc+' ')}${row('Arrests & transport',(f.arrests||0)-h.arr+' ')}${row('Breath test',(du.checked||0)-h.chk+' ')}${row('DUI caught (suspension/revocation)',((du.susp||0)+(du.rev||0))-h.det+' ')}${row('Tickets issued',(f.tickets||0)-h.tk+' ')}${row('Budget change',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">Your field score rises the more you follow procedure and look after public safety.</p><div class="row"><button class="btn pri" data-a="mclose">To the station</button></div>`)}
 }
-window.FIELD={reqSWAT,SWB,escalate,brawlStart,fighters,PH,bikeDeploy,_bikes:()=>FS.bikes,inBFS,missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={riotWeapon,riotDeploy,rallyBroadcast,rallyStart,reqSWAT,SWB,escalate,brawlStart,fighters,PH,bikeDeploy,_bikes:()=>FS.bikes,inBFS,missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }

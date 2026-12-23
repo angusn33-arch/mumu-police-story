@@ -132,9 +132,12 @@ const FX={
   const b=G(0,busS);N(t+.9,1.2,F('lowpass',1400,.7,b));perc(b,t+.9,.7,1.1);const k=G(0,busS),ko=O('sine',70,t+.9,t+1.4,k);ko.frequency.exponentialRampToValueAtTime(35,t+1.3);perc(k,t+.9,.6,.45);send(b,.8);
   for(let i=0;i<14;i++){const s=t+1.05+Math.random()*.9,c=G(0,busS);N(s,.02,F('highpass',5000,1,c));perc(c,s,.12,.02)}},
  chant(){const t=now();for(let i=0;i<4;i++){const s=t+i*.32+(i===3?.08:0),g=G(0,busA),bp=F('bandpass',[420,520,480,380][i],2.2,g);N(s,.24,bp);const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=[150,170,160,130][i];o.connect(bp);o.start(s);o.stop(s+.25);env(g,s,.03,.32,.14,.08);send(g,.7)}},
+ gaspop(){const t=now(),g=G(0,busS);N(t,.08,F('lowpass',1200,1,g));perc(g,t,.7,.08);const h=G(0,busS);N(t+.08,1.8,F('highpass',2500,.7,h));env(h,t+.08,.05,.12,1.4,.4);const k=G(0,busS),o=O('sine',140,t,t+.15,k);o.frequency.exponentialRampToValueAtTime(50,t+.12);perc(k,t,.5,.12)},
+ cough(){const t=now();for(let i=0;i<3;i++){const s=t+i*.22+Math.random()*.05,g=G(0,busA),bp=F('bandpass',700+Math.random()*500,1.5,g);N(s,.12,bp);perc(g,s,.35,.11)}},
+ watercannon(){const t=now(),g=G(0,busS),bp=F('bandpass',1400,.5,g);N(t,2.2,bp);env(g,t,.08,.22,1.9,.3);const r=G(0,busS);N(t,2.2,F('lowpass',300,1,r));env(r,t,.1,.25,1.9,.3)},
  cash(){const t=now();INS.bell(84,t,.1,1,busS);INS.bell(91,t+.06,.1,1,busS);const g=G(0,busS);N(t+.12,.15,F('highpass',4000,1,g));perc(g,t+.12,.08,.12)}
 };
-const VIB={thud:35,crash:[60,30,60],win:[25,40,25],cbs:[300,150,300,150,300],cuff:[20,30,40],taser:[80,20,80],shot:50,whistle:15,alarm:[100,60,100],firehorn:[40,40,40],beep:12,fail:[60,40,60],horn:30};
+const VIB={gaspop:[30,20,30],watercannon:[120,60,120],thud:35,crash:[60,30,60],win:[25,40,25],cbs:[300,150,300,150,300],cuff:[20,30,40],taser:[80,20,80],shot:50,whistle:15,alarm:[100,60,100],firehorn:[40,40,40],beep:12,fail:[60,40,60],horn:30};
 function vib(n){try{if(localStorage.getItem('mumu_vib')==='0')return;const v=VIB[n];if(v&&navigator.vibrate)navigator.vibrate(v)}catch(e){}}
 function sfx(n){vib(n);if(!AC||!FX[n])return;try{FX[n]()}catch(e){}}
 
