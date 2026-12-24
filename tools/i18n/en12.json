@@ -1443,5 +1443,10 @@
 "🗂 자율 업무 선택 (12종)": "🗂 Choose your own duty (12 kinds)",
 "🙋 시민 민원": "🙋 Citizen request",
 "🙋 시민이 경찰관을 부릅니다 — 다가가 보세요": "🙋 A citizen is calling for an officer — go over",
-"🚧 구경꾼 통제 · 현장 보존 (": "🚧 Control onlookers · preserve scene ("
+"🚧 구경꾼 통제 · 현장 보존 (": "🚧 Control onlookers · preserve scene (",
+"PIT 기동 성공 — 하지만 고속 충격은 위험! (-6)": "PIT succeeded — but high-speed contact is dangerous! (-6)",
+"— 고속 상황": "— at high speed",
+"고속 PIT 기동 — 2차 사고 위험": "High-speed PIT — risk of secondary crash",
+"무무 1호, 도주 차량 측후면 충격 정지(PIT) 시도": "Mumu-1, attempting PIT on the fleeing vehicle",
+"🚓 PIT 기동 성공! 도주 차량이 회전하며 멈춥니다 (+8)": "🚓 PIT succeeded! The fleeing car spins out and stops (+8)"
 }
