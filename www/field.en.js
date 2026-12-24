@@ -296,7 +296,7 @@ function thiefAI(p,dt){
  if(!PL.car&&dp<((SK().ctrl||0)>=70?15:10))by='Tackled';else if(PL.car&&dp<26&&Math.hypot(PL.car.vx,PL.car.vy)<80)by='Blocked with the patrol car';else if(FS.mumuOn&&!PL.car&&Math.hypot(p.x-MU.x,p.y-MU.y)<9)by='Mumu blocked the way';else{const o=ofcNear(p.x,p.y,9);if(o){by=`${o.name} took them down`;p.by=o}}
  if(by&&!by.startsWith('Patrol car')&&!p.fought&&Math.random()<.7){p.fought=1;brawlStart(p,p.sn||'fleeing suspect');return}
  if(by){p.state='caught';p.run=0;p.fixed=1;FS.footSus=null;M.sfx('win');ftoast(`Suspect ${by}! Go over and arrest`,'good');if(by.startsWith('Mumu'))M.sfx('bark');if(p.by&&AS().arrest)later(3,()=>autoArrestPed(p,p.by));return}
- if(dp>450){p.lost=(p.lost||0)+dt;if(p.lost>12&&(p.cctv||0)<2){p.cctv=(p.cctv||0)+1;p.lost=0;radio(`CCTV control center to Mumu 1, fleeing suspect moving through alleys toward ${dname(distAt(p.x,p.y))} . Tracking on camera.`,'warn','Mumu 1, copy. Continuing pursuit.')}if(p.lost>15){p.gone=1;FS.footSus=null;FS.score-=8;radio('Lost the suspect on foot','bad')}}else p.lost=0;
+ if(dp>450){p.lost=(p.lost||0)+dt;if(p.lost>12&&(p.cctv||0)<2){p.cctv=(p.cctv||0)+1;p.lost=0;radio(`CCTV control center to Mumu 1, fleeing suspect moving through alleys toward ${dname(distAt(p.x,p.y))} . Tracking on camera.`,'warn','Mumu 1, copy. Continuing pursuit.')}if(p.lost>15){p.gone=1;FS.footSus=null;FS.score-=8;radio('Lost the suspect on foot','bad');wantAdd(p,p.majWhy||p.sn||'fleeing')}}else p.lost=0;
 }
 function ringPos(p){const x0=p.bx*BW+72,y0=p.by*BW+72,w=144;let t=((p.t%576)+576)%576,x,y,a;
  if(t<w){x=x0+t;y=y0;a=Math.PI/2}else if(t<2*w){x=x0+w;y=y0+t-w;a=Math.PI}else if(t<3*w){x=x0+w-(t-2*w);y=y0+w;a=-Math.PI/2}else{x=x0;y=y0+w-(t-3*w);a=0}
@@ -799,6 +799,7 @@ function context(){
  if(!PL.car){const fp=fighters().map(p=>[Math.hypot(p.x-PL.x,p.y-PL.y),p]).filter(q=>q[0]<22).sort((a,b2)=>a[0]-b2[0])[0];if(fp){const tz=(FS.tzCart??2)>0&&FS.t>(FS.tzCd||0)&&fp[1].stun<=0&&fp[1].fhp>fp[1].fmax*.5;return {t:tz?'⚡ Fire taser (cartridges '+(FS.tzCart??2)+')':'👊 Subdue (baton strike)',f:()=>{if(tz){if(FS.tzCart==null)FS.tzCart=2;FS.tzCart--;FS.tzCd=FS.t+6;brawlHit(fp[1],true)}else brawlHit(fp[1])}}}}
  {const still=!PL.car||Math.hypot(PL.car.vx,PL.car.vy)<5;const mt=missTasks().filter(o=>!o.far||still).map(o=>[o.far?30:Math.hypot(o.x-PL.x,o.y-PL.y),o]).filter(o=>o[0]<36).sort((a,b)=>a[0]-b[0])[0];if(mt)return {t:mt[1].t,f:mt[1].f}}
  {const dt0=disTasks().map(o=>[Math.hypot(o.x-PL.x,o.y-PL.y),o]).filter(o=>o[0]<36).sort((a,b)=>a[0]-b[0])[0];if(dt0)return {t:dt0[1].t,f:dt0[1].f}}
+ {const ht=hotTasks().map(o=>[Math.hypot(o.x-PL.x,o.y-PL.y),o]).sort((a,b)=>a[0]-b[0])[0];if(ht)return {t:ht[1].t,f:ht[1].f}}
  {const mt2=miTasks().map(o=>[Math.hypot(o.x-PL.x,o.y-PL.y),o]).filter(o=>o[0]<36).sort((a,b)=>a[0]-b[0])[0];if(mt2)return {t:mt2[1].t,f:mt2[1].f}}
  if(FS.mi&&FS.mi.phase==='brief'&&!FS.proc)return {t:MIT[FS.mi.type].icon+' Major case briefing',f:miMenu};
  {const dp=drugNear();if(dp)return {t:dp.has?'🚨 Arrest in the act (drugs)':'🚨 Arrest now (before the deal)',f:()=>drugGrab(dp)}}
@@ -2241,12 +2242,20 @@ function DRUG(){const f=S().field;f.drug=f.drug||{tier:0,busts:0};return f.drug}
 const MIT={
  bar:{n:'Illegal bar investigation',icon:'🍸',loc:['night','comm'],tip:'112 tip: an unlicensed bar runs illegal gambling and holds overcharged customers',lead:'Vice Unit chief',
   ev:['Signage & touting documented','Customer statements taken','Card slips & ledger photographed','Building-use violation confirmed'],pros:'food-hygiene, gambling-den and confinement charges',sus:4,vic:2,vicN:'confined customer'},
+ gamble:{n:'Illegal gambling den investigation',icon:'🎲',loc:['comm','night'],tip:'Tip: a members-only illegal card den runs in a shopping basement',lead:'Violent Crimes chief',
+  ev:['Vehicles & lookouts documented','Gambling victim statement','Bank transaction records (financial inquiry)','Chip exchange located'],pros:'running a gambling den & habitual gambling',sus:4,vic:0},
+ phish:{n:'Voice-phishing call center investigation',icon:'📞',loc:['comm','dept'],tip:'3 victim reports trace calls to one officetel — suspected scam call center',lead:'Cyber Unit chief',
+  ev:['Burner phone cell tower match','Cash-mule route on CCTV','Victim transfer records','Office traffic & late-night lights documented'],pros:'fraud & telecom-fraud charges',sus:5,vic:0},
+ chop:{n:'Stolen-car chop shop investigation',icon:'🔧',loc:['ind','comm'],tip:'A stolen car’s GPS went dark at an industrial warehouse — suspected chop shop',lead:'Traffic Crimes chief',
+  ev:['Stolen car last GPS fix','Plate-swapping documented','Parts sales ledger','Warehouse lease confirmed'],pros:'aggravated theft & handling stolen goods',sus:3,vic:0},
+ fug:{n:'Fugitive arrest',icon:'🎯',loc:['home','comm'],tip:'Tip on the hideout of an escaped suspect',lead:'Violent Crimes chief',
+  ev:['Cell tower location trace','Entry confirmed on nearby CCTV','Friends & landlord canvassed','Signs of living at hideout'],pros:'arrest warrant for an escaped suspect',sus:1,vic:0},
  traf:{n:'Trafficking & forced labor investigation',icon:'⛓',loc:['ind','comm'],tip:'Migrant center report: foreign workers held in a factory warehouse, passports seized, forced to work',lead:'International Crimes Unit chief',
   ev:['Warehouse guards & traffic documented','Escaped victim statement (with interpreter)','Passport ledger & unpaid-wage evidence','Dorm locks & CCTV confirmed'],pros:'human trafficking, confinement and labor-law charges',sus:5,vic:6,vicN:'workers to rescue'}};
-function miStart(type){if(FS.mi||FS.raid||FS.drugOp)return false;type=type||pick(['bar','traf']);const T=MIT[type];
- let bl=[];for(const l of T.loc){bl=blocksOf(l);if(bl.length)break}if(!bl.length)return false;const [bx,by]=pick(bl);
- const x=bx*BW+144,y=by*BW+150;FS.mi={type,x,y,phase:'brief',ev:0,evx:[],t:0,pts:[],log:[],sus:[],vic:[],stake:0,warrant:0};
- miLog('Control',T.tip+'. Jurisdiction: '+dname(distAt(x,y)));miLog(T.lead,'Mumu-1, check the briefing. With 3+ pieces of evidence you can apply for a warrant.');
+function miStart(type,at){if(FS.mi||FS.raid||FS.drugOp)return false;type=type||pick(['bar','traf','gamble','phish','chop']);const T=MIT[type];let x,y;
+ if(at){x=at.x;y=at.y}else{let bl=[];for(const l of T.loc){bl=blocksOf(l);if(bl.length)break}if(!bl.length)return false;const [bx,by]=pick(bl);x=bx*BW+144;y=by*BW+150}
+ FS.mi={type,x,y,phase:'brief',ev:0,evx:[],t:0,pts:[],log:[],sus:[],vic:[],stake:0,warrant:0,who:at&&at.who};
+ miLog('Control',(at&&at.who?`fugitive ${at.who.name}(${at.who.why}) — `:'')+T.tip+'. Jurisdiction: '+dname(distAt(x,y)));miLog(T.lead,'Mumu-1, check the briefing. With 3+ pieces of evidence you can apply for a warrant.');
  M.sfx('radio');radio(`Dispatch to Mumu-1, major case tip — ${T.n}. Check the case briefing.`,'warn','Mumu-1, ready for briefing.');ftoast(`${T.icon} Major case: ${T.n}`,'warn');return true}
 function miLog(who,t){const m=FS.mi;if(!m)return;m.log.push([who,t,jailHour?Math.floor(jailHour()*60):0]);if(m.log.length>30)m.log.shift()}
 function miMenu(){const m=FS.mi;if(!m)return;const T=MIT[m.type];FS.proc={kind:'mi'};
@@ -2270,12 +2279,23 @@ function miFx(v){const m=FS.mi;if(!m)return;const T=MIT[m.type];FS.proc=null;M.R
 function miOp(m,swat){const T=MIT[m.type];m.phase='op';m.t=0;m.opT=FS.t;M.sfx('whistle');
  M.radioSay(m.warrant?'Police! Executing a search warrant. Stay where you are!':'Police! Everyone stay where you are!');
  if(m.warrant)m.pts.push(['Warrant presented and announced before entry',10]);
- for(let i=0;i<T.sus;i++){let x,y,k=0;do{x=m.x+rnd(-50,50);y=m.y+rnd(-40,30);k++}while(solid(x,y)&&k<20);const p=spawnPed('thief',x,y);p.sn=m.type==='bar'?'owner/staff':'trafficking ring member';p.majWhy=T.pros;p.miS=1;m.sus.push(p);if(i<2&&!swat)brawlStart(p,p.sn);else{p.run=1;FS.footSus=p}}
+ for(let i=0;i<T.sus;i++){let x,y,k=0;do{x=m.x+rnd(-50,50);y=m.y+rnd(-40,30);k++}while(solid(x,y)&&k<20);const p=spawnPed('thief',x,y);p.sn=m.type==='fug'&&m.who?`fugitive ${m.who.name}`:{bar:'owner/staff',traf:'trafficking ring member',gamble:'gambling den staff',phish:'call center member',chop:'theft/chop crew'}[m.type]||'Suspect';p.majWhy=T.pros;p.miS=1;m.sus.push(p);if(i<2&&!swat)brawlStart(p,p.sn);else{p.run=1;FS.footSus=p}}
  for(let i=0;i<T.vic;i++){let x,y,k=0;do{x=m.x+rnd(-40,40);y=m.y+rnd(-30,20);k++}while(solid(x,y)&&k<20);const p=spawnPed('ped',x,y);p.fixed=1;p.miV=1;p.col=pick(['#c9a46a','#8a6a4a','#6a7a8a','#a0504a']);p.t=0;m.vic.push(p)}
  later(1,()=>reqSupport());if(swat){m.pts.push(['Joint SWAT entry — resistance minimized',6]);later(2,()=>reqSWAT(true))}
  miLog('Mumu 1','Raid on! Exits sealed, arrest team in.');ftoast(T.vic?`${T.vicN} ${T.vic} — get close and [Rescue] them`:'Arrest the suspects','warn')}
+const HOTT=['gamble','phish','chop','bar','traf'];
+function hotUpdate(dt){FS.hot=FS.hot||[];FS.hotT=(FS.hotT??30)-dt;if(FS.hotT<=0&&FS.hot.length<3){FS.hotT=rnd(150,260);const type=pick(HOTT),T=MIT[type];let bl=[];for(const l of T.loc){bl=blocksOf(l);if(bl.length)break}if(!bl.length)return;const [bx,by]=pick(bl);const h={type,x:bx*BW+144,y:by*BW+150,t:FS.t};FS.hot.push(h);radio(`Dispatch to all units, ${dname(distAt(h.x,h.y))} ${T.n.replace(' investigation','')} reports piling up. Check the ⚠ spot on the map.`,'warn')}
+ FS.hot=FS.hot.filter(h=>FS.t-h.t<900)}
+function wantAdd(p,why){FS.wanted=FS.wanted||[];if(FS.wanted.length>=4)FS.wanted.shift();const [bx,by]=pick(blocksOf('home').length?blocksOf('home'):blocksOf('comm'));
+ const w={name:p.dn||pick(['Kim','Lee','Park','Choi','Jung','Kang','Cho','Yoon'])+pick(['X','○○']),why:why||'fleeing',x:bx*BW+144,y:by*BW+150,t:FS.t};FS.wanted.push(w);
+ later(4,()=>radio(`Dispatch to Mumu-1, escaped suspect is now wanted. You can apply for an arrest warrant. We’ll notify you of any hideout tips.`,'warn','Mumu-1, copy the warrant.'));
+ later(rnd(60,120),()=>{if(!(FS.wanted||[]).includes(w))return;w.known=1;FS.hot=FS.hot||[];FS.hot.push({type:'fug',x:w.x,y:w.y,t:FS.t,who:w});radio(`Dispatch to Mumu-1, fugitive ${w.name} hideout tip — ${dname(distAt(w.x,w.y))}. Check 🎯 on the map.`,'bad','Mumu-1, copy.')})}
+function hotTasks(){const out=[];if(PL.car||FS.mi)return out;for(const h of FS.hot||[]){if(Math.hypot(PL.x-h.x,PL.y-h.y)<70)out.push({x:h.x,y:h.y,t:`${MIT[h.type].icon} Investigate problem site — ${MIT[h.type].n} — open case`,f:()=>{FS.hot=FS.hot.filter(q=>q!==h);if(miStart(h.type,h)){const m=FS.mi;m.phase='recon';FS.target={x:m.x,y:m.y,label:MIT[h.type].n+' Field'};miLog('Mumu 1','Checked the site myself — opening the case. Starting stakeout & canvass.');ftoast('Investigation open — gather 3 pieces of evidence, then apply for a warrant','good')}}})}return out}
+function drawHot(){for(const h of FS.hot||[]){const x=Math.round(h.x-vx0),y=Math.round(h.y-vy0)-30+Math.sin(FS.t*3)*3;if(x<-60||y<-60||x>3000||y>3000)continue;b.fillStyle=h.type==='fug'?'rgba(220,40,40,.9)':'rgba(245,190,30,.92)';b.beginPath();b.arc(x,y,9,0,7);b.fill();b.strokeStyle='#0b0d14';b.lineWidth=2;b.stroke();b.font='11px sans-serif';b.textAlign='center';b.textBaseline='middle';b.fillText(h.type==='fug'?'🎯':'⚠',x,y+1);b.textBaseline='alphabetic';b.strokeStyle='rgba(245,190,30,.5)';b.lineWidth=1;b.beginPath();b.arc(x,y+30,16+((FS.t*20)%14),0,7);b.stroke()}}
 function miTasks(){const m=FS.mi;if(!m)return [];const out=[];const T=MIT[m.type];
  if(m.phase==='recon'&&!PL.car&&!m.asked&&Math.hypot(PL.x-m.x,PL.y-m.y)<90)out.push({x:PL.x,y:PL.y,t:'🔎 Canvass citizens (identify yourself)',f:()=>{m.asked=1;miEv(m,1);miLog('Witness',m.type==='bar'?'They drag customers in every night, and there’s fighting when they come out.':'At dawn they bring people in vans and lock the doors from outside.');M.sfx('beep')}});
+ if(m.phase==='recon'&&m.ev>=3)out.push({x:PL.x,y:PL.y,t:'📄 Apply for warrant (evidence '+m.ev+')',f:()=>{FS.proc={kind:'mi'};miFx('mi_wr')}});
+ if(m.phase==='ready'&&!PL.car&&Math.hypot(PL.x-m.x,PL.y-m.y)<120)out.push({x:PL.x,y:PL.y,t:'🚨 Execute warrant — raid & arrest',f:()=>{FS.proc={kind:'mi'};miFx('mi_op')}});
  if(m.phase==='op')for(const p of m.vic){if(p.gone||p.saved)continue;out.push({x:p.x,y:p.y,t:`🤝 ${MIT[m.type].vicN} — rescue & protect`,f:()=>{p.saved=1;p.gone=1;m.saved=(m.saved||0)+1;M.sfx('win');ftoast(`${MIT[m.type].vicN} rescued (${m.saved}/${m.vic.length}) — ${m.type==='traf'?'interpreter & shelter arranged':'Send home'}`,'good')}})}
  return out}
 function miEv(m,n){const T=MIT[m.type];for(let i=0;i<n&&m.ev<4;i++){m.evx.push(T.ev[m.ev]);m.ev++;M.sfx('shutter');FS.flash=.12;ftoast(`Evidence secured: ${T.ev[m.ev-1]} (${m.ev}/4)`,'good')}
@@ -2290,7 +2310,7 @@ function miEnd(m){if(m.phase==='done')return;m.phase='done';const T=MIT[m.type];
  if(T.vic)m.pts.push([`${T.vicN} Rescue ${sv}/${m.vic.length}`,sv*8-(m.vic.length-sv)*10]);
  if(m.type==='traf'&&sv)m.pts.push(['Victims given interpreter, medical care & shelter (victim protection)',8]);
  for(const p of m.sus.concat(m.vic))p.gone=1;S().field.arrests+=got;
- const conf=m.type==='bar'?got*150:got*100;if(conf&&m.warrant)earnF('fine',conf);
+ const conf=m.type==='fug'?0:m.type==='phish'?got*200:m.type==='bar'||m.type==='gamble'?got*150:got*100;if(m.type==='fug'&&got&&m.who){FS.wanted=(FS.wanted||[]).filter(w=>w!==m.who);m.pts.push(['Arrest warrant executed — fugitive caught',20])}if(conf&&m.warrant)earnF('fine',conf);
  miLog('Mumu 1',`Operation over. Arrested ${got}${T.vic?`, rescued ${sv}`:''}. Preparing referral to prosecutors.`);FS.mi=null;FS.target=null;FS.miT=rnd(500,800);
  done({title:T.n,pts:m.pts},`<div class="clue">${m.warrant?'Criminal proceeds forfeited +'+fmt(conf)+' (fines & forfeiture income)':'Evidence obtained without a warrant is inadmissible, so nothing can be forfeited.'}<br>Case communication log ${m.log.length}entries attached to the case file.</div>`)}
 function drugTip(ft){if(FS.drugOp||FS.raid)return;const g=DRUG(),type=ft||(g.tier>=1&&Math.random()<.6?'meet':'drop');
@@ -2549,7 +2569,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
   ofcMove(o,tx,ty,sp,dt)});
  if(FS.order&&FS.order.k==='search'&&!th&&FS.t>(FS.order.nx||0)){FS.order.nx=FS.t+rnd(14,24);if(Math.random()<.45&&FS.squad.length){const o=pick(FS.squad);if(!o.in){const p=spawnPed('thief',o.x+rnd(-30,30),o.y+rnd(-30,30));if(solid(p.x,p.y)){p.x=o.x;p.y=o.y}p.run=1;p.fixed=0;FS.footSus=p;M.sfx('whistle');radio(`${o.name}, suspicious person ran during a stop! In pursuit!`,'bad')}}}
  teamEquip(dt);
- svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);wxUpdate(dt);disUpdate(dt);miUpdate(dt);FS.miT=(FS.miT??rnd(240,420))-dt;if(FS.miT<=0&&!FS.mi){FS.miT=rnd(520,860);if(!FS.dis&&!FS.raid&&!FS.drugOp&&!FS.miss)miStart()}xingUpdate(dt);missUpdate(dt);bikeUpdate(dt);paAuto();brawlUpdate(dt);FS.missT=(FS.missT??rnd(150,300))-dt;if(FS.missT<=0&&!FS.miss){FS.missT=rnd(380,620);if(!FS.dis&&!FS.raid&&!FS.drugOp&&!(FS.suspect&&FS.suspect.state==='flee'))missStart()}FS.disT=(FS.disT??rnd(260,420))-dt;if(FS.disT<=0&&!FS.dis){FS.disT=rnd(420,700);if(!FS.raid&&!FS.drugOp)disStart()}FS.iaT=(FS.iaT??120)-dt;if(FS.iaT<=0){FS.iaT=rnd(150,260);iaCheck();if(Math.random()<.3)gangOffer()}if(F0().gangDeal===1){FS.gdT=(FS.gdT??300)-dt;if(FS.gdT<=0){FS.gdT=300;earnF('dirty',600);F0().karma=clamp(KAR()-2,-100,100);ftoast('Black Dragon payment received (+600) — integrity −2','warn')}}FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
+ svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);wxUpdate(dt);disUpdate(dt);miUpdate(dt);hotUpdate(dt);FS.miT=(FS.miT??rnd(240,420))-dt;if(FS.miT<=0&&!FS.mi){FS.miT=rnd(520,860);if(!FS.dis&&!FS.raid&&!FS.drugOp&&!FS.miss)miStart()}xingUpdate(dt);missUpdate(dt);bikeUpdate(dt);paAuto();brawlUpdate(dt);FS.missT=(FS.missT??rnd(150,300))-dt;if(FS.missT<=0&&!FS.miss){FS.missT=rnd(380,620);if(!FS.dis&&!FS.raid&&!FS.drugOp&&!(FS.suspect&&FS.suspect.state==='flee'))missStart()}FS.disT=(FS.disT??rnd(260,420))-dt;if(FS.disT<=0&&!FS.dis){FS.disT=rnd(420,700);if(!FS.raid&&!FS.drugOp)disStart()}FS.iaT=(FS.iaT??120)-dt;if(FS.iaT<=0){FS.iaT=rnd(150,260);iaCheck();if(Math.random()<.3)gangOffer()}if(F0().gangDeal===1){FS.gdT=(FS.gdT??300)-dt;if(FS.gdT<=0){FS.gdT=300;earnF('dirty',600);F0().karma=clamp(KAR()-2,-100,100);ftoast('Black Dragon payment received (+600) — integrity −2','warn')}}FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
  cityLife(dt);
  escortUpdate(dt,A);
  for(const c of FS.cars)if(c.state==='sup')supCar(c,dt);
@@ -2609,7 +2629,7 @@ function update(dt){
    if(su.hp<=0||su.slow>2.2){su.state='caught';su.spd=0;M.sfx('win');ftoast('Fleeing car stopped! Get out and arrest','good')}
    su.fleeT=(su.fleeT||0)+dt;if(su.fleeT>40){su.hp-=dt*1.6;if(!su.tiredMsg){su.tiredMsg=1;radio('Dispatch to Mumu 1, witnesses report the fleeing car is low on fuel with a damaged tire. Expect it to stop soon.','warn')}}
    const hw=(FS.helis||[]).some(h=>h.k==='pol'&&h.ref===su&&!h.done);if(AD.on&&d>420&&!hw&&!su.heliAsk){su.heliAsk=1;callHeli('pol',su)}
-   if(d>850&&!hw){FS.lost+=dt;if(FS.lost>25){radio('Lost the fleeing car','bad');FS.score-=10;su.wanted=0;su.state='drive';FS.suspect=null;FS.calls=FS.calls.filter(c=>c.car!==su)}}else FS.lost=0}
+   if(d>850&&!hw){FS.lost+=dt;if(FS.lost>25){radio('Lost the fleeing car','bad');FS.score-=10;wantAdd({dn:su.drv&&su.drv.name},`fleeing vehicle ${su.plate||''}`);su.wanted=0;su.state='drive';FS.suspect=null;FS.calls=FS.calls.filter(c=>c.car!==su)}}else FS.lost=0}
  }}
  if(FS.timers){const due=FS.timers.filter(x=>FS.t>=x[0]);FS.timers=FS.timers.filter(x=>FS.t<x[0]);due.forEach(x=>x[1]())}
  for(const c of FS.cars)if(c.state==='block'&&c.gone&&FS.t>c.gone)c.dead=1;
@@ -2798,7 +2818,7 @@ function render(){
   if(k==='Yellow dust'){b.fillStyle='rgba(205,170,95,.26)';b.fillRect(0,0,bw,bh)}
   if(k==='Heat wave'){b.fillStyle='rgba(255,180,80,.08)';b.fillRect(0,0,bw,bh);b.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<8;i++){const y=((i*53+T*12)%bh)|0;b.fillRect(0,y,bw,1)}}
   if(w.bolt){const X=w.bolt.x-vx0,Y=w.bolt.y-vy0;b.strokeStyle=`rgba(230,240,255,${w.bolt.t*2.5})`;b.lineWidth=2;b.beginPath();let x=X+rnd(-20,20),y=Y-260;b.moveTo(x,y);while(y<Y){x+=rnd(-14,14);y+=rnd(14,30);b.lineTo(x,Math.min(y,Y))}b.stroke()}}
- drawDis(b,vx0,vy0,bw,bh);drawMiss(b,vx0,vy0,bw,bh);drawBikeRiders();drawBrawl();drawCoins();
+ drawDis(b,vx0,vy0,bw,bh);drawMiss(b,vx0,vy0,bw,bh);drawBikeRiders();drawBrawl();drawCoins();drawHot();
  // night lights
  if(night>0){lx.globalCompositeOperation='source-over';lx.clearRect(0,0,bw,bh);lx.fillStyle=`rgba(4,8,30,${Math.min(.82,night*1.6)})`;lx.fillRect(0,0,bw,bh);lx.globalCompositeOperation='destination-out';
   const hole=(x,y,r,a)=>{x-=vx0;y-=vy0;if(x<-r||y<-r||x>bw+r||y>bh+r)return;const g=lx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.fillRect(x-r,y-r,2*r,2*r)};
@@ -2861,7 +2881,7 @@ function minimap(){
  x.fillStyle='#10162e';x.fillRect(0,0,c.width,c.height);x.drawImage(MMc,tx,ty,span,span,0,0,c.width,c.height);
  const dot=(wx,wy,col,r)=>{const px=(wx/16-tx)*s,py=(wy/16-ty)*s;x.fillStyle=col;x.fillRect(Math.round(clamp(px,2,c.width-2)-r),Math.round(clamp(py,2,c.height-2)-r),r*2,r*2)};
  dot(STN.x+64,STN.y+64,'#4a7fe6',3);
- for(const k of FS.calls)if(k.type!=='bolo')dot(k.x,k.y,'#f5c518',2);
+ for(const k of FS.calls)if(k.type!=='bolo')dot(k.x,k.y,'#f5c518',2);for(const h of FS.hot||[])dot(h.x,h.y,h.type==='fug'?'#ff3b3b':'#ff9f1a',3);if(FS.mi)dot(FS.mi.x,FS.mi.y,'#c86bff',3);
  if(FS.suspect)dot(FS.suspect.x,FS.suspect.y,(FS.t*4|0)%2?'#ef5350':'#fff',2);
  for(const u of FS.cars)if(u.kind==='police'&&u!==PL.car&&u.state!=='parked')dot(u.x,u.y,'#6aa0ff',1.5);
  if(FS.cp)dot(FS.cp.axis==='v'?FS.cp.road*BW+32:FS.cp.pos,FS.cp.axis==='v'?FS.cp.pos:FS.cp.road*BW+32,'#f07a24',2);
@@ -3113,5 +3133,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('Calls handled',(f.calls||0)-h.calls+' ')}${row('Traffic accident',(f.acc||0)-h.acc+' ')}${row('Arrests & transport',(f.arrests||0)-h.arr+' ')}${row('Breath test',(du.checked||0)-h.chk+' ')}${row('DUI caught (suspension/revocation)',((du.susp||0)+(du.rev||0))-h.det+' ')}${row('Tickets issued',(f.tickets||0)-h.tk+' ')}${(()=>{const r=FS.rev||{},b=h.rv||{},t=(r.tax||0)-(b.tax||0),fi=(r.fine||0)-(b.fine||0),dr=(r.dirty||0)-(b.dirty||0);return row('💰 Tax-funded dispatch budget','+'+fmt(t))+row('🧾 Fine income','+'+fmt(fi))+(dr?row('💸 Dirty money (IA risk)','+'+fmt(dr)):'')})()}${row('Budget change',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">Your field score rises the more you follow procedure and look after public safety.</p><div class="row"><button class="btn pri" data-a="mclose">To the station</button></div>`)}
 }
-window.FIELD={miStart,miMenu,miFx,miTasks,miEnd,_mi:()=>FS.mi,earnF,_rev:()=>FS.rev,riotWeapon,riotDeploy,rallyBroadcast,rallyStart,reqSWAT,SWB,escalate,brawlStart,fighters,PH,bikeDeploy,_bikes:()=>FS.bikes,inBFS,missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={hotTasks,wantAdd,_hot:()=>FS.hot,_want:()=>FS.wanted,miStart,miMenu,miFx,miTasks,miEnd,_mi:()=>FS.mi,earnF,_rev:()=>FS.rev,riotWeapon,riotDeploy,rallyBroadcast,rallyStart,reqSWAT,SWB,escalate,brawlStart,fighters,PH,bikeDeploy,_bikes:()=>FS.bikes,inBFS,missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }
