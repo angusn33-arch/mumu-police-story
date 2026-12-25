@@ -116,6 +116,11 @@ const MMc=document.createElement('canvas');MMc.width=MMc.height=MT;
  for(let ty=0;ty<MT;ty++)for(let tx=0;tx<MT;tx++){const t=TT[ti(tx,ty)],px=tx*TS,py=ty*TS;
   if(t===0){const mk=[6,7,14,15].includes(rx(tx))||[6,7,14,15].includes(rx(ty));for(let i=0;i<7;i++){const qx=px+(R2()*16|0),qy=py+(R2()*16|0),qc=R2()<.5?'#303339':'#35383f';if(!mk)px_(qx,qy,qc)}
    const vx=rx(tx),vy=rx(ty),inV=vx<6,inH=vy<6;
+   if(R2()<.035&&!(inV&&inH)){const w=6+(R2()*8|0),h=5+(R2()*7|0),ox=R2()*(16-w)|0,oy=R2()*(16-h)|0;g.fillStyle='rgba(20,22,26,.28)';g.fillRect(px+ox,py+oy,w,h);g.fillStyle='rgba(255,255,255,.05)';g.fillRect(px+ox,py+oy,w,1)}
+   if(R2()<.05){g.strokeStyle='rgba(15,16,20,.45)';g.lineWidth=1;g.beginPath();let cx=px+R2()*16,cy=py+R2()*16;g.moveTo(cx,cy);for(let k=0;k<3;k++){cx+=R2()*8-4;cy+=R2()*8-4;g.lineTo(cx,cy)}g.stroke()}
+   if(R2()<.03){g.fillStyle='rgba(10,10,14,.18)';g.beginPath();g.ellipse(px+R2()*16,py+R2()*16,3+R2()*4,2+R2()*2,R2()*3,0,7);g.fill()}
+   if((inV&&!inH&&(vx===0||vx===5)&&rx(ty)===9)||(inH&&!inV&&(vy===0||vy===5)&&rx(tx)===9)){const dx=inV?(vx?px+9:px+1):px+4,dy=inV?py+4:(vy?py+9:py+1);g.fillStyle='#1b1d22';g.fillRect(dx,dy,inV?6:8,inV?8:6);g.fillStyle='#4a4e56';for(let k=0;k<3;k++)inV?g.fillRect(dx+1,dy+1+k*2.5,4,1):g.fillRect(dx+1+k*2.5,dy+1,1,4)}
+   if(inV&&inH&&R2()<.25){g.strokeStyle='rgba(8,8,10,.22)';g.lineWidth=2;g.beginPath();const a0=R2()*6.3;g.arc(px+8,py+8,10+R2()*10,a0,a0+1.2);g.stroke()}
    if(R2()<.012&&!(inV&&inH)){const cx=px+8,cy=py+8;g.fillStyle='#2a2c31';g.beginPath();g.arc(cx,cy,3.5,0,7);g.fill();g.fillStyle='#50535a';g.fillRect(cx-2,cy-1,4,1);g.fillRect(cx-2,cy+1,4,1)}
    if(R2()<.02){g.strokeStyle='#2c2e33';g.lineWidth=1;g.beginPath();let x=px+R2()*16,y=py+R2()*16;g.moveTo(x,y);for(let k=0;k<3;k++){x+=R2()*8-4;y+=R2()*8-4;g.lineTo(x,y)}g.stroke()}
    if(inV&&!inH){g.fillStyle='#e8e8e8';if(vy===7&&vx>=3)g.fillRect(px,py,16,2);if(vy===14&&vx<=2)g.fillRect(px,py+14,16,2);
@@ -660,7 +665,7 @@ function rallyBroadcast(r,k){const exp=r.step+1;
  M.radioSay(say);ftoast('경찰 방송: '+say,'warn');
  if(k>=2&&k<6){const ps=FS.peds.filter(p=>p.kind==='protest'&&!p.violent);const go=Math.ceil(ps.length*.22);for(let i=0;i<go;i++)ps[i].gone=1}
  if(k===6){r.pts.push(['적법 절차(종결선언 요청→자진해산 요청→해산명령 3회→직접 해산) 준수',r.wrong?5:25]);if(r.sh){r.sh.push=1;ftoast('방패 대열 전진 시작','warn')}else later(4,()=>rallyEnd(r,'기동대가 질서유지선을 따라 참가자들을 인도로 이동시켰습니다. 부상자 없이 해산 완료.'))}}
-function rallyEnd(r,msg){if(r.state==='done')return;r.state='done';const pts=r.pts;if(r.bus){r.bus.gone=FS.t+1;r.bus.dead=1}if(r.wct){r.wct.dead=1}if(r.gasN)msg+=' (참고: 실제 한국 경찰은 1999년 이후 집회에서 최루탄을 쓰지 않고 있습니다.)';if(r.wct)msg+=' (참고: 실제로는 2017년 이후 집회 현장에 살수차를 원칙적으로 배치하지 않습니다.)';if(r.sh){pts.push([`방패 대열이 공격 ${r.shieldHits||0}회를 막아냄`,Math.min(10,(r.shieldHits||0)*2)]);r.sh=null}
+function rallyEnd(r,msg){if(r.state==='done')return;r.state='done';const pts=r.pts;if(r.bus){r.bus.gone=FS.t+1;r.bus.dead=1}if(r.wct){r.wct.dead=1}for(const b of r.walls||[])b.dead=1;if(r.cam&&!r.lawful){const v=(r.vioN||0)+(FS.peds.filter(p=>p.kind==='protest'&&p.violent).length);if(v>0){pts.push([`채증 영상으로 폭력 행위자 ${Math.min(v,5)}명 사후 신원 확인·입건`,Math.min(v,5)*3]);S().field.arrests+=Math.min(v,5)}}if(r.gasN)msg+=' (참고: 실제 한국 경찰은 1999년 이후 집회에서 최루탄을 쓰지 않고 있습니다.)';if(r.wct)msg+=' (참고: 실제로는 2017년 이후 집회 현장에 살수차를 원칙적으로 배치하지 않습니다.)';if(r.sh){pts.push([`방패 대열이 공격 ${r.shieldHits||0}회를 막아냄`,Math.min(10,(r.shieldHits||0)*2)]);r.sh=null}
  if(r.lawful&&!r.wrong)pts.push(['평화 집회 보호 — 해산 시도 없음',20]);
  pts.push([`질서유지선 ${r.line[0]+r.line[1]}/2`,(r.line[0]+r.line[1])*6-4]);
  pts.push([r.talk?'대화경찰 소통':'주최 측과 소통 없음',r.talk?10:-8]);
@@ -705,14 +710,41 @@ function drawRiotFx(r){const L=r.sh;if(!L)return;
   for(let i=0;i<18;i++){const k=Math.random(),qx=(1-k)*(1-k)*nx+2*(1-k)*k*mx+k*k*ax+rnd(-3,3),qy=(1-k)*(1-k)*ny+2*(1-k)*k*my+k*k*ay+rnd(-3,3);b.fillStyle='rgba(220,240,255,.8)';b.fillRect(qx,qy,2,2)}
   for(let i=0;i<14;i++){const a=Math.random()*6.3,d=Math.random()*24;b.fillStyle='rgba(225,242,255,.7)';b.fillRect(ax+Math.cos(a)*d,ay+Math.sin(a)*d*.6,2,2)}
   b.fillStyle='rgba(120,170,220,.25)';b.beginPath();b.ellipse(ax,ay+4,26,10,0,0,7);b.fill()}}
+
+// ===== Riot command bar: direct control of riot police =====
+const RIOTB=[['up','⬆ 전진'],['down','⬇ 후퇴'],['left','⬅ 좌로'],['right','➡ 우로'],['wide','↔ 대열<br>확장'],['narrow','→← 대열<br>축소'],['push','🛡 방패<br>압박'],['hold','✋ 정지<br>유지'],['grab','🚔 체포조<br>투입'],['talk','💬 대화<br>경찰'],['cam','📹 채증<br>조'],['gap','🚪 해산로<br>개방'],['bus','🚌 차벽<br>설치'],['water','💦 물대포'],['gas','💨 최루탄']];
+function riotBar(){const el=$('fRiot');if(!el)return;const r=FS.rally,on=!!(r&&r.sh&&r.state!=='done');el.hidden=!on;if(!on){el._b=0;return}
+ if(!el._b){el._b=1;el.innerHTML=`<button data-rb="fold" style="grid-column:1/-1;padding:4px">🛡 기동대 직접 지휘 ▼</button>`+RIOTB.map(b=>`<button data-rb="${b[0]}" class="rbx">${b[1]}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();M.audioInit();riotCmd(b.dataset.rb)})}
+ el.querySelectorAll('.rbx').forEach(b=>b.hidden=!!FS.rFold);el.querySelector('[data-rb=fold]').textContent=FS.rFold?'🛡 기동대 직접 지휘 ▲ (펼치기)':'🛡 기동대 직접 지휘 ▼ (접기)';
+ const L=r.sh;el.querySelector('[data-rb=push]').classList.toggle('on',!!L.push);el.querySelector('[data-rb=gap]').classList.toggle('on',!!r.gapOpen);el.querySelector('[data-rb=cam]').classList.toggle('on',!!r.cam);el.querySelector('[data-rb=bus]').classList.toggle('on',!!r.wall)}
+function riotCmd(c){if(c==='fold'){FS.rFold=!FS.rFold;return}const r=FS.rally;if(!r||!r.sh)return;const L=r.sh,say=t=>ftoast(t,'good');M.sfx('click');
+ if(c==='up'){L.y+=L.face*10;say('대열 한 걸음 전진!');r.tension=Math.min(100,r.tension+3)}
+ else if(c==='down'){L.y-=L.face*10;say('대열 후퇴, 간격 유지!');r.tension=Math.max(0,r.tension-3)}
+ else if(c==='left'||c==='right'){const d=c==='left'?-20:20;L.x1+=d;L.x2+=d;say(c==='left'?'대열 좌측 이동':'대열 우측 이동')}
+ else if(c==='wide'){if(L.x2-L.x1<360){L.x1-=14;L.x2+=14;say('대열 확장 — 간격 넓게')}else ftoast('더 넓히면 대열이 뚫립니다','warn')}
+ else if(c==='narrow'){if(L.x2-L.x1>110){L.x1+=14;L.x2-=14;say('대열 축소 — 밀집 방어')}else ftoast('더 좁힐 수 없습니다','warn')}
+ else if(c==='push'||c==='hold'){FS.proc={kind:'rally',r};rallyFx(c==='push'?'push':'hold');return}
+ else if(c==='water'||c==='gas'){riotWeapon(r,c);return}
+ else if(c==='grab'){const t=FS.peds.filter(p=>p.kind==='protest'&&!p.gone&&Math.abs(p.x-(L.x1+L.x2)/2)<(L.x2-L.x1)/2+20&&Math.abs(p.y-L.y)<60).sort((a,b)=>(b.violent?1:0)-(a.violent?1:0)||Math.abs(a.y-L.y)-Math.abs(b.y-L.y))[0];
+  if(!t){ftoast('체포조가 접근할 대상이 없습니다','warn');return}t.gone=1;r.arr=(r.arr||0)+1;S().field.arrests++;M.sfx('cuff');
+  if(t.violent){r.pts.push(['체포조 — 폭력 행위자 현행범 체포',8]);ftoast('🚔 체포조가 폭력 행위자를 현행범 체포','good')}else{r.pts.push([r.lawful?'평화 참가자 무리한 연행 — 위법 체포':'비폭력 참가자 연행 — 과잉 대응',r.lawful?-15:-6]);r.tension=Math.min(100,r.tension+12);ftoast('⚠ 폭력 없는 참가자를 연행했습니다 — 과잉 대응','bad')}}
+ else if(c==='talk'){if(r.talkT>0){ftoast('대화경찰이 이미 대화 중입니다','warn');return}r.talkT=25;r.tension=Math.max(0,r.tension-18);r.pts.push(['대화경찰 투입 — 소통으로 긴장 완화',5]);M.radioSay('대화경찰입니다. 불편하신 점 말씀해 주시면 전달하겠습니다.');ftoast('💬 대화경찰 투입 — 긴장도 감소','good')}
+ else if(c==='cam'){if(r.cam){ftoast('채증조가 이미 촬영 중입니다','warn');return}r.cam=1;r.pts.push([r.lawful?'평화 집회 무분별한 채증 — 초상권 침해 논란':'채증조 배치 — 불법 행위 증거 확보',r.lawful?-4:5]);M.sfx('shutter');ftoast(r.lawful?'⚠ 신고된 평화 집회 채증은 논란이 됩니다':'📹 채증조 배치 — 폭력 행위자 사후 검거 가능','good')}
+ else if(c==='gap'){r.gapOpen=!r.gapOpen;if(r.gapOpen){r.pts.push(['해산로 개방 — 자진 해산 유도',4]);M.radioSay('해산하실 분들은 옆쪽 인도로 안전하게 이동해 주십시오.');ftoast('🚪 해산로 개방 — 참가자들이 조금씩 빠져나갑니다','good')}else ftoast('해산로 폐쇄','warn')}
+ else if(c==='bus'){if(r.wall){ftoast('차벽이 이미 설치되어 있습니다','warn');return}r.wall=1;for(let i=0;i<3;i++){const b=mkCar({x:L.x1-30+i*((L.x2-L.x1+60)/2),y:L.y-L.face*34,ang:Math.PI/2,state:'parked',kind:'civ',vt:'rbus',l:40});b.col='#22315a';b.model='기동대 버스 (차벽)';b.plate='경찰';FS.cars.push(b);(r.walls=r.walls||[]).push(b)}
+  r.pts.push([r.lawful?'평화 집회에 차벽 — 통행·집회 자유 제한 논란':'차벽 설치 — 확산 차단',r.lawful?-8:2]);r.tension=Math.min(100,r.tension+(r.lawful?10:2));ftoast('🚌 차벽 설치','good')}
+}
 function riotUpdate(r,dt){const L=r.sh;if(!L)return;riotWeaponUpdate(r,dt);L.hit=Math.max(0,L.hit-dt);
- L.men.forEach(m=>{const tx=m.rank?L.x1+20+m.i*26:L.x1+m.i*12.9,ty=L.y-(m.rank?L.face*12:0),d=Math.hypot(tx-m.x,ty-m.y);if(d>1){const k=Math.min(1,dt*60/d);m.x+=(tx-m.x)*k;m.y+=(ty-m.y)*k;m.ph+=dt*8}m.mv=d>1});
+ const nF=Math.max(2,L.men.filter(m=>!m.rank).length),nB=Math.max(2,L.men.filter(m=>m.rank).length),spF=(L.x2-L.x1)/(nF-1),spB=(L.x2-L.x1-40)/(nB-1);
+ L.men.forEach(m=>{const tx=m.rank?L.x1+20+m.i*spB:L.x1+m.i*spF,ty=L.y-(m.rank?L.face*12:0),d=Math.hypot(tx-m.x,ty-m.y);if(d>1){const k=Math.min(1,dt*60/d);m.x+=(tx-m.x)*k;m.y+=(ty-m.y)*k;m.ph+=dt*8}m.mv=d>1});
  if(L.push){L.y+=L.face*7*dt;}
  const far=r.by*BW+(L.face>0?110:-14);
  for(const p of FS.peds){if(p.kind!=='protest'||p.gone)continue;if(p.x<L.x1-8||p.x>L.x2+8)continue;
   const rel=(p.y-L.y)*L.face;if(rel<12){p.y=L.y+L.face*12;if(L.push)p.home=[p.home[0],p.y+L.face*30]}
   if(L.push&&(p.y-far)*L.face>0){p.leave=(p.leave||0)+dt;if(p.leave>1.5)p.gone=1}
   if(p.violent&&!L.push&&rel<18){p.hitT=(p.hitT||0)-dt;if(p.hitT<=0){p.hitT=rnd(1.2,2.4);L.hit=.25;L.hp=Math.max(0,L.hp-3);M.sfx('thud');r.tension=Math.min(100,r.tension+2);r.shieldHits=(r.shieldHits||0)+1}}}
+ if(r.gapOpen){for(const p of FS.peds){if(p.kind!=='protest'||p.gone||p.violent)continue;if(Math.random()<dt*.06*(1-r.tension/140)){p.gone=1;r.leftGap=(r.leftGap||0)+1}}}
+ if(r.talkT>0)r.talkT-=dt;
  if(L.push&&!FS.peds.some(p=>p.kind==='protest'&&!p.gone)){L.push=0;rallyEnd(r,'방패 대열이 천천히 전진해 참가자들을 인도로 이동시켰습니다. 부상자 없이 해산 완료.')}}
 function drawRiot(r){const L=r.sh;if(!L)return;drawRiotFx(r);const sh=L.hit>0?(Math.random()-.5)*2:0;
  for(const m of L.men){const [x,y]=[m.x-vx0+sh,m.y-vy0];chib({k:'patrol',s:'#efc39f',h:'#222',f:false,u:'#1e2f5c'},m.x+sh,m.y,L.face>0?Math.PI:0,m.mv,m.ph);
@@ -2402,6 +2434,25 @@ function mafiaUpdate(dt){FS.mfT=(FS.mfT??rnd(120,240))-dt;
   else if(!E.run&&!PL.car&&Math.hypot(PL.x-p.x,PL.y-p.y)<60){E.run=1;p.fixed=0;if(Math.random()<.5)brawlStart(p,p.sn);else{p.run=1;FS.footSus=p}}
   else if(p.gone&&!E.done){E.done=1;if(E.v)E.v.gone=1;FS.extort=null;FS.target=null}
   else if(FS.t-E.t>240&&!E.run){p.gone=1;if(E.v)E.v.gone=1;FS.extort=null;FS.score-=5;ftoast('갈취범이 사라졌습니다 — 업주 피해','bad')}}}
+
+// ===== Case & wanted board =====
+function boardMenu(){FS.proc={kind:'board'};const km=(x,y)=>(Math.hypot(x-PL.x,y-PL.y)/400).toFixed(1)+'km';const H=FS.hot||[],W=(FS.wanted||[]),N=(FS.news||[]).slice(-5).reverse(),m=FS.mi,f=S().field;
+ show(`<h3 class="dh">📋 사건·수배 현황판</h3>
+ <p class="mut">오늘 검거 ${f.arrests||0} · 판결 ${f.verdicts||0}건 · 마피아 증거 ${FS.mafiaEv||0} · 순찰 구역 ${(FS.flex||[]).filter(q=>q.ok).length}/${(FS.flex||[]).length}</p>
+ <div class="lst">
+ ${m?opt('bd_mi',`${MIT[m.type].icon} 진행 중: ${MIT[m.type].n}`,`${dname(distAt(m.x,m.y))} · ${km(m.x,m.y)} · 증거 ${m.ev}/4 · 눌러서 이동`):''}
+ ${H.map((h,i)=>opt('bd_h'+i,`${h.type==='fug'?'🎯':'⚠'} ${MIT[h.type].n}`,`${dname(distAt(h.x,h.y))} · ${km(h.x,h.y)} · 눌러서 이동`)).join('')}
+ ${W.map((w,i)=>opt('bd_w'+i,`🧾 지명수배: ${esc(w.name)} (${esc(w.why)})`,w.known?`은신처 확인 — ${dname(distAt(w.x,w.y))} · 눌러서 이동`:'은신처 수색 중 — 첩보 대기')).join('')}
+ ${FS.extort?opt('bd_ex','🕴 보호비 갈취 현장',`${dname(distAt(FS.extort.x,FS.extort.y))} · ${km(FS.extort.x,FS.extort.y)}`):''}
+ ${!m&&!H.length&&!W.length&&!FS.extort?'<p class="mut">현재 진행 중인 사건·수배가 없습니다.</p>':''}
+ ${opt('close','닫기')}</div>
+ ${N.length?`<div class="clue" style="font-size:12px"><b>⚖ 최근 판결</b><br>${N.map(esc).join('<br>')}</div>`:''}`)}
+function boardFx(v){FS.proc=null;M.RT.lock=false;M.closeModal();let t=null;
+ if(v==='bd_mi'&&FS.mi)t={x:FS.mi.x,y:FS.mi.y,label:MIT[FS.mi.type].n};
+ else if(v.startsWith('bd_h')){const h=(FS.hot||[])[+v.slice(4)];if(h)t={x:h.x,y:h.y,label:MIT[h.type].n}}
+ else if(v.startsWith('bd_w')){const w=(FS.wanted||[])[+v.slice(4)];if(w&&w.known)t={x:w.x,y:w.y,label:'수배자 은신처'};else{ftoast('아직 은신처 첩보가 없습니다','warn');return}}
+ else if(v==='bd_ex'&&FS.extort)t={x:FS.extort.x,y:FS.extort.y,label:'보호비 갈취 현장'};
+ if(t){FS.target=t;ftoast(`📍 목적지 설정: ${t.label}`,'good')}}
 function drugTip(ft){if(FS.drugOp||FS.raid)return;const g=DRUG(),type=ft||(g.tier>=1&&Math.random()<.6?'meet':'drop');
  let x,y;if(type==='drop'){const [bx,by]=pick(blocksOf('home').length?blocksOf('home'):blocksOf('comm'));x=(bx*BP+6)*TS+8;y=(by*BP+9)*TS}else{const [bx,by]=pick(blocksOf('park').length?blocksOf('park'):blocksOf('comm'));x=bx*BW+176;y=by*BW+176}
  FS.drugOp={type,x,y,phase:'brief',t:0,sus:0,pts:[],tier:Math.min(2,g.tier),ppl:[]};const D=FS.drugOp;
@@ -3012,7 +3063,7 @@ function cmdPanel(){const r=prank(),A=AS(),f=F0(),nx=PTH[r+1],od=(FS.order&&FS.o
  <div class="lst">${opt('dutyp',(AD.on?'■ 자동 근무 해제':'▶ 자동 근무 시작'),'무무 1호가 스스로 순찰·신고 출동·추격·검문·체포·호송·음주단속까지 수행 (자동 처리는 평가 80%)')}</div><p><b>지휘 가능 인원</b> · 동행 ${A.squad}명 · 호위 순찰차 ${A.escort}대 · 단속조 ${A.crew}명 · 지원 ${A.sup}대</p>
  <p><b>분대 명령</b></p><div class="lst">${ord('follow','나를 따르라 (동행)','기본 대형으로 뒤따라 순찰',0)}${ord('hold','현 위치 경계','지금 위치에 원형으로 경계 배치',3)}${ord('search','주변 수색 · 불심검문','반경 150m 수색, 수상한 사람을 찾아 추격',3)}${ord('traffic','교차로 교통 통제','가까운 교차로 네 모서리 배치, 차량 서행',3)}</div>
  <p><b>신고 지휘 출동</b> ${r>=6?`· 출동 중 ${cmdUnits().length}/${CAPS.sup[r]}`:''}</p><div class="lst">${r<6?`<div class="clue mut">🔒 ${PRANK[6]}(경찰서장)부터 — 직접 가지 않고 순찰차를 보내 신고를 처리</div>`:(calls.map(c=>c.disp?`<div class="clue">${M.CT[c.type].n} · ${esc(c.disp.call)} ${c.disp.arr?'처리 중':'출동 중'}</div>`:opt('d'+c.id,`${M.CT[c.type].n} · ${dname(c.dist)}`,'순찰차를 보내 자동 처리')).join('')||'<p class="mut">대기 중인 신고 없음</p>')+opt('acmd',(A.cmd?'☑':'☐')+' 신고 자동 배정','새 신고마다 가용 순찰차를 자동 출동')}
- ${opt('duty',FS.duty?`🗂 자율 업무 — ${DUTY[FS.duty.k].n} 진행 중`:'🗂 자율 업무 선택 (12종)','통학로 교통지도·방범 진단·독거노인 안부·학교폭력 예방 등')}${opt('mi',FS.mi?`🗂 중요사건 수사 현황 — ${MIT[FS.mi.type].n}`:'🗂 중요사건 수사 착수 (첩보 요청)','불법 유흥업소·인신매매 — 잠복·탐문→영장→단속→구조')}${opt('swat',FS.swatC&&FS.swatC.state==='sup'?'🛡 경찰특공대 현장 작전 중':'🛡 경찰특공대 지원 요청','무장·집단 난동·대응 불가 시 특공대원 6명이 전술차량으로 출동합니다')}${opt('bike',(FS.bikes||[]).length?`🏍 바이크 순찰대 복귀 (${FS.bikes.length}대 운영 중 · 단속 ${FS.bikeTk||0}건)`:`🏍 바이크 순찰대 출동 (${bikeCap()}대)`,'교통 체증 속에서도 빠르게 — 관내 순찰, 과속·신호위반 단속, 도주 차량 추격 합류')}${opt('sup',`무전 지원 요청 (순찰차 ${A.sup}대)`,'가까운 순찰차가 사이렌을 켜고 달려와 경찰관 2명씩 하차')}${(FS.supC||[]).length?opt('supret','지원 인력 복귀'):''}${opt('auto','자동화 설정')}${opt('close','닫기')}</div>
+ ${opt('board','📋 사건·수배 현황판',`문제 장소 ${(FS.hot||[]).length} · 수배 ${(FS.wanted||[]).length} · 판결 ${(FS.news||[]).length}`)}${opt('duty',FS.duty?`🗂 자율 업무 — ${DUTY[FS.duty.k].n} 진행 중`:'🗂 자율 업무 선택 (12종)','통학로 교통지도·방범 진단·독거노인 안부·학교폭력 예방 등')}${opt('mi',FS.mi?`🗂 중요사건 수사 현황 — ${MIT[FS.mi.type].n}`:'🗂 중요사건 수사 착수 (첩보 요청)','불법 유흥업소·인신매매 — 잠복·탐문→영장→단속→구조')}${opt('swat',FS.swatC&&FS.swatC.state==='sup'?'🛡 경찰특공대 현장 작전 중':'🛡 경찰특공대 지원 요청','무장·집단 난동·대응 불가 시 특공대원 6명이 전술차량으로 출동합니다')}${opt('bike',(FS.bikes||[]).length?`🏍 바이크 순찰대 복귀 (${FS.bikes.length}대 운영 중 · 단속 ${FS.bikeTk||0}건)`:`🏍 바이크 순찰대 출동 (${bikeCap()}대)`,'교통 체증 속에서도 빠르게 — 관내 순찰, 과속·신호위반 단속, 도주 차량 추격 합류')}${opt('sup',`무전 지원 요청 (순찰차 ${A.sup}대)`,'가까운 순찰차가 사이렌을 켜고 달려와 경찰관 2명씩 하차')}${(FS.supC||[]).length?opt('supret','지원 인력 복귀'):''}${opt('auto','자동화 설정')}${opt('close','닫기')}</div>
  <p class="mut">계급: ${PRANK.map((n,i)=>i===r?`<b>${n}</b>`:n).join(' › ')}</p>`);FS.proc={kind:'cmd'}}
 function autoPanel(){const a=S().set.auto=Object.assign({},AUTO_D,S().set.auto||{}),r=prank();
  const row=(k,t,u)=>`<div class="row" style="align-items:center;gap:6px"><span style="flex:1">${t} <b>${Math.min(a[k],capOf(k,r))}</b>${u} <small class="mut">(최대 ${capOf(k,r)})</small></span><button class="btn" data-a="fx" data-v="a-${k}">－</button><button class="btn" data-a="fx" data-v="a+${k}">＋</button></div>`;
@@ -3048,6 +3099,7 @@ const css=document.createElement('style');css.textContent=`
 #ftr{position:absolute;inset:0;z-index:60;background:#111;display:flex;flex-direction:column;align-items:center}#ftr[hidden]{display:none}#ftrc{width:100%;height:100%;object-fit:contain;touch-action:none;background:#111}#ftrh{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;background:rgba(10,14,24,.85);color:#fff;border-radius:10px;padding:8px 10px;font-size:14px;font-family:'Do Hyeon',sans-serif}#ftrx{position:absolute;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));padding:10px 14px;border-radius:10px;border:2px solid #555;background:#222;color:#fff;font-family:'Do Hyeon'}#ftrr{position:absolute;left:10px;bottom:calc(12px + env(safe-area-inset-bottom));padding:14px 22px;border-radius:12px;border:2px solid #f5c518;background:#2a2a14;color:#f5c518;font-family:'Do Hyeon';font-size:18px}#ftrr[hidden]{display:none}#ftrb{position:absolute;left:12px;right:12px;top:calc(60px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;max-height:75%;overflow:auto}#ftrb button{padding:12px;border-radius:10px;border:2px solid #3a4a6a;background:#1f2a44;color:#fff;font-size:15px;text-align:left;font-family:'Do Hyeon',sans-serif}#ftrb button:disabled{opacity:.5;border-color:#3ccf6a}#ftrb button.bad{border-color:#e33;background:#4a1f1f}.trq{background:rgba(255,255,255,.06);border-radius:10px;padding:10px;color:#fff;font-size:15px;line-height:1.5}
 #fjoy{position:absolute;left:18px;bottom:calc(34px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);touch-action:none}
 #fknob{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:rgba(245,197,24,.75);border:2px solid #b8920c;pointer-events:none}
+#fRiot{position:absolute;left:8px;right:8px;bottom:calc(250px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:5px;z-index:6}#fRiot button{font-size:11px;line-height:1.15;padding:6px 2px;border-radius:9px;border:1px solid #3a4a7a;background:linear-gradient(#24305a,#141b36);color:#eef;font-weight:700}#fRiot button.on{background:linear-gradient(#e0a020,#a06a10);color:#111}
 #fbtns{position:absolute;right:10px;bottom:calc(30px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,52px);gap:6px}
 #fbtns button{min-height:48px;background:rgba(10,16,36,.9);border:2px solid var(--ln);border-radius:10px;font-family:'Do Hyeon';font-size:15px;line-height:1.1;padding:2px}
 #fbtns button.on{background:#7a1c1c;border-color:var(--r)}
@@ -3067,7 +3119,7 @@ const F=document.createElement('div');F.id='field';F.hidden=true;F.innerHTML=`
 <header id="fhud"><button class="fsb" data-a="fbtn" data-v="station" id="fSt">경찰서</button><div class="chip"><b id="fClk" data-a="fbtn" data-v="wx"></b></div><div class="chip"><i>예산</i><b id="fBud"></b></div><div class="chip" data-a="fbtn" data-v="cmd"><i id="fRk">현장평가</i><b id="fSc"></b></div><div class="chip"><b id="fSpd"></b></div></header>
 <div id="fmis" data-a="fbtn" data-v="go"></div><button id="fAP" data-a="fbtn" data-v="apstop" hidden>자동 이동 중 · 멈추기</button><button id="fAD" data-a="fbtn" data-v="duty" hidden></button><canvas id="fmm" width="224" height="224" data-a="fbtn" data-v="map"></canvas><div id="fzm"><button id="fzin" aria-label="확대">+</button><button id="fzout" aria-label="축소">−</button></div><div id="fdist" class="dh"></div>
 <div id="fjoy"><div id="fknob"></div></div>
-<div id="fbtns"><button data-a="fbtn" data-v="act" id="fAct" hidden>상호작용</button><button data-a="fbtn" data-v="car" id="fCar">탑승</button><button data-a="fbtn" data-v="siren" id="fSir">사이렌</button><button data-a="fbtn" data-v="pa" id="fPA" hidden>방송</button><button data-a="fbtn" data-v="cp" id="fCp">단속<br>설치</button><button data-a="fbtn" data-v="radio" id="fRad">무전</button><button data-a="fbtn" data-v="cmd" id="fCmd">지휘</button><button data-a="fbtn" data-v="duty" id="fDuty">자동<br>근무</button><button data-a="fbtn" data-v="map">지도</button><button data-a="fbtn" data-v="mumu" id="fMu">무무<br>동행</button></div>
+<div id="fRiot" hidden></div><div id="fbtns"><button data-a="fbtn" data-v="act" id="fAct" hidden>상호작용</button><button data-a="fbtn" data-v="car" id="fCar">탑승</button><button data-a="fbtn" data-v="siren" id="fSir">사이렌</button><button data-a="fbtn" data-v="pa" id="fPA" hidden>방송</button><button data-a="fbtn" data-v="cp" id="fCp">단속<br>설치</button><button data-a="fbtn" data-v="radio" id="fRad">무전</button><button data-a="fbtn" data-v="cmd" id="fCmd">지휘</button><button data-a="fbtn" data-v="duty" id="fDuty">자동<br>근무</button><button data-a="fbtn" data-v="map">지도</button><button data-a="fbtn" data-v="mumu" id="fMu">무무<br>동행</button></div>
 <div id="ftoasts"></div><footer id="fver"></footer>`;
 document.body.appendChild(F);cv.className='main';F.prepend(cv);
 function resize(){const r=F.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);DPR=Math.min(window.devicePixelRatio||1,3);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR)}
@@ -3095,6 +3147,7 @@ function fxh(v){
  const P=FS.proc;
  if(P&&P.kind==='map'){if(v==='wpclear'){FS.waypoint=null;FS.target=FS.calls.find(c=>c.type!=='bolo')||null}FS.proc=null;M.RT.lock=false;M.closeModal();return}
  if(v==='bike'){FS.proc=null;M.RT.lock=false;M.closeModal();bikeDeploy();return}
+ if(v==='board'){FS.proc=null;M.RT.lock=false;M.closeModal();later(.2,boardMenu);return}
  if(v==='duty'){FS.proc=null;M.RT.lock=false;M.closeModal();later(.2,dutyMenu);return}
  if(v==='mi'){FS.proc=null;M.RT.lock=false;M.closeModal();if(FS.mi)later(.2,miMenu);else if(!miStart())ftoast('다른 대형 작전 진행 중이라 착수할 수 없습니다','warn');return}
  if(v==='swat'){FS.proc=null;M.RT.lock=false;M.closeModal();reqSWAT();return}
@@ -3157,6 +3210,7 @@ function fxh(v){
  if(P&&P.kind==='mi'&&v.startsWith('mi_'))return miFx(v);
  if(P&&P.kind==='civ'&&v.startsWith('cv_'))return civFx(v);
  if(P&&P.kind==='duty'&&v.startsWith('du_'))return dutyFx(v);
+ if(P&&P.kind==='board'&&v.startsWith('bd_'))return boardFx(v);
  if(P&&P.kind==='drug'&&v.startsWith('d_'))return drugFx(v);
  if(P&&P.kind==='drugev'&&v.startsWith('e_'))return drugEvFx(v);
  if(P&&P.kind==='raidboss'&&v[0]==='b')return raidBossFx(v);
@@ -3189,7 +3243,7 @@ function hud(){$('field').classList.toggle('inside',!!FS.inside);
  const s=S(),h=s.min/60|0,m=s.min%60|0;$('fClk').textContent=`${s.day}일차 ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${WX().k} ${wxTemp()}°`;
  $('fBud').textContent=fmt(s.budget);$('fSc').textContent=fmt(FS.score);{const f=S().field;if(f&&f.entry){const r=f.rank||0;$('fRk').textContent=`${KAR()>=35?'😇':KAR()<=-30?'😈':''}${'★'.repeat(r<3?1:r<6?2:r<10?3:4)} ${PRANK[r]}`}}
  $('fSpd').textContent=PL.car?`${Math.round(Math.abs(PL.car.spd)*M2KM)} km/h`:'도보';
- $('fCar').textContent=PL.car?'하차':'탑승';$('fSir').classList.toggle('on',!!(PL.car&&PL.car.siren));$('fPA').hidden=!(PL.car&&PL.car.siren);$('fCp').innerHTML=FS.cp?'단속<br>종료':'단속<br>설치';$('fMu').classList.toggle('on',FS.mumuOn);
+ riotBar();$('fCar').textContent=PL.car?'하차':'탑승';$('fSir').classList.toggle('on',!!(PL.car&&PL.car.siren));$('fPA').hidden=!(PL.car&&PL.car.siren);$('fCp').innerHTML=FS.cp?'단속<br>종료':'단속<br>설치';$('fMu').classList.toggle('on',FS.mumuOn);
  const c=context();$('fAct').hidden=!c;if(c)$('fAct').textContent=c.t;
  let mis='';
  const nsc=nearScene();
@@ -3237,5 +3291,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('신고 처리',(f.calls||0)-h.calls+'건')}${row('교통사고 처리',(f.acc||0)-h.acc+'건')}${row('체포·호송',(f.arrests||0)-h.arr+'명')}${row('음주 측정',(du.checked||0)-h.chk+'대')}${row('음주 적발 (정지·취소)',((du.susp||0)+(du.rev||0))-h.det+'명')}${row('범칙금 통고',(f.tickets||0)-h.tk+'건')}${(()=>{const r=FS.rev||{},b=h.rv||{},t=(r.tax||0)-(b.tax||0),fi=(r.fine||0)-(b.fine||0),dr=(r.dirty||0)-(b.dirty||0);return row('🔵 탄력순찰 · 🙋 민원 · 🗂 자율업무',`${(S().field.flexOk||0)-(h.flex||0)}곳 · ${(S().field.civOk||0)-(h.civ||0)}건 · ${(S().field.duty||0)-(h.duty||0)}건`)+row('💰 출동 세수 예산','+'+fmt(t))+row('🧾 벌금·범칙금 수입','+'+fmt(fi))+(dr?row('💸 검은돈 (감찰 위험)','+'+fmt(dr)):'')})()}${row('예산 변화',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">현장 평가는 절차를 지킬수록, 시민 안전을 챙길수록 높아집니다.</p><div class="row"><button class="btn pri" data-a="mclose">경찰서로</button></div>`)}
 }
-window.FIELD={mafiaUpdate,_ext:()=>FS.extort,carSpr,startFlee,enter,dutyMenu,dutyFx,_duty:()=>FS.duty,civTask,civFx,_civ:()=>FS.civP,_flex:()=>FS.flex,_look:()=>FS.look,hotTasks,wantAdd,_hot:()=>FS.hot,_want:()=>FS.wanted,miStart,miMenu,miFx,miTasks,miEnd,_mi:()=>FS.mi,earnF,_rev:()=>FS.rev,riotWeapon,riotDeploy,rallyBroadcast,rallyStart,reqSWAT,SWB,escalate,brawlStart,fighters,PH,bikeDeploy,_bikes:()=>FS.bikes,inBFS,missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={riotCmd,riotBar,boardMenu,boardFx,mafiaUpdate,_ext:()=>FS.extort,carSpr,startFlee,enter,dutyMenu,dutyFx,_duty:()=>FS.duty,civTask,civFx,_civ:()=>FS.civP,_flex:()=>FS.flex,_look:()=>FS.look,hotTasks,wantAdd,_hot:()=>FS.hot,_want:()=>FS.wanted,miStart,miMenu,miFx,miTasks,miEnd,_mi:()=>FS.mi,earnF,_rev:()=>FS.rev,riotWeapon,riotDeploy,rallyBroadcast,rallyStart,reqSWAT,SWB,escalate,brawlStart,fighters,PH,bikeDeploy,_bikes:()=>FS.bikes,inBFS,missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }
