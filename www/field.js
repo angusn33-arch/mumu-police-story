@@ -698,6 +698,15 @@ function inAmuse(x,y){return x>APX-20&&x<APX+APW+10&&y>APY-10&&y<APY+APH+10}
  for(const [x,y,w,h] of [[1,1,3,4],[28,1,3,3],[1,53,4,4],[13,45,6,3],[1,20,2,4]]){g.fillStyle='#4f8a46';g.fillRect(APX+x*TS,APY+y*TS,w*TS,h*TS);for(let i=0;i<w*h*3;i++){g.fillStyle=['#ff6a8a','#ffd23a','#fff','#c86aff'][i%4];g.fillRect(APX+x*TS+((i*37)%(w*TS)),APY+y*TS+((i*53)%(h*TS)),2,2)}}
  g.fillStyle='#8a5a3a';g.fillRect(APX-4,APY-4,APW+8,4);g.fillRect(APX-4,APY+APH,APW+8,4);g.fillRect(APX+APW,APY-4,4,APH+8);g.fillRect(APX-4,APY-4,4,AGATE.y-APY-30);g.fillRect(APX-4,AGATE.y+30,4,APY+APH-AGATE.y-26);
  g.fillStyle='#2a2c30';g.fillRect(RIDES.bumper.c[0]-80,RIDES.bumper.c[1]-48,160,90);g.strokeStyle='#ffd23a';g.lineWidth=3;g.strokeRect(RIDES.bumper.c[0]-80,RIDES.bumper.c[1]-48,160,90);
+ // lot exterior props: planters by walls, benches, bike racks, cafe tables, scooters, bollards
+ {const R6=mul(6161);for(let ty=0;ty<CT;ty++)for(let tx=0;tx<CT;tx++){const lx=rx(tx),ly=rx(ty);if(lx<13||lx>24||ly<13||ly>24)continue;const i=ti(tx,ty),t=TT[i];if(SOL[i]||(t!==4&&t!==2))continue;const px=tx*TS,py=ty*TS,k=DMAP[Math.floor(ty/BP)]?.[Math.floor(tx/BP)]||'',wall=SOL[ti(tx,ty-1)]||SOL[ti(tx-1,ty)]||SOL[ti(tx+1,ty)]||SOL[ti(tx,ty+1)],r=R6();
+  if(wall&&t===4&&r<.28){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(px+3,py+6,11,7);g.fillStyle='#8a6a4a';g.fillRect(px+2,py+5,11,6);g.fillStyle='#3f7a3a';g.fillRect(px+3,py+3,9,4);g.fillStyle=['#ff6a8a','#ffd23a','#fff'][(r*30|0)%3];g.fillRect(px+4+(r*40|0)%6,py+3,2,2)}
+  else if(r<.05){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(px+3,py+9,12,3);g.fillStyle='#7a5434';g.fillRect(px+2,py+6,12,2);g.fillRect(px+2,py+9,12,2);g.fillStyle='#3a3d44';g.fillRect(px+3,py+11,1,2);g.fillRect(px+12,py+11,1,2)}
+  else if(r<.075&&t===4){g.fillStyle='#9aa0aa';for(let j=0;j<4;j++)g.fillRect(px+2+j*3,py+4,1,8);g.fillRect(px+2,py+11,11,1);if(r<.065){g.fillStyle='#2a6ab0';g.fillRect(px+3,py+6,6,2)}}
+  else if(r<.1&&t===4&&'CDNTAM'.includes(k)){g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.arc(px+9,py+10,6,0,7);g.fill();g.fillStyle=['#e84a4a','#2a8a5a','#f0c040','#4a7ac0'][(r*100|0)%4];g.beginPath();g.arc(px+8,py+8,6,0,7);g.fill();g.fillStyle='#fff';g.fillRect(px+7,py+7,2,2)}
+  else if(r<.115&&t===4){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(px+5,py+9,9,3);g.fillStyle=['#e8e8e8','#d84a3a','#3a3a40'][(r*90|0)%3];g.fillRect(px+4,py+6,8,4);g.fillStyle='#222';g.fillRect(px+3,py+9,2,2);g.fillRect(px+11,py+9,2,2)}
+  else if(r<.17&&t===2){g.fillStyle='#2f6a34';g.beginPath();g.arc(px+8,py+8,5,0,7);g.fill();g.fillStyle='#4a9a4a';g.beginPath();g.arc(px+7,py+7,3,0,7);g.fill()}
+  else if(r<.2&&t===4&&wall){g.fillStyle='#5a5e66';g.fillRect(px+7,py+6,3,6);g.fillStyle='#e8c23a';g.fillRect(px+7,py+6,3,1)}}}
  // riverside & local park props
  const R5=mul(5252);for(let by=0;by<NB;by++)for(let bx=0;bx<NB;bx++){const k=DMAP[by][bx],x0=bx*BW+208,y0=by*BW+208;
   if(k==='R'){const yb=(by*BP+14)*TS+4;g.fillStyle='#3a6ab8';g.fillRect(x0,yb,192,7);g.fillStyle='#fff';for(let x=x0+10;x<x0+192;x+=40){g.fillRect(x,yb+3,6,1);g.beginPath();g.arc(x+1,yb+3,1.5,0,7);g.arc(x+6,yb+3,1.5,0,7);g.fill()}
@@ -1084,7 +1093,7 @@ function rallyBroadcast(r,k){const exp=r.step+1;
  M.radioSay(say);ftoast('경찰 방송: '+say,'warn');
  if(k>=2&&k<6){const ps=FS.peds.filter(p=>p.kind==='protest'&&!p.violent);const go=Math.ceil(ps.length*.22);for(let i=0;i<go;i++)ps[i].gone=1}
  if(k===6){r.pts.push(['적법 절차(종결선언 요청→자진해산 요청→해산명령 3회→직접 해산) 준수',r.wrong?5:25]);if(r.sh){r.sh.push=1;ftoast('방패 대열 전진 시작','warn')}else later(4,()=>rallyEnd(r,'기동대가 질서유지선을 따라 참가자들을 인도로 이동시켰습니다. 부상자 없이 해산 완료.'))}}
-function rallyEnd(r,msg){if(r.state==='done')return;r.state='done';const pts=r.pts;if(r.bus){r.bus.gone=FS.t+1;r.bus.dead=1}if(r.wct){r.wct.dead=1}for(const b of r.walls||[])b.dead=1;if(r.cam&&!r.lawful){const v=(r.vioN||0)+(FS.peds.filter(p=>p.kind==='protest'&&p.violent).length);if(v>0){pts.push([`채증 영상으로 폭력 행위자 ${Math.min(v,5)}명 사후 신원 확인·입건`,Math.min(v,5)*3]);S().field.arrests+=Math.min(v,5)}}if(r.gasN)msg+=' (참고: 실제 한국 경찰은 1999년 이후 집회에서 최루탄을 쓰지 않고 있습니다.)';if(r.wct)msg+=' (참고: 실제로는 2017년 이후 집회 현장에 살수차를 원칙적으로 배치하지 않습니다.)';if(r.sh){pts.push([`방패 대열이 공격 ${r.shieldHits||0}회를 막아냄`,Math.min(10,(r.shieldHits||0)*2)]);r.sh=null}
+function rallyEnd(r,msg){if(r.state==='done')return;r.state='done';FS.rMode=null;if(FS.proc&&FS.proc.kind==='rally'){FS.proc=null;M.RT.lock=false;M.closeModal()}const pts=r.pts;if(r.bus){r.bus.gone=FS.t+1;r.bus.dead=1}if(r.wct){r.wct.dead=1}for(const b of r.walls||[])b.dead=1;if(r.cam&&!r.lawful){const v=(r.vioN||0)+(FS.peds.filter(p=>p.kind==='protest'&&p.violent).length);if(v>0){pts.push([`채증 영상으로 폭력 행위자 ${Math.min(v,5)}명 사후 신원 확인·입건`,Math.min(v,5)*3]);S().field.arrests+=Math.min(v,5)}}if(r.gasN)msg+=' (참고: 실제 한국 경찰은 1999년 이후 집회에서 최루탄을 쓰지 않고 있습니다.)';if(r.wct)msg+=' (참고: 실제로는 2017년 이후 집회 현장에 살수차를 원칙적으로 배치하지 않습니다.)';if(r.sh){pts.push([`방패 대열이 공격 ${r.shieldHits||0}회를 막아냄`,Math.min(10,(r.shieldHits||0)*2)]);r.sh=null}
  if(r.lawful&&!r.wrong)pts.push(['평화 집회 보호 — 해산 시도 없음',20]);
  pts.push([`질서유지선 ${r.line[0]+r.line[1]}/2`,(r.line[0]+r.line[1])*6-4]);
  pts.push([r.talk?'대화경찰 소통':'주최 측과 소통 없음',r.talk?10:-8]);
@@ -1104,17 +1113,17 @@ function riotDeploy(r){r.riot=1;me('기동대 1개 제대(방패조·체포조·
   M.sfx('thud');ftoast('기동대 하차 — 방패 벽 형성 중','good');radio('기동대 1제대 현장 도착. 방패 대열 형성, 명령 대기.','good')};
  if(bus.state==='sup'){bus.riotBus=()=>later(1.5,deploy);later(90,()=>{if(FS.rally===r&&!r.sh){bus.state='parked';deploy()}})}else later(5,deploy);
  r.tension=Math.min(100,r.tension+5)}
-function riotWeapon(r,v){const L=r.sh,ok=!r.lawful&&r.step>=5&&r.vio;
- if(!ok){r.wrong++;r.inc++;r.pts.push([v==='water'?(r.lawful?'평화 집회에 물대포 — 위법 공권력 행사':'해산명령 절차·폭력 없이 물대포 사용'):(r.lawful?'평화 집회에 최루탄 — 중대한 인권 침해':'요건 없이 최루탄 사용'),v==='water'?-30:-40]);r.tension=Math.min(100,r.tension+35);karma(-8,v==='water'?'부적절한 물대포 사용':'부적절한 최루탄 사용');ftoast(r.lawful?'⚠ 신고된 평화 집회입니다! 위법한 진압':'⚠ 해산명령 3회와 폭력 발생 전에는 쓸 수 없어요','bad')}
+function riotWeapon(r,v,tx,ty){const L=r.sh,ok=!r.lawful&&r.step>=5&&r.vio;
+ if(!ok&&!(v==='gas'&&tx!=null&&r.gasWarn>FS.t)){if(v==='gas'&&tx!=null)r.gasWarn=FS.t+6;r.wrong++;r.inc++;r.pts.push([v==='water'?(r.lawful?'평화 집회에 물대포 — 위법 공권력 행사':'해산명령 절차·폭력 없이 물대포 사용'):(r.lawful?'평화 집회에 최루탄 — 중대한 인권 침해':'요건 없이 최루탄 사용'),v==='water'?-30:-40]);r.tension=Math.min(100,r.tension+35);karma(-8,v==='water'?'부적절한 물대포 사용':'부적절한 최루탄 사용');ftoast(r.lawful?'⚠ 신고된 평화 집회입니다! 위법한 진압':'⚠ 해산명령 3회와 폭력 발생 전에는 쓸 수 없어요','bad')}
  const yA=L.y+L.face*40;
  if(v==='water'){if(!r.wct){r.wct=mkCar({x:L.x1-30,y:L.y-L.face*22,ang:Math.PI/2,state:'parked',kind:'civ',vt:'wcan',l:36});r.wct.col='#e8ecf2';r.wct.model='경찰 살수차';r.wct.plate='경찰';FS.cars.push(r.wct)}
   r.wc={t:9,ph:0};M.sfx('watercannon');later(3,()=>M.sfx('watercannon'));later(6,()=>M.sfx('watercannon'));M.radioSay('물포를 발사합니다. 안전한 곳으로 이동하십시오.');radio('살수차 1호, 경고 살수 후 곡사 살수 개시. 직사 금지.','warn');
   if(ok)r.pts.push(['살수차 — 경고 방송·곡사 살수 원칙 준수',4])}
- else{r.gasN=(r.gasN||0)+1;r.gas=r.gas||[];const n=3;for(let i=0;i<n;i++)later(i*.35,()=>{const gx=L.x1+20+Math.random()*(L.x2-L.x1-40),gy=yA+rnd(-10,30);r.gas.push({x:gx,y:gy,t:0,ttl:22,cx:(L.x1+L.x2)/2,cy:L.y,fl:0});M.sfx('gaspop')});
+ else{r.gasN=(r.gasN||0)+1;r.gas=r.gas||[];const n=tx!=null?1:3;for(let i=0;i<n;i++)later(i*.35,()=>{const gx=tx!=null?tx+rnd(-6,6):L.x1+20+Math.random()*(L.x2-L.x1-40),gy=tx!=null?ty+rnd(-6,6):yA+rnd(-10,30);r.gas.push({x:gx,y:gy,t:0,ttl:22,cx:(L.x1+L.x2)/2,cy:L.y,fl:0});M.sfx('gaspop')});
   M.radioSay('최루탄을 발사합니다. 즉시 해산하십시오.');radio('기동대, 방독면 착용! 최루탄 발사!','warn');FS.flash=.08;
-  if(ok)r.pts.push(['최루탄 사용 — 시민·인근 상가 피해 우려',-4]);if(r.gasN>=3){r.pts.push(['최루탄 과다 사용',-10]);r.inc++}}}
+  if(ok&&(r.gasN%3===1))r.pts.push(['최루탄 사용 — 시민·인근 상가 피해 우려',-4]);if(r.gasN===(tx!=null?8:3)){r.pts.push(['최루탄 과다 사용',-10]);r.inc++}}}
 function riotWeaponUpdate(r,dt){const L=r.sh;if(!L)return;
- if(r.wc&&r.wc.t>0){r.wc.t-=dt;r.wc.ph+=dt;const sw=(Math.sin(r.wc.ph*.9)+1)/2,ax=L.x1+10+sw*(L.x2-L.x1-20),ay=L.y+L.face*(30+28*(1+Math.sin(r.wc.ph*1.7)));r.wc.ax=ax;r.wc.ay=ay;
+ if(r.wc&&r.wc.t>0){r.wc.t-=dt;r.wc.ph+=dt;const sw=(Math.sin(r.wc.ph*.9)+1)/2;let ax=L.x1+10+sw*(L.x2-L.x1-20),ay=L.y+L.face*(30+28*(1+Math.sin(r.wc.ph*1.7)));if(r.wc.aim){ax=r.wc.aim.x+Math.sin(r.wc.ph*2.2)*14;ay=r.wc.aim.y+Math.cos(r.wc.ph*1.7)*8}r.wc.ax=ax;r.wc.ay=ay;
   for(const p of FS.peds){if((p.kind!=='protest'&&p.kind!=='leader')||p.gone)continue;const d=Math.hypot(p.x-ax,p.y-ay);if(d<36){p.wet=1;const k=(36-d)*3*dt;p.y+=L.face*k*1.4;p.x+=(p.x-ax)/(d+1)*k;if(p.home)p.home=[p.home[0],p.y];if(p.violent){p.stun=(p.stun||0)+dt*1.2}if(Math.random()<dt*.8&&!p.violent)p.gone=1}}
   r.tension=Math.max(0,r.tension-dt*4)}
  for(const g of r.gas||[]){g.t+=dt;const rad=Math.min(70,14+g.t*9);g.r=rad;g.x+=Math.sin(FS.t*.3+g.cx)*dt*4;
@@ -1124,7 +1133,7 @@ function riotWeaponUpdate(r,dt){const L=r.sh;if(!L)return;
  if((r.gas||[]).some(g=>g.t<g.ttl)&&FS.t>(r.coughT||0)){r.coughT=FS.t+rnd(1.2,2.4);M.sfx('cough')}
  r.gas=(r.gas||[]).filter(g=>g.t<g.ttl);
  for(const p of FS.peds)if(p.violent&&p.stun>2.5&&!p.gone){p.gone=1;r.arr=(r.arr||0)+1;S().field.arrests++;r.pts.push(['무력화된 폭력 행위자 체포조 검거',8]);M.sfx('cuff');ftoast('체포조가 무력화된 폭력 행위자를 검거','good')}}
-function drawRiotFx(r){const L=r.sh;if(!L)return;
+function drawRiotFx(r){drawRiotMark();const L=r.sh;if(!L)return;
  for(const g of r.gas||[]){const a=Math.max(0,Math.min(1,g.t/1.5))*Math.max(0,1-g.t/g.ttl);for(let i=0;i<7;i++){const ang=i*.9+g.t*.25,rr=g.r*(.35+.18*((i*37)%5)/5),x=g.x+Math.cos(ang)*g.r*.45-vx0,y=g.y+Math.sin(ang)*g.r*.3-vy0;const gr=b.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,`rgba(232,236,220,${.75*a})`);gr.addColorStop(1,'rgba(235,238,225,0)');b.fillStyle=gr;b.beginPath();b.arc(x,y,rr,0,7);b.fill()}
   if(g.t<1.2){b.fillStyle='#555';b.fillRect(g.x-vx0-2,g.y-vy0-1,4,3)}}
  if(r.wc&&r.wc.t>0&&r.wct){const t=r.wct,nx=t.x-vx0,ny=t.y-vy0-6,ax=r.wc.ax-vx0,ay=r.wc.ay-vy0,mx=(nx+ax)/2,my=Math.min(ny,ay)-16;
@@ -1133,29 +1142,46 @@ function drawRiotFx(r){const L=r.sh;if(!L)return;
   for(let i=0;i<14;i++){const a=Math.random()*6.3,d=Math.random()*24;b.fillStyle='rgba(225,242,255,.7)';b.fillRect(ax+Math.cos(a)*d,ay+Math.sin(a)*d*.6,2,2)}
   b.fillStyle='rgba(120,170,220,.25)';b.beginPath();b.ellipse(ax,ay+4,26,10,0,0,7);b.fill()}}
 
-// ===== Riot command bar: direct control of riot police =====
-const RIOTB=[['up','⬆ 전진'],['down','⬇ 후퇴'],['left','⬅ 좌로'],['right','➡ 우로'],['wide','↔ 대열<br>확장'],['narrow','→← 대열<br>축소'],['push','🛡 방패<br>압박'],['hold','✋ 정지<br>유지'],['grab','🚔 체포조<br>투입'],['talk','💬 대화<br>경찰'],['cam','📹 채증<br>조'],['gap','🚪 해산로<br>개방'],['bus','🚌 차벽<br>설치'],['water','💦 물대포'],['gas','💨 최루탄']];
-function riotBar(){const el=$('fRiot');if(!el)return;const r=FS.rally,on=!!(r&&r.sh&&r.state!=='done');el.hidden=!on;if(!on){el._b=0;return}
- if(!el._b){el._b=1;el.innerHTML=`<button data-rb="fold" style="grid-column:1/-1;padding:4px">🛡 기동대 직접 지휘 ▼</button>`+RIOTB.map(b=>`<button data-rb="${b[0]}" class="rbx">${b[1]}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();M.audioInit();riotCmd(b.dataset.rb)})}
- el.querySelectorAll('.rbx').forEach(b=>b.hidden=!!FS.rFold);el.querySelector('[data-rb=fold]').textContent=FS.rFold?'🛡 기동대 직접 지휘 ▲ (펼치기)':'🛡 기동대 직접 지휘 ▼ (접기)';
- const L=r.sh;el.querySelector('[data-rb=push]').classList.toggle('on',!!L.push);el.querySelector('[data-rb=gap]').classList.toggle('on',!!r.gapOpen);el.querySelector('[data-rb=cam]').classList.toggle('on',!!r.cam);el.querySelector('[data-rb=bus]').classList.toggle('on',!!r.wall)}
-function riotCmd(c){if(c==='fold'){FS.rFold=!FS.rFold;return}const r=FS.rally;if(!r||!r.sh)return;const L=r.sh,say=t=>ftoast(t,'good');M.sfx('click');
- if(c==='up'){L.y+=L.face*10;say('대열 한 걸음 전진!');r.tension=Math.min(100,r.tension+3)}
- else if(c==='down'){L.y-=L.face*10;say('대열 후퇴, 간격 유지!');r.tension=Math.max(0,r.tension-3)}
- else if(c==='left'||c==='right'){const d=c==='left'?-20:20;L.x1+=d;L.x2+=d;say(c==='left'?'대열 좌측 이동':'대열 우측 이동')}
- else if(c==='wide'){if(L.x2-L.x1<360){L.x1-=14;L.x2+=14;say('대열 확장 — 간격 넓게')}else ftoast('더 넓히면 대열이 뚫립니다','warn')}
- else if(c==='narrow'){if(L.x2-L.x1>110){L.x1+=14;L.x2-=14;say('대열 축소 — 밀집 방어')}else ftoast('더 좁힐 수 없습니다','warn')}
- else if(c==='push'||c==='hold'){FS.proc={kind:'rally',r};rallyFx(c==='push'?'push':'hold');return}
- else if(c==='water'||c==='gas'){riotWeapon(r,c);return}
- else if(c==='grab'){const t=FS.peds.filter(p=>p.kind==='protest'&&!p.gone&&Math.abs(p.x-(L.x1+L.x2)/2)<(L.x2-L.x1)/2+20&&Math.abs(p.y-L.y)<60).sort((a,b)=>(b.violent?1:0)-(a.violent?1:0)||Math.abs(a.y-L.y)-Math.abs(b.y-L.y))[0];
+// ===== Riot control: real-time actions (tap-to-target) =====
+function riotBtns(r){const L=r.sh,nx=r.step<6?r.step+1:0,B=[];
+ if(nx)B.push(['bc',`📢 ${['','종결선언 요청','자진해산 요청','1차 해산명령','2차 해산명령','3차 해산명령','직접 해산'][nx]}`]);
+ if(!r.riot)B.push(['riot','🛡 기동대<br>출동 요청']);
+ if(L){B.push(['move','🎯 대열<br>이동'],['push',L.push?'✋ 압박<br>정지':'🛡 방패<br>압박'],['wide','↔ 대열<br>확장'],['narrow','→← 대열<br>축소'],['water','💦 물대포<br>조준'],['gas','💨 최루탄<br>투척'],['grab','🚔 체포조<br>투입'],['bus','🚌 차벽<br>설치'])}
+ B.push(['talk','💬 대화<br>경찰'],['cam','📹 채증<br>조'],['gap','🚪 해산로<br>개방']);return B}
+function riotBar(){const el=$('fRiot');if(!el)return;const r=FS.rally,on=!!(r&&r.state==='active'&&Math.hypot(r.x-PL.x,r.y-PL.y)<650&&!FS.inside);el.hidden=!on;if(!on){el._k='';if(FS.rMode){FS.rMode=null}return}
+ const B=riotBtns(r),key=B.map(b=>b[0]+b[1]).join('|')+(FS.rFold?'F':'');
+ if(el._k!==key){el._k=key;el.innerHTML=`<button data-rb="fold" style="grid-column:1/-1;padding:4px">${FS.rFold?'🛡 집회 현장 지휘 ▲ 펼치기':'🛡 집회 현장 지휘 ▼ 접기 · 🎯💦💨는 누른 뒤 지도를 터치'}</button>`+(FS.rFold?'':B.map(b=>`<button data-rb="${b[0]}" class="rbx">${b[1]}</button>`).join(''));el.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();M.audioInit();riotCmd(b.dataset.rb)})}
+ const L=r.sh,tg=(k,v)=>{const b=el.querySelector(`[data-rb=${k}]`);if(b)b.classList.toggle('on',!!v)};
+ tg('move',FS.rMode==='move');tg('water',FS.rMode==='water'||(r.wc&&r.wc.t>0));tg('gas',FS.rMode==='gas');if(L)tg('push',L.push);tg('gap',r.gapOpen);tg('cam',r.cam);tg('bus',r.wall);tg('talk',r.talkT>0)}
+function riotMode(m,hint){FS.rMode=FS.rMode===m?null:m;if(FS.rMode)ftoast(hint,'info');else ftoast('지휘 모드 해제')}
+function riotTap(wx,wy){const r=FS.rally,L=r&&r.sh;if(!r||!L)return;M.sfx('click');
+ if(FS.rMode==='move'){L.tx=wx;L.ty=wy;FS.rMark={x:wx,y:wy,t:FS.t,c:'#5ad1ff'};ftoast('🎯 대열 이동 — 방패 벽 유지하며 전개','good');r.tension=Math.min(100,r.tension+(Math.abs(wy-L.y)>30&&Math.sign(wy-L.y)===L.face?3:0));return}
+ if(FS.rMode==='water'){if(!(r.wc&&r.wc.t>0))riotWeapon(r,'water');if(r.wc)r.wc.aim={x:wx,y:wy};FS.rMark={x:wx,y:wy,t:FS.t,c:'#9ad8ff'};return}
+ if(FS.rMode==='gas'){riotWeapon(r,'gas',wx,wy);FS.rMark={x:wx,y:wy,t:FS.t,c:'#e8e8c8'};return}}
+function riotCmd(c){if(c==='fold'){FS.rFold=!FS.rFold;return}const r=FS.rally;if(!r)return;const L=r.sh,say=t=>ftoast(t,'good');M.sfx('click');
+ if(c==='bc'){if(r.step<6)rallyBroadcast(r,r.step+1);return}
+ if(c==='riot'){if(!r.riot)riotDeploy(r);return}
+ if(c==='talk'){if(r.talkT>0){ftoast('대화경찰이 이미 대화 중입니다','warn');return}r.talkT=25;r.talk=1;r.tension=Math.max(0,r.tension-18);r.pts.push(['대화경찰 투입 — 소통으로 긴장 완화',5]);M.radioSay('대화경찰입니다. 불편하신 점 말씀해 주시면 전달하겠습니다.');ftoast('💬 대화경찰 투입 — 긴장도 감소','good');return}
+ if(c==='cam'){if(r.cam){ftoast('채증조가 이미 촬영 중입니다','warn');return}r.cam=1;for(const p of FS.peds)if(p.violent)p.ev=1;r.pts.push([r.lawful?'평화 집회 무분별한 채증 — 초상권 침해 논란':'채증조 배치 — 불법 행위 증거 확보',r.lawful?-4:5]);M.sfx('shutter');ftoast(r.lawful?'⚠ 신고된 평화 집회 채증은 논란이 됩니다':'📹 채증조 배치 — 폭력 행위자 증거 확보','good');return}
+ if(c==='gap'){r.gapOpen=!r.gapOpen;if(r.gapOpen){r.pts.push(['해산로 개방 — 자진 해산 유도',4]);M.radioSay('해산하실 분들은 옆쪽 인도로 안전하게 이동해 주십시오.');ftoast('🚪 해산로 개방 — 참가자들이 조금씩 빠져나갑니다','good')}else ftoast('해산로 폐쇄','warn');return}
+ if(!L){ftoast('기동대가 아직 도착하지 않았습니다','warn');return}
+ if(c==='move')return riotMode('move','🎯 지도에서 대열이 갈 위치를 터치하세요 (계속 터치해 조정)');
+ if(c==='water')return riotMode('water','💦 지도에서 살수할 위치를 터치하세요');
+ if(c==='gas')return riotMode('gas','💨 지도에서 최루탄을 던질 위치를 터치하세요');
+ if(c==='up'||c==='down'){L.ty=L.y+(c==='up'?1:-1)*L.face*24;L.tx=(L.x1+L.x2)/2;return}
+ if(c==='left'||c==='right'){L.tx=(L.x1+L.x2)/2+(c==='left'?-30:30);L.ty=L.y;return}
+ if(c==='wide'){if(L.x2-L.x1<360){L.x1-=14;L.x2+=14;say('대열 확장 — 간격 넓게')}else ftoast('더 넓히면 대열이 뚫립니다','warn');return}
+ if(c==='narrow'){if(L.x2-L.x1>110){L.x1+=14;L.x2-=14;say('대열 축소 — 밀집 방어')}else ftoast('더 좁힐 수 없습니다','warn');return}
+ if(c==='push'||c==='hold'){if(c==='push'&&L.push)c='hold';FS.proc={kind:'rally',r};rallyFx(c);return}
+ if(c==='grab'){const t=FS.peds.filter(p=>p.kind==='protest'&&!p.gone&&Math.abs(p.x-(L.x1+L.x2)/2)<(L.x2-L.x1)/2+30&&Math.abs(p.y-L.y)<80).sort((a,b)=>(b.violent?1:0)-(a.violent?1:0)||Math.abs(a.y-L.y)-Math.abs(b.y-L.y))[0];
   if(!t){ftoast('체포조가 접근할 대상이 없습니다','warn');return}t.gone=1;r.arr=(r.arr||0)+1;S().field.arrests++;M.sfx('cuff');
-  if(t.violent){r.pts.push(['체포조 — 폭력 행위자 현행범 체포',8]);ftoast('🚔 체포조가 폭력 행위자를 현행범 체포','good')}else{r.pts.push([r.lawful?'평화 참가자 무리한 연행 — 위법 체포':'비폭력 참가자 연행 — 과잉 대응',r.lawful?-15:-6]);r.tension=Math.min(100,r.tension+12);ftoast('⚠ 폭력 없는 참가자를 연행했습니다 — 과잉 대응','bad')}}
- else if(c==='talk'){if(r.talkT>0){ftoast('대화경찰이 이미 대화 중입니다','warn');return}r.talkT=25;r.tension=Math.max(0,r.tension-18);r.pts.push(['대화경찰 투입 — 소통으로 긴장 완화',5]);M.radioSay('대화경찰입니다. 불편하신 점 말씀해 주시면 전달하겠습니다.');ftoast('💬 대화경찰 투입 — 긴장도 감소','good')}
- else if(c==='cam'){if(r.cam){ftoast('채증조가 이미 촬영 중입니다','warn');return}r.cam=1;r.pts.push([r.lawful?'평화 집회 무분별한 채증 — 초상권 침해 논란':'채증조 배치 — 불법 행위 증거 확보',r.lawful?-4:5]);M.sfx('shutter');ftoast(r.lawful?'⚠ 신고된 평화 집회 채증은 논란이 됩니다':'📹 채증조 배치 — 폭력 행위자 사후 검거 가능','good')}
- else if(c==='gap'){r.gapOpen=!r.gapOpen;if(r.gapOpen){r.pts.push(['해산로 개방 — 자진 해산 유도',4]);M.radioSay('해산하실 분들은 옆쪽 인도로 안전하게 이동해 주십시오.');ftoast('🚪 해산로 개방 — 참가자들이 조금씩 빠져나갑니다','good')}else ftoast('해산로 폐쇄','warn')}
- else if(c==='bus'){if(r.wall){ftoast('차벽이 이미 설치되어 있습니다','warn');return}r.wall=1;for(let i=0;i<3;i++){const b=mkCar({x:L.x1-30+i*((L.x2-L.x1+60)/2),y:L.y-L.face*34,ang:Math.PI/2,state:'parked',kind:'civ',vt:'rbus',l:40});b.col='#22315a';b.model='기동대 버스 (차벽)';b.plate='경찰';FS.cars.push(b);(r.walls=r.walls||[]).push(b)}
+  if(t.violent){r.pts.push([t.ev?'체포조 — 채증된 폭력 행위자 현행범 체포':'체포조 — 폭력 행위자 체포(채증 없음)',t.ev?8:2]);ftoast('🚔 체포조가 폭력 행위자를 현행범 체포','good')}else{r.pts.push([r.lawful?'평화 참가자 무리한 연행 — 위법 체포':'비폭력 참가자 연행 — 과잉 대응',r.lawful?-15:-6]);r.tension=Math.min(100,r.tension+12);ftoast('⚠ 폭력 없는 참가자를 연행했습니다 — 과잉 대응','bad')}return}
+ if(c==='bus'){if(r.wall){ftoast('차벽이 이미 설치되어 있습니다','warn');return}r.wall=1;for(let i=0;i<3;i++){const b=mkCar({x:L.x1-30+i*((L.x2-L.x1+60)/2),y:L.y-L.face*34,ang:Math.PI/2,state:'parked',kind:'civ',vt:'rbus',l:40});b.col='#22315a';b.model='기동대 버스 (차벽)';b.plate='경찰';FS.cars.push(b);(r.walls=r.walls||[]).push(b)}
   r.pts.push([r.lawful?'평화 집회에 차벽 — 통행·집회 자유 제한 논란':'차벽 설치 — 확산 차단',r.lawful?-8:2]);r.tension=Math.min(100,r.tension+(r.lawful?10:2));ftoast('🚌 차벽 설치','good')}
 }
+function riotLineMove(r,dt){const L=r.sh;if(!L||L.tx==null)return;const cx=(L.x1+L.x2)/2,dx=L.tx-cx,dy=L.ty-L.y,d=Math.hypot(dx,dy);if(d<2){L.tx=null;return}const s=Math.min(d,38*dt);L.x1+=dx/d*s;L.x2+=dx/d*s;L.y+=dy/d*s}
+function drawRiotMark(){const m=FS.rMark,r=FS.rally;if(r&&r.sh&&r.sh.tx!=null){const x=r.sh.tx-vx0,y=r.sh.ty-vy0;b.strokeStyle='rgba(90,209,255,.8)';b.lineWidth=1;b.setLineDash([3,3]);b.strokeRect(x-(r.sh.x2-r.sh.x1)/2,y-4,r.sh.x2-r.sh.x1,8);b.setLineDash([])}
+ if(!m||FS.t-m.t>1.2)return;const k=(FS.t-m.t)/1.2,x=m.x-vx0,y=m.y-vy0;b.strokeStyle=m.c;b.globalAlpha=1-k;b.lineWidth=2;b.beginPath();b.arc(x,y,6+k*14,0,7);b.stroke();b.beginPath();b.moveTo(x-8,y);b.lineTo(x+8,y);b.moveTo(x,y-8);b.lineTo(x,y+8);b.stroke();b.globalAlpha=1}
 
 // ===== Squad command bar: direct control of own officers =====
 const SQB=[['follow','👣 따라와'],['hold','✋ 여기<br>대기'],['move','📍 지정<br>이동(탭)'],['split','🔀 절반<br>배치(탭)'],['search','🔍 주변<br>수색'],['patrol','🚶 분산<br>순찰'],['traffic','🚦 교통<br>통제'],['frisk','🗣 불심<br>검문'],['chase','🚔 용의자<br>검거'],['back','↩ 지원<br>복귀']];
@@ -1242,7 +1268,7 @@ function unitResult(u){const U=UNITS[u.k],m=FS.mi,near=FS.calls.find(c=>c.type!=
  else msg='현장 지원 완료 — 특이사항 없음';
  FS.score+=sc;earnF('tax',sc*10);radio(`${U.n}, ${msg}. 작업 종료, 복귀한다.`,'good');ftoast(`${U.i} ${U.n}: ${msg} (+${sc})`,'good');
  later(3,()=>{u.ofs=[];const c=u.c;let hx,hy;{const a=Math.round((STN.x-80)/BW)+1,b2=Math.round((STN.y-80)/BW)+1;hx=a*BW+80;hy=b2*BW+80}const pts=drivePath(c.x,c.y,hx,hy);if(pts&&pts.length){c.pts=pts;c.state='sup';c.arr=0;c.home=1;c.unit=null}else c.dead=1;u.done=1})}
-function riotUpdate(r,dt){const L=r.sh;if(!L)return;riotWeaponUpdate(r,dt);L.hit=Math.max(0,L.hit-dt);
+function riotUpdate(r,dt){const L=r.sh;if(!L)return;riotLineMove(r,dt);riotWeaponUpdate(r,dt);L.hit=Math.max(0,L.hit-dt);
  const nF=Math.max(2,L.men.filter(m=>!m.rank).length),nB=Math.max(2,L.men.filter(m=>m.rank).length),spF=(L.x2-L.x1)/(nF-1),spB=(L.x2-L.x1-40)/(nB-1);
  L.men.forEach(m=>{const tx=m.rank?L.x1+20+m.i*spB:L.x1+m.i*spF,ty=L.y-(m.rank?L.face*12:0),d=Math.hypot(tx-m.x,ty-m.y);if(d>1){const k=Math.min(1,dt*60/d);m.x+=(tx-m.x)*k;m.y+=(ty-m.y)*k;m.ph+=dt*8}m.mv=d>1});
  if(L.push){L.y+=L.face*7*dt;}
@@ -1363,10 +1389,9 @@ function context(){
  {const g=GANG(),[hx,hy]=ghqPos();if(!PL.car&&Math.hypot(PL.x-hx,PL.y-hy)<60){if(FS.raid&&!FS.raid.done)return {t:'🕶 소탕 작전 지휘',f:raidMenu};if(g.ready)return {t:'🕶 흑룡파 소탕 작전 개시',f:raidStart}}}
  const sc=nearScene();if(sc){const r=sceneCtx(sc);if(r)return r}
  const ra=FS.rally;if(ra&&ra.state==='active'){
-  const vp=nearest(FS.peds,18,o=>o.violent&&!o.gone);if(vp)return {t:vp.ev?'폭력 행위자 체포':'폭력 행위 채증',f:()=>{FS.proc={kind:'rally',r:ra,step:'vio',p:vp};show(`<h3 class="dh">폭력 행위자</h3><p>쇠파이프를 들고 질서유지선을 밀치는 참가자입니다.</p><div class="lst">${vp.ev?'':opt('ev','영상·사진으로 채증','증거 확보 먼저')}${opt('arr','현행범 체포 — 범죄사실 요지·체포 이유·변호인 선임권 고지','')}${opt('close','닫기')}</div>`)}};
-  if(ra.leader&&!ra.leader.gone&&Math.hypot(ra.leader.x-PL.x,ra.leader.y-PL.y)<20&&!ra.talk)return {t:'주최자와 대화 (대화경찰)',f:()=>{FS.proc={kind:'rally',r:ra,step:'talk'};show(`<h3 class="dh">주최자와 대화</h3><p class="mut">${esc(ra.topic)}</p>${say('주최자',ra.lawful?'신고한 대로 평화롭게 할 겁니다. 경찰은 우리 목소리를 막으러 온 건가요?':'공사 소음 때문에 못 살겠어요! 구청이 답을 안 주니 도로로 나온 겁니다.')}<div class="lst">${opt('t1','요구사항을 경청하고 안전한 진행에 협조를 부탁한다','대화경찰')}${opt('t3','행진 경로와 종료 시간, 인도 이용을 안내한다','')}${opt('t2','“당장 해산 안 하면 전부 연행합니다” 경고','')}</div>`)}};
+  const vp=nearest(FS.peds,20,o=>o.violent&&!o.gone);if(vp)return {t:vp.ev?'🚔 폭력 행위자 현행범 체포':'📸 폭력 행위 채증',f:()=>{if(!vp.ev){vp.ev=1;ra.ev=(ra.ev||0)+1;M.sfx('shutter');FS.flash=.18;ra.pts.push(['폭력 행위 채증',6]);ftoast('📸 채증 완료 — 한 번 더 누르면 체포','good')}else{M.sfx('cuff');vp.gone=1;ra.arr=(ra.arr||0)+1;ra.pts.push(['폭력 행위자 현행범 체포 (미란다 고지)',12]);S().field.arrests++;ra.tension=Math.max(0,ra.tension-15);M.radioSay('특수공무집행방해 현행범으로 체포합니다. 변호인을 선임할 수 있고 진술을 거부할 수 있습니다.');ftoast('🚔 폭력 행위자 연행','good')}}};
+  if(ra.leader&&!ra.leader.gone&&Math.hypot(ra.leader.x-PL.x,ra.leader.y-PL.y)<24&&!ra.talk)return {t:'💬 주최자와 대화 — 경청·안전 협조',f:()=>{ra.talk=1;ra.tension=Math.max(0,ra.tension-30);ra.pts.push(['요구사항 경청·안전 협조 요청',8]);M.radioSay('말씀 잘 들었습니다. 안전하게 진행되도록 경찰이 돕겠습니다. 차도는 피해 주십시오.');ftoast(`💬 주최자와 대화 — 긴장도 ${Math.round(ra.tension)}%`,'good')}};
   for(let i=0;i<2;i++){const q=ra.lp[i];if(!ra.line[i]&&Math.hypot(q[0]-PL.x,q[1]-PL.y)<34)return {t:`질서유지선 설치 (${ra.line[0]+ra.line[1]}/2)`,f:()=>{ra.line[i]=1;(FS.barriers=FS.barriers||[]).push({x:q[0],y:q[1],axis:'h',rally:1});M.sfx('click');ftoast('질서유지선(폴리스라인) 설치','good')}}}
-  if(Math.hypot(ra.x-PL.x,ra.y-PL.y)<110)return {t:'집회 관리 메뉴',f:()=>rallyMenu(ra)};
  }
  const fe=FS.fest;if(fe&&fe.state==='active'){
   if(fe.kid&&!fe.kidOk&&Math.hypot(fe.kid.x-PL.x,fe.kid.y-PL.y)<20)return {t:'미아 보호·보호자 인계',f:()=>{fe.kidOk=1;fe.kid.gone=1;fe.pts.push(['미아 보호자 인계',FS.mumuOn?20:15]);M.sfx(FS.mumuOn?'bark':'win');me('미아 보호자 인계 완료.');ftoast(FS.mumuOn?'무무가 아이를 달래 주었어요. 보호자 인계 완료':'보호자 인계 완료','good')}};
@@ -1771,7 +1796,7 @@ function apStep(dt){
  const st=clamp(da*2.4,-1,1);let th=v<want-6?-1:v>want+12?.7:-.25;if(want===0)th=v>3?1:0;
  return [st,th];
 }
-function tapWorld(wx,wy){if(PL.boat)return;
+function tapWorld(wx,wy){if(PL.boat)return;if(FS.rMode&&FS.rally&&FS.rally.state==='active'&&FS.rally.sh){riotTap(wx,wy);return}
  M.audioInit();
  if(FS.inside){FS.inside.tgt=[wx,wy];return}
  if(PL.car&&Math.hypot(wx-PL.car.x,wy-PL.car.y)<20){if(AP.on){apStop('자동 운전 정지')}return}
@@ -2298,6 +2323,39 @@ for(const k of Object.keys(PUB)){const D=INMAP[k];for(let pass=0;pass<2;pass++){
 for(const k of ['murder','robbery','domestic','drug']){const D=INMAP[k],u1=D.ux,v1=D.uy;D.ux=null;D.uy=null;widenMap(D);D.ux=D.ux.map(x=>u1[x]);D.uy=D.uy.map(y=>v1[y])}
 for(const k of ['station','station2','stationb1','station3','prison','murder','robbery','domestic','drug']){const D=INMAP[k];if(!D)continue;const u1=D.ux,v1=D.uy,nc=D.noCol;if(k==='prison')D.noCol=0;D.ux=null;D.uy=null;widenMap(D);D.noCol=nc;if(u1){D.ux=D.ux.map(x=>u1[x]);D.uy=D.uy.map(y=>v1[y])}}
 for(const k of Object.keys(PUB)){const D=INMAP[k];D.ux=null;D.uy=null;widenMap(D)}
+/* fill widened interiors: furniture clusters with aisles, wall props; keeps every hotspot reachable */
+(function(){
+ const DEF={station:'d',station2:'d',stationb1:'V',station3:'q',prison:'h',murder:'t',robbery:'S',domestic:'t',drug:'s',gang:'f'};
+ const WALLP={station:'pFlQ',station2:'pFlQ',stationb1:'pl',station3:'pFQ',prison:'pQ'};
+ for(const k of Object.keys(INMAP)){const D=INMAP[k];if(!D||!D.m)continue;const m=D.m.map(r=>[...r]),H=m.length,W=m[0].length,hs=D.hs||{};
+  const at=(x,y)=>y<0||y>=H||x<0||x>=W?'#':m[y][x],walk=c=>c==='.'||c==='D'||c==='X'||c==='+'||c==='U'||c==='H';
+  const ent=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(m[y][x]==='X'||m[y][x]==='U')ent.push([x,y]);if(!ent.length)continue;
+  const reach=()=>{const v=new Uint8Array(W*H),q=[...ent];ent.forEach(([x,y])=>v[y*W+x]=1);while(q.length){const [x,y]=q.pop();for(const [a,b2] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b2;if(nx<0||ny<0||nx>=W||ny>=H||v[ny*W+nx]||!walk(m[ny][nx]))continue;v[ny*W+nx]=1;q.push([nx,ny])}}
+   let n=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=m[y][x];if(hs[c]||c==='U'){let ok=0;for(const [a,b2] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b2;if(nx>=0&&ny>=0&&nx<W&&ny<H&&v[ny*W+nx])ok=1}n+=ok}}return n};
+  const base=reach(),orig=m.map(r=>r.slice()),st={c:0,w:0,rooms:0};
+  const nearKey=(x,y,r)=>{for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const c=at(x+i,y+j);if(c==='D'||c==='X'||c==='+'||c==='U'||hs[c])return true}return false};
+  // room id via flood fill on non-wall
+  const rid=new Int32Array(W*H).fill(-1);let rooms=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(rid[y*W+x]>=0||m[y][x]==='#'||m[y][x]==='D'||m[y][x]==='X')continue;const id=rooms.length,cells=[],cnt={};const q=[[x,y]];rid[y*W+x]=id;
+   while(q.length){const [cx,cy]=q.pop();cells.push([cx,cy]);const c=m[cy][cx];if(c!=='.'&&!hs[c]&&c!=='+'&&c!=='U')cnt[c]=(cnt[c]||0)+1;for(const [a,b2] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+a,ny=cy+b2;if(nx<0||ny<0||nx>=W||ny>=H||rid[ny*W+nx]>=0)continue;const cc=m[ny][nx];if(cc==='#'||cc==='D'||cc==='X')continue;rid[ny*W+nx]=id;q.push([nx,ny])}}
+   rooms.push({cells,cnt})}
+  let sd=k.length*7919+W;const rn=()=>((sd=(sd*16807)%2147483647)/2147483647);
+  const pubF=typeof PUBFILL!=='undefined'?PUBFILL[k]:null;
+  for(const R of rooms){if(R.cells.length<30)continue;const xs=R.cells.map(c=>c[0]),ys=R.cells.map(c=>c[1]),x0=Math.min(...xs),y0=Math.min(...ys);
+   const dom=Object.entries(R.cnt).filter(([c])=>!'bocGHU+'.includes(c)||k!=='prison').sort((a,b2)=>b2[1]-a[1]).map(e=>e[0]).filter(c=>!hs[c]&&'dthfqSsbZrVKNlnFgemj'.includes(c));
+   const fc=dom[0]||pubF||DEF[k]||'t',pair='dtqSZrKNhsf'.includes(fc);
+   // clusters on a grid with 2-tile aisles
+   for(const [x,y] of R.cells){if((x-x0)%4!==1||(y-y0)%4!==1)continue;let ok=true;for(let j=-1;j<=2&&ok;j++)for(let i=-1;i<=2;i++){if(at(x+i,y+j)!=='.'){ok=false;break}}if(!ok||nearKey(x,y,2))continue;
+    m[y][x]=fc;if(pair){m[y][x+1]=fc;if('dtqSZrKN'.includes(fc)&&rn()<.7){m[y+1][x]=fc;m[y+1][x+1]=fc}}st.c++}
+   // islands: planters, water coolers, columns in big open spaces
+   for(const [x,y] of R.cells){if((x-x0)%4!==3||(y-y0)%4!==3)continue;let ok=true;for(let j=-1;j<=1&&ok;j++)for(let i=-1;i<=1;i++){if(at(x+i,y+j)!=='.'){ok=false;break}}if(!ok||nearKey(x,y,2)||rn()>.55)continue;const c='ppQv'[(rn()*4)|0];if(hs[c])continue;m[y][x]=c;st.i=(st.i||0)+1}
+   // wall props
+   const wp=WALLP[k]||(D.pub?'pvQ':'pQ');
+   for(const [x,y] of R.cells){if(m[y][x]!=='.'||nearKey(x,y,2)||rn()>.3)continue;const wN=at(x,y-1)==='#',wW=at(x-1,y)==='#',wE=at(x+1,y)==='#';if(!(wN||wW||wE))continue;let free=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(at(x+i,y+j)==='.')free++;if(free<5)continue;
+    const c=wp[(rn()*wp.length)|0];if(hs[c])continue;m[y][x]=c;st.w++}}
+  if(reach()<base){for(let y=0;y<H;y++)m[y]=orig[y];st.rev=1}(window.__fill=window.__fill||{})[k]=[st.c,st.w,rooms.length,rooms.filter(r=>r.cells.length>=30).length];
+  D.m=m.map(r=>r.join(''))}
+})();
 const PUBK={bank:'bank',hosp:'hosp',school:'school',comm:'conv',dept:'dept',night:'night',home:'apt',subway:'subway',rail:'rail',airport:'air',fire:'fire',tour:'tour',ind:'ware',phosp:'phosp'};
 const TALK={t_bank:[['창구 직원: "고액 현금 인출하시는 어르신이 계시면 바로 연락드릴게요."','창구 직원: "요즘 대출 사기 전화가 많대요."'],2],t_atm:[['어르신: "아들이 사고 났다고 돈 보내래서…" → 보이스피싱 확인, 송금 중단! 피해 예방','ATM 앞 고액 이체 어르신 — 사기 전화 확인 후 112 연계'],6],t_vault:[['비상벨 작동 정상, 청원경찰 근무 확인','금고실 CCTV 사각지대 1곳 보완 권고'],3],
  t_er:[['응급실 간호사: "취객이 난동 부리면 바로 비상벨 누를게요."','응급실 폭력 대응 매뉴얼 공유'],2],t_pat:[['교통사고 피해자 진술 청취 — 가해 차량 번호 일부 확인','환자: "도와주셔서 감사합니다."'],3],t_doc:[['의사: "폭행 피해 진단서 발급해 드릴게요."','의사: "부상 정도는 전치 2주입니다."'],2],
@@ -3675,7 +3733,7 @@ const css=document.createElement('style');css.textContent=`
 #fjoy{position:absolute;left:18px;bottom:calc(34px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);touch-action:none}
 #fknob{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:rgba(245,197,24,.75);border:2px solid #b8920c;pointer-events:none}
 #fSq{position:absolute;left:8px;right:8px;bottom:calc(250px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:5px;z-index:6}#fSq button{font-size:11px;line-height:1.15;padding:6px 2px;border-radius:9px;border:1px solid #2a6a4a;background:linear-gradient(#1f4a3a,#0f2a20);color:#eef;font-weight:700}#fSq button.on{background:linear-gradient(#3ad07a,#1a8a4a);color:#062}
-#fRiot{position:absolute;left:8px;right:8px;bottom:calc(250px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:5px;z-index:6}#fRiot button{font-size:11px;line-height:1.15;padding:6px 2px;border-radius:9px;border:1px solid #3a4a7a;background:linear-gradient(#24305a,#141b36);color:#eef;font-weight:700}#fRiot button.on{background:linear-gradient(#e0a020,#a06a10);color:#111}
+#fRiot{position:absolute;left:8px;right:8px;bottom:calc(250px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,1fr);gap:4px;z-index:6}#fRiot button{font-size:11px;line-height:1.15;padding:6px 2px;border-radius:9px;border:1px solid #3a4a7a;background:linear-gradient(#24305a,#141b36);color:#eef;font-weight:700}#fRiot button.on{background:linear-gradient(#e0a020,#a06a10);color:#111}
 #fbtns{position:absolute;right:10px;bottom:calc(30px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,52px);gap:6px}
 #fbtns button{min-height:48px;background:rgba(10,16,36,.9);border:2px solid var(--ln);border-radius:10px;font-family:'Do Hyeon';font-size:15px;line-height:1.1;padding:2px}
 #fbtns button.on{background:#7a1c1c;border-color:var(--r)}
@@ -3880,5 +3938,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('신고 처리',(f.calls||0)-h.calls+'건')}${row('교통사고 처리',(f.acc||0)-h.acc+'건')}${row('체포·호송',(f.arrests||0)-h.arr+'명')}${row('음주 측정',(du.checked||0)-h.chk+'대')}${row('음주 적발 (정지·취소)',((du.susp||0)+(du.rev||0))-h.det+'명')}${row('범칙금 통고',(f.tickets||0)-h.tk+'건')}${(()=>{const r=FS.rev||{},b=h.rv||{},t=(r.tax||0)-(b.tax||0),fi=(r.fine||0)-(b.fine||0),dr=(r.dirty||0)-(b.dirty||0);return row('🔵 탄력순찰 · 🙋 민원 · 🗂 자율업무',`${(S().field.flexOk||0)-(h.flex||0)}곳 · ${(S().field.civOk||0)-(h.civ||0)}건 · ${(S().field.duty||0)-(h.duty||0)}건`)+row('💰 출동 세수 예산','+'+fmt(t))+row('🧾 벌금·범칙금 수입','+'+fmt(fi))+(dr?row('💸 검은돈 (감찰 위험)','+'+fmt(dr)):'')})()}${row('예산 변화',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">현장 평가는 절차를 지킬수록, 시민 안전을 챙길수록 높아집니다.</p><div class="row"><button class="btn pri" data-a="mclose">경찰서로</button></div>`)}
 }
-window.FIELD={_am:()=>({APX,APY,APW,APH,RIDES,INFO,AGATE}),amuseInit,acDone,context,regionMenu,boardBoat,leaveBoat,dongAt,isW,_mar:()=>({PIERS,MTN,BRIDGES,RIV,SEAY,COAST,DONGS,DCEN,CPX}),_tz:()=>({BSTOPS,TSTANDS,RAIL,TFX}),transitCtx,transMenu,trainUpdate,unitMenu,unitFx,unitSend,_units:()=>FS.units,cpTypeFx,cpResolve,cctvPanel,cctvFx,cpValid,_cps:()=>FS.cps,PUBK,BLD,inEnter,inAct,_inside:()=>FS.inside,sqCmd,sqOrder,_order:()=>FS.order,riotCmd,riotBar,boardMenu,boardFx,mafiaUpdate,_ext:()=>FS.extort,carSpr,startFlee,enter,dutyMenu,dutyFx,_duty:()=>FS.duty,civTask,civFx,_civ:()=>FS.civP,_flex:()=>FS.flex,_look:()=>FS.look,hotTasks,wantAdd,_hot:()=>FS.hot,_want:()=>FS.wanted,miStart,miMenu,miFx,miTasks,miEnd,_mi:()=>FS.mi,earnF,_rev:()=>FS.rev,riotWeapon,riotDeploy,rallyBroadcast,rallyStart,reqSWAT,SWB,escalate,brawlStart,fighters,PH,bikeDeploy,_bikes:()=>FS.bikes,inBFS,missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={riotTap,_am:()=>({APX,APY,APW,APH,RIDES,INFO,AGATE}),amuseInit,acDone,context,regionMenu,boardBoat,leaveBoat,dongAt,isW,_mar:()=>({PIERS,MTN,BRIDGES,RIV,SEAY,COAST,DONGS,DCEN,CPX}),_tz:()=>({BSTOPS,TSTANDS,RAIL,TFX}),transitCtx,transMenu,trainUpdate,unitMenu,unitFx,unitSend,_units:()=>FS.units,cpTypeFx,cpResolve,cctvPanel,cctvFx,cpValid,_cps:()=>FS.cps,PUBK,BLD,inEnter,inAct,_inside:()=>FS.inside,sqCmd,sqOrder,_order:()=>FS.order,riotCmd,riotBar,boardMenu,boardFx,mafiaUpdate,_ext:()=>FS.extort,carSpr,startFlee,enter,dutyMenu,dutyFx,_duty:()=>FS.duty,civTask,civFx,_civ:()=>FS.civP,_flex:()=>FS.flex,_look:()=>FS.look,hotTasks,wantAdd,_hot:()=>FS.hot,_want:()=>FS.wanted,miStart,miMenu,miFx,miTasks,miEnd,_mi:()=>FS.mi,earnF,_rev:()=>FS.rev,riotWeapon,riotDeploy,rallyBroadcast,rallyStart,reqSWAT,SWB,escalate,brawlStart,fighters,PH,bikeDeploy,_bikes:()=>FS.bikes,inBFS,missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }

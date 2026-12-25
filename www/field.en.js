@@ -698,6 +698,15 @@ function inAmuse(x,y){return x>APX-20&&x<APX+APW+10&&y>APY-10&&y<APY+APH+10}
  for(const [x,y,w,h] of [[1,1,3,4],[28,1,3,3],[1,53,4,4],[13,45,6,3],[1,20,2,4]]){g.fillStyle='#4f8a46';g.fillRect(APX+x*TS,APY+y*TS,w*TS,h*TS);for(let i=0;i<w*h*3;i++){g.fillStyle=['#ff6a8a','#ffd23a','#fff','#c86aff'][i%4];g.fillRect(APX+x*TS+((i*37)%(w*TS)),APY+y*TS+((i*53)%(h*TS)),2,2)}}
  g.fillStyle='#8a5a3a';g.fillRect(APX-4,APY-4,APW+8,4);g.fillRect(APX-4,APY+APH,APW+8,4);g.fillRect(APX+APW,APY-4,4,APH+8);g.fillRect(APX-4,APY-4,4,AGATE.y-APY-30);g.fillRect(APX-4,AGATE.y+30,4,APY+APH-AGATE.y-26);
  g.fillStyle='#2a2c30';g.fillRect(RIDES.bumper.c[0]-80,RIDES.bumper.c[1]-48,160,90);g.strokeStyle='#ffd23a';g.lineWidth=3;g.strokeRect(RIDES.bumper.c[0]-80,RIDES.bumper.c[1]-48,160,90);
+ // lot exterior props: planters by walls, benches, bike racks, cafe tables, scooters, bollards
+ {const R6=mul(6161);for(let ty=0;ty<CT;ty++)for(let tx=0;tx<CT;tx++){const lx=rx(tx),ly=rx(ty);if(lx<13||lx>24||ly<13||ly>24)continue;const i=ti(tx,ty),t=TT[i];if(SOL[i]||(t!==4&&t!==2))continue;const px=tx*TS,py=ty*TS,k=DMAP[Math.floor(ty/BP)]?.[Math.floor(tx/BP)]||'',wall=SOL[ti(tx,ty-1)]||SOL[ti(tx-1,ty)]||SOL[ti(tx+1,ty)]||SOL[ti(tx,ty+1)],r=R6();
+  if(wall&&t===4&&r<.28){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(px+3,py+6,11,7);g.fillStyle='#8a6a4a';g.fillRect(px+2,py+5,11,6);g.fillStyle='#3f7a3a';g.fillRect(px+3,py+3,9,4);g.fillStyle=['#ff6a8a','#ffd23a','#fff'][(r*30|0)%3];g.fillRect(px+4+(r*40|0)%6,py+3,2,2)}
+  else if(r<.05){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(px+3,py+9,12,3);g.fillStyle='#7a5434';g.fillRect(px+2,py+6,12,2);g.fillRect(px+2,py+9,12,2);g.fillStyle='#3a3d44';g.fillRect(px+3,py+11,1,2);g.fillRect(px+12,py+11,1,2)}
+  else if(r<.075&&t===4){g.fillStyle='#9aa0aa';for(let j=0;j<4;j++)g.fillRect(px+2+j*3,py+4,1,8);g.fillRect(px+2,py+11,11,1);if(r<.065){g.fillStyle='#2a6ab0';g.fillRect(px+3,py+6,6,2)}}
+  else if(r<.1&&t===4&&'CDNTAM'.includes(k)){g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.arc(px+9,py+10,6,0,7);g.fill();g.fillStyle=['#e84a4a','#2a8a5a','#f0c040','#4a7ac0'][(r*100|0)%4];g.beginPath();g.arc(px+8,py+8,6,0,7);g.fill();g.fillStyle='#fff';g.fillRect(px+7,py+7,2,2)}
+  else if(r<.115&&t===4){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(px+5,py+9,9,3);g.fillStyle=['#e8e8e8','#d84a3a','#3a3a40'][(r*90|0)%3];g.fillRect(px+4,py+6,8,4);g.fillStyle='#222';g.fillRect(px+3,py+9,2,2);g.fillRect(px+11,py+9,2,2)}
+  else if(r<.17&&t===2){g.fillStyle='#2f6a34';g.beginPath();g.arc(px+8,py+8,5,0,7);g.fill();g.fillStyle='#4a9a4a';g.beginPath();g.arc(px+7,py+7,3,0,7);g.fill()}
+  else if(r<.2&&t===4&&wall){g.fillStyle='#5a5e66';g.fillRect(px+7,py+6,3,6);g.fillStyle='#e8c23a';g.fillRect(px+7,py+6,3,1)}}}
  // riverside & local park props
  const R5=mul(5252);for(let by=0;by<NB;by++)for(let bx=0;bx<NB;bx++){const k=DMAP[by][bx],x0=bx*BW+208,y0=by*BW+208;
   if(k==='R'){const yb=(by*BP+14)*TS+4;g.fillStyle='#3a6ab8';g.fillRect(x0,yb,192,7);g.fillStyle='#fff';for(let x=x0+10;x<x0+192;x+=40){g.fillRect(x,yb+3,6,1);g.beginPath();g.arc(x+1,yb+3,1.5,0,7);g.arc(x+6,yb+3,1.5,0,7);g.fill()}
@@ -1084,7 +1093,7 @@ function rallyBroadcast(r,k){const exp=r.step+1;
  M.radioSay(say);ftoast('Police broadcast: '+say,'warn');
  if(k>=2&&k<6){const ps=FS.peds.filter(p=>p.kind==='protest'&&!p.violent);const go=Math.ceil(ps.length*.22);for(let i=0;i<go;i++)ps[i].gone=1}
  if(k===6){r.pts.push(['Lawful procedure followed (end request → voluntary dispersal → 3 orders → direct dispersal)',r.wrong?5:25]);if(r.sh){r.sh.push=1;ftoast('Shield line advancing','warn')}else later(4,()=>rallyEnd(r,'The riot unit moved participants to the sidewalk along the police line. Dispersed with no injuries.'))}}
-function rallyEnd(r,msg){if(r.state==='done')return;r.state='done';const pts=r.pts;if(r.bus){r.bus.gone=FS.t+1;r.bus.dead=1}if(r.wct){r.wct.dead=1}for(const b of r.walls||[])b.dead=1;if(r.cam&&!r.lawful){const v=(r.vioN||0)+(FS.peds.filter(p=>p.kind==='protest'&&p.violent).length);if(v>0){pts.push([`From evidence footage, ${Math.min(v,5)} identified and booked afterward`,Math.min(v,5)*3]);S().field.arrests+=Math.min(v,5)}}if(r.gasN)msg+=' (Note: Korean police have not used tear gas at rallies since 1999.)';if(r.wct)msg+=' (Note: since 2017, Korean police in principle do not deploy water cannon trucks at rallies.)';if(r.sh){pts.push([`Shield line blocked ${r.shieldHits||0}x blocked`,Math.min(10,(r.shieldHits||0)*2)]);r.sh=null}
+function rallyEnd(r,msg){if(r.state==='done')return;r.state='done';FS.rMode=null;if(FS.proc&&FS.proc.kind==='rally'){FS.proc=null;M.RT.lock=false;M.closeModal()}const pts=r.pts;if(r.bus){r.bus.gone=FS.t+1;r.bus.dead=1}if(r.wct){r.wct.dead=1}for(const b of r.walls||[])b.dead=1;if(r.cam&&!r.lawful){const v=(r.vioN||0)+(FS.peds.filter(p=>p.kind==='protest'&&p.violent).length);if(v>0){pts.push([`From evidence footage, ${Math.min(v,5)} identified and booked afterward`,Math.min(v,5)*3]);S().field.arrests+=Math.min(v,5)}}if(r.gasN)msg+=' (Note: Korean police have not used tear gas at rallies since 1999.)';if(r.wct)msg+=' (Note: since 2017, Korean police in principle do not deploy water cannon trucks at rallies.)';if(r.sh){pts.push([`Shield line blocked ${r.shieldHits||0}x blocked`,Math.min(10,(r.shieldHits||0)*2)]);r.sh=null}
  if(r.lawful&&!r.wrong)pts.push(['Peaceful rally protected — no dispersal attempt',20]);
  pts.push([`Police line ${r.line[0]+r.line[1]}/2`,(r.line[0]+r.line[1])*6-4]);
  pts.push([r.talk?'Dialogue police engaged':'No contact with organizers',r.talk?10:-8]);
@@ -1104,17 +1113,17 @@ function riotDeploy(r){r.riot=1;me('Requesting one riot platoon (shield, arrest 
   M.sfx('thud');ftoast('Riot unit deploying — forming a shield wall','good');radio('Riot platoon 1 on scene. Shield line forming, awaiting orders.','good')};
  if(bus.state==='sup'){bus.riotBus=()=>later(1.5,deploy);later(90,()=>{if(FS.rally===r&&!r.sh){bus.state='parked';deploy()}})}else later(5,deploy);
  r.tension=Math.min(100,r.tension+5)}
-function riotWeapon(r,v){const L=r.sh,ok=!r.lawful&&r.step>=5&&r.vio;
- if(!ok){r.wrong++;r.inc++;r.pts.push([v==='water'?(r.lawful?'Water cannon on a peaceful rally — unlawful force':'Water cannon without dispersal orders or violence'):(r.lawful?'Tear gas on a peaceful rally — serious rights violation':'Tear gas used without legal grounds'),v==='water'?-30:-40]);r.tension=Math.min(100,r.tension+35);karma(-8,v==='water'?'Improper water cannon use':'Improper tear gas use');ftoast(r.lawful?'⚠ This is a registered peaceful rally! Unlawful suppression':'⚠ Not allowed before 3 dispersal orders and actual violence','bad')}
+function riotWeapon(r,v,tx,ty){const L=r.sh,ok=!r.lawful&&r.step>=5&&r.vio;
+ if(!ok&&!(v==='gas'&&tx!=null&&r.gasWarn>FS.t)){if(v==='gas'&&tx!=null)r.gasWarn=FS.t+6;r.wrong++;r.inc++;r.pts.push([v==='water'?(r.lawful?'Water cannon on a peaceful rally — unlawful force':'Water cannon without dispersal orders or violence'):(r.lawful?'Tear gas on a peaceful rally — serious rights violation':'Tear gas used without legal grounds'),v==='water'?-30:-40]);r.tension=Math.min(100,r.tension+35);karma(-8,v==='water'?'Improper water cannon use':'Improper tear gas use');ftoast(r.lawful?'⚠ This is a registered peaceful rally! Unlawful suppression':'⚠ Not allowed before 3 dispersal orders and actual violence','bad')}
  const yA=L.y+L.face*40;
  if(v==='water'){if(!r.wct){r.wct=mkCar({x:L.x1-30,y:L.y-L.face*22,ang:Math.PI/2,state:'parked',kind:'civ',vt:'wcan',l:36});r.wct.col='#e8ecf2';r.wct.model='Police water cannon truck';r.wct.plate='Police';FS.cars.push(r.wct)}
   r.wc={t:9,ph:0};M.sfx('watercannon');later(3,()=>M.sfx('watercannon'));later(6,()=>M.sfx('watercannon'));M.radioSay('Water cannon will fire. Move to a safe place.');radio('Water cannon 1, warning spray then arc spray. No direct fire.','warn');
   if(ok)r.pts.push(['Water cannon — warning broadcast & arc-spray rules followed',4])}
- else{r.gasN=(r.gasN||0)+1;r.gas=r.gas||[];const n=3;for(let i=0;i<n;i++)later(i*.35,()=>{const gx=L.x1+20+Math.random()*(L.x2-L.x1-40),gy=yA+rnd(-10,30);r.gas.push({x:gx,y:gy,t:0,ttl:22,cx:(L.x1+L.x2)/2,cy:L.y,fl:0});M.sfx('gaspop')});
+ else{r.gasN=(r.gasN||0)+1;r.gas=r.gas||[];const n=tx!=null?1:3;for(let i=0;i<n;i++)later(i*.35,()=>{const gx=tx!=null?tx+rnd(-6,6):L.x1+20+Math.random()*(L.x2-L.x1-40),gy=tx!=null?ty+rnd(-6,6):yA+rnd(-10,30);r.gas.push({x:gx,y:gy,t:0,ttl:22,cx:(L.x1+L.x2)/2,cy:L.y,fl:0});M.sfx('gaspop')});
   M.radioSay('Tear gas will be fired. Disperse immediately.');radio('Riot unit, masks on! Firing tear gas!','warn');FS.flash=.08;
-  if(ok)r.pts.push(['Tear gas used — risk to citizens & nearby shops',-4]);if(r.gasN>=3){r.pts.push(['Excessive tear gas use',-10]);r.inc++}}}
+  if(ok&&(r.gasN%3===1))r.pts.push(['Tear gas used — risk to citizens & nearby shops',-4]);if(r.gasN===(tx!=null?8:3)){r.pts.push(['Excessive tear gas use',-10]);r.inc++}}}
 function riotWeaponUpdate(r,dt){const L=r.sh;if(!L)return;
- if(r.wc&&r.wc.t>0){r.wc.t-=dt;r.wc.ph+=dt;const sw=(Math.sin(r.wc.ph*.9)+1)/2,ax=L.x1+10+sw*(L.x2-L.x1-20),ay=L.y+L.face*(30+28*(1+Math.sin(r.wc.ph*1.7)));r.wc.ax=ax;r.wc.ay=ay;
+ if(r.wc&&r.wc.t>0){r.wc.t-=dt;r.wc.ph+=dt;const sw=(Math.sin(r.wc.ph*.9)+1)/2;let ax=L.x1+10+sw*(L.x2-L.x1-20),ay=L.y+L.face*(30+28*(1+Math.sin(r.wc.ph*1.7)));if(r.wc.aim){ax=r.wc.aim.x+Math.sin(r.wc.ph*2.2)*14;ay=r.wc.aim.y+Math.cos(r.wc.ph*1.7)*8}r.wc.ax=ax;r.wc.ay=ay;
   for(const p of FS.peds){if((p.kind!=='protest'&&p.kind!=='leader')||p.gone)continue;const d=Math.hypot(p.x-ax,p.y-ay);if(d<36){p.wet=1;const k=(36-d)*3*dt;p.y+=L.face*k*1.4;p.x+=(p.x-ax)/(d+1)*k;if(p.home)p.home=[p.home[0],p.y];if(p.violent){p.stun=(p.stun||0)+dt*1.2}if(Math.random()<dt*.8&&!p.violent)p.gone=1}}
   r.tension=Math.max(0,r.tension-dt*4)}
  for(const g of r.gas||[]){g.t+=dt;const rad=Math.min(70,14+g.t*9);g.r=rad;g.x+=Math.sin(FS.t*.3+g.cx)*dt*4;
@@ -1124,7 +1133,7 @@ function riotWeaponUpdate(r,dt){const L=r.sh;if(!L)return;
  if((r.gas||[]).some(g=>g.t<g.ttl)&&FS.t>(r.coughT||0)){r.coughT=FS.t+rnd(1.2,2.4);M.sfx('cough')}
  r.gas=(r.gas||[]).filter(g=>g.t<g.ttl);
  for(const p of FS.peds)if(p.violent&&p.stun>2.5&&!p.gone){p.gone=1;r.arr=(r.arr||0)+1;S().field.arrests++;r.pts.push(['Arrest team detains incapacitated violent offender',8]);M.sfx('cuff');ftoast('Arrest team detained an incapacitated violent offender','good')}}
-function drawRiotFx(r){const L=r.sh;if(!L)return;
+function drawRiotFx(r){drawRiotMark();const L=r.sh;if(!L)return;
  for(const g of r.gas||[]){const a=Math.max(0,Math.min(1,g.t/1.5))*Math.max(0,1-g.t/g.ttl);for(let i=0;i<7;i++){const ang=i*.9+g.t*.25,rr=g.r*(.35+.18*((i*37)%5)/5),x=g.x+Math.cos(ang)*g.r*.45-vx0,y=g.y+Math.sin(ang)*g.r*.3-vy0;const gr=b.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,`rgba(232,236,220,${.75*a})`);gr.addColorStop(1,'rgba(235,238,225,0)');b.fillStyle=gr;b.beginPath();b.arc(x,y,rr,0,7);b.fill()}
   if(g.t<1.2){b.fillStyle='#555';b.fillRect(g.x-vx0-2,g.y-vy0-1,4,3)}}
  if(r.wc&&r.wc.t>0&&r.wct){const t=r.wct,nx=t.x-vx0,ny=t.y-vy0-6,ax=r.wc.ax-vx0,ay=r.wc.ay-vy0,mx=(nx+ax)/2,my=Math.min(ny,ay)-16;
@@ -1133,29 +1142,46 @@ function drawRiotFx(r){const L=r.sh;if(!L)return;
   for(let i=0;i<14;i++){const a=Math.random()*6.3,d=Math.random()*24;b.fillStyle='rgba(225,242,255,.7)';b.fillRect(ax+Math.cos(a)*d,ay+Math.sin(a)*d*.6,2,2)}
   b.fillStyle='rgba(120,170,220,.25)';b.beginPath();b.ellipse(ax,ay+4,26,10,0,0,7);b.fill()}}
 
-// ===== Riot command bar: direct control of riot police =====
-const RIOTB=[['up','⬆ Advance'],['down','⬇ Back'],['left','⬅ Left'],['right','➡ Right'],['wide','↔ Widen<br>line'],['narrow','→← Tighten<br>Zoom out'],['push','🛡 Shield<br>push'],['hold','✋ Halt<br>hold'],['grab','🚔 Arrest<br>team'],['talk','💬 Dialogue<br>Police'],['cam','📹 Evidence<br>Cho'],['gap','🚪 Exit<br>route'],['bus','🚌 Bus<br>check'],['water','💦 Water cannon'],['gas','💨 Tear gas']];
-function riotBar(){const el=$('fRiot');if(!el)return;const r=FS.rally,on=!!(r&&r.sh&&r.state!=='done');el.hidden=!on;if(!on){el._b=0;return}
- if(!el._b){el._b=1;el.innerHTML=`<button data-rb="fold" style="grid-column:1/-1;padding:4px">🛡 Direct riot command ▼</button>`+RIOTB.map(b=>`<button data-rb="${b[0]}" class="rbx">${b[1]}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();M.audioInit();riotCmd(b.dataset.rb)})}
- el.querySelectorAll('.rbx').forEach(b=>b.hidden=!!FS.rFold);el.querySelector('[data-rb=fold]').textContent=FS.rFold?'🛡 Direct riot command ▲ (expand)':'🛡 Direct riot command ▼ (collapse)';
- const L=r.sh;el.querySelector('[data-rb=push]').classList.toggle('on',!!L.push);el.querySelector('[data-rb=gap]').classList.toggle('on',!!r.gapOpen);el.querySelector('[data-rb=cam]').classList.toggle('on',!!r.cam);el.querySelector('[data-rb=bus]').classList.toggle('on',!!r.wall)}
-function riotCmd(c){if(c==='fold'){FS.rFold=!FS.rFold;return}const r=FS.rally;if(!r||!r.sh)return;const L=r.sh,say=t=>ftoast(t,'good');M.sfx('click');
- if(c==='up'){L.y+=L.face*10;say('Line, one step forward!');r.tension=Math.min(100,r.tension+3)}
- else if(c==='down'){L.y-=L.face*10;say('Line, step back, keep spacing!');r.tension=Math.max(0,r.tension-3)}
- else if(c==='left'||c==='right'){const d=c==='left'?-20:20;L.x1+=d;L.x2+=d;say(c==='left'?'Line shifts left':'Line shifts right')}
- else if(c==='wide'){if(L.x2-L.x1<360){L.x1-=14;L.x2+=14;say('Line widened')}else ftoast('Any wider and the line will break','warn')}
- else if(c==='narrow'){if(L.x2-L.x1>110){L.x1+=14;L.x2-=14;say('Line tightened — dense defense')}else ftoast('Can’t tighten further','warn')}
- else if(c==='push'||c==='hold'){FS.proc={kind:'rally',r};rallyFx(c==='push'?'push':'hold');return}
- else if(c==='water'||c==='gas'){riotWeapon(r,c);return}
- else if(c==='grab'){const t=FS.peds.filter(p=>p.kind==='protest'&&!p.gone&&Math.abs(p.x-(L.x1+L.x2)/2)<(L.x2-L.x1)/2+20&&Math.abs(p.y-L.y)<60).sort((a,b)=>(b.violent?1:0)-(a.violent?1:0)||Math.abs(a.y-L.y)-Math.abs(b.y-L.y))[0];
+// ===== Riot control: real-time actions (tap-to-target) =====
+function riotBtns(r){const L=r.sh,nx=r.step<6?r.step+1:0,B=[];
+ if(nx)B.push(['bc',`📢 ${['','Request end of rally','Request to disperse','1st dispersal order','2nd dispersal order','3rd dispersal order','Direct dispersal'][nx]}`]);
+ if(!r.riot)B.push(['riot','🛡 Riot police<br>Request']);
+ if(L){B.push(['move','🎯 Move<br>Walking'],['push',L.push?'✋ Stop<br>Paused':'🛡 Shield<br>push'],['wide','↔ Widen<br>line'],['narrow','→← Tighten<br>Zoom out'],['water','💦 Water cannon<br>Aim'],['gas','💨 Tear gas<br>Throw'],['grab','🚔 Arrest<br>team'],['bus','🚌 Bus<br>check'])}
+ B.push(['talk','💬 Dialogue<br>Police'],['cam','📹 Evidence<br>Cho'],['gap','🚪 Exit<br>route']);return B}
+function riotBar(){const el=$('fRiot');if(!el)return;const r=FS.rally,on=!!(r&&r.state==='active'&&Math.hypot(r.x-PL.x,r.y-PL.y)<650&&!FS.inside);el.hidden=!on;if(!on){el._k='';if(FS.rMode){FS.rMode=null}return}
+ const B=riotBtns(r),key=B.map(b=>b[0]+b[1]).join('|')+(FS.rFold?'F':'');
+ if(el._k!==key){el._k=key;el.innerHTML=`<button data-rb="fold" style="grid-column:1/-1;padding:4px">${FS.rFold?'🛡 Rally command ▲ expand':'🛡 Rally command ▼ fold · for 🎯💦💨 press, then tap the map'}</button>`+(FS.rFold?'':B.map(b=>`<button data-rb="${b[0]}" class="rbx">${b[1]}</button>`).join(''));el.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();M.audioInit();riotCmd(b.dataset.rb)})}
+ const L=r.sh,tg=(k,v)=>{const b=el.querySelector(`[data-rb=${k}]`);if(b)b.classList.toggle('on',!!v)};
+ tg('move',FS.rMode==='move');tg('water',FS.rMode==='water'||(r.wc&&r.wc.t>0));tg('gas',FS.rMode==='gas');if(L)tg('push',L.push);tg('gap',r.gapOpen);tg('cam',r.cam);tg('bus',r.wall);tg('talk',r.talkT>0)}
+function riotMode(m,hint){FS.rMode=FS.rMode===m?null:m;if(FS.rMode)ftoast(hint,'info');else ftoast('Command mode off')}
+function riotTap(wx,wy){const r=FS.rally,L=r&&r.sh;if(!r||!L)return;M.sfx('click');
+ if(FS.rMode==='move'){L.tx=wx;L.ty=wy;FS.rMark={x:wx,y:wy,t:FS.t,c:'#5ad1ff'};ftoast('🎯 Line moving — shield wall holds','good');r.tension=Math.min(100,r.tension+(Math.abs(wy-L.y)>30&&Math.sign(wy-L.y)===L.face?3:0));return}
+ if(FS.rMode==='water'){if(!(r.wc&&r.wc.t>0))riotWeapon(r,'water');if(r.wc)r.wc.aim={x:wx,y:wy};FS.rMark={x:wx,y:wy,t:FS.t,c:'#9ad8ff'};return}
+ if(FS.rMode==='gas'){riotWeapon(r,'gas',wx,wy);FS.rMark={x:wx,y:wy,t:FS.t,c:'#e8e8c8'};return}}
+function riotCmd(c){if(c==='fold'){FS.rFold=!FS.rFold;return}const r=FS.rally;if(!r)return;const L=r.sh,say=t=>ftoast(t,'good');M.sfx('click');
+ if(c==='bc'){if(r.step<6)rallyBroadcast(r,r.step+1);return}
+ if(c==='riot'){if(!r.riot)riotDeploy(r);return}
+ if(c==='talk'){if(r.talkT>0){ftoast('Dialogue police are already talking','warn');return}r.talkT=25;r.talk=1;r.tension=Math.max(0,r.tension-18);r.pts.push(['Dialogue police deployed — tension eased through talk',5]);M.radioSay('We are dialogue police. Tell us your concerns and we will pass them on.');ftoast('💬 Dialogue police deployed — tension down','good');return}
+ if(c==='cam'){if(r.cam){ftoast('Evidence team is already filming','warn');return}r.cam=1;for(const p of FS.peds)if(p.violent)p.ev=1;r.pts.push([r.lawful?'Indiscriminate filming of a peaceful rally — privacy controversy':'Evidence team deployed — illegal acts recorded',r.lawful?-4:5]);M.sfx('shutter');ftoast(r.lawful?'⚠ Filming a registered peaceful rally is controversial':'📹 Evidence team deployed — violent acts recorded','good');return}
+ if(c==='gap'){r.gapOpen=!r.gapOpen;if(r.gapOpen){r.pts.push(['Exit route opened — voluntary dispersal encouraged',4]);M.radioSay('Those leaving, please move safely to the side sidewalk.');ftoast('🚪 Exit route open — participants trickle out','good')}else ftoast('Exit route closed','warn');return}
+ if(!L){ftoast('Riot police have not arrived yet','warn');return}
+ if(c==='move')return riotMode('move','🎯 Tap the map where the line should go (tap again to adjust)');
+ if(c==='water')return riotMode('water','💦 Tap the map to aim the water cannon');
+ if(c==='gas')return riotMode('gas','💨 Tap the map to throw tear gas');
+ if(c==='up'||c==='down'){L.ty=L.y+(c==='up'?1:-1)*L.face*24;L.tx=(L.x1+L.x2)/2;return}
+ if(c==='left'||c==='right'){L.tx=(L.x1+L.x2)/2+(c==='left'?-30:30);L.ty=L.y;return}
+ if(c==='wide'){if(L.x2-L.x1<360){L.x1-=14;L.x2+=14;say('Line widened')}else ftoast('Any wider and the line will break','warn');return}
+ if(c==='narrow'){if(L.x2-L.x1>110){L.x1+=14;L.x2-=14;say('Line tightened — dense defense')}else ftoast('Can’t tighten further','warn');return}
+ if(c==='push'||c==='hold'){if(c==='push'&&L.push)c='hold';FS.proc={kind:'rally',r};rallyFx(c);return}
+ if(c==='grab'){const t=FS.peds.filter(p=>p.kind==='protest'&&!p.gone&&Math.abs(p.x-(L.x1+L.x2)/2)<(L.x2-L.x1)/2+30&&Math.abs(p.y-L.y)<80).sort((a,b)=>(b.violent?1:0)-(a.violent?1:0)||Math.abs(a.y-L.y)-Math.abs(b.y-L.y))[0];
   if(!t){ftoast('No one for the arrest team to reach','warn');return}t.gone=1;r.arr=(r.arr||0)+1;S().field.arrests++;M.sfx('cuff');
-  if(t.violent){r.pts.push(['Arrest team — violent offender arrested in the act',8]);ftoast('🚔 Arrest team caught a violent offender in the act','good')}else{r.pts.push([r.lawful?'Peaceful participant forcibly detained — unlawful arrest':'Non-violent participant detained — excessive',r.lawful?-15:-6]);r.tension=Math.min(100,r.tension+12);ftoast('⚠ You detained a non-violent participant — excessive force','bad')}}
- else if(c==='talk'){if(r.talkT>0){ftoast('Dialogue police are already talking','warn');return}r.talkT=25;r.tension=Math.max(0,r.tension-18);r.pts.push(['Dialogue police deployed — tension eased through talk',5]);M.radioSay('We are dialogue police. Tell us your concerns and we will pass them on.');ftoast('💬 Dialogue police deployed — tension down','good')}
- else if(c==='cam'){if(r.cam){ftoast('Evidence team is already filming','warn');return}r.cam=1;r.pts.push([r.lawful?'Indiscriminate filming of a peaceful rally — privacy controversy':'Evidence team deployed — illegal acts recorded',r.lawful?-4:5]);M.sfx('shutter');ftoast(r.lawful?'⚠ Filming a registered peaceful rally is controversial':'📹 Evidence team deployed — violent offenders can be booked later','good')}
- else if(c==='gap'){r.gapOpen=!r.gapOpen;if(r.gapOpen){r.pts.push(['Exit route opened — voluntary dispersal encouraged',4]);M.radioSay('Those leaving, please move safely to the side sidewalk.');ftoast('🚪 Exit route open — participants trickle out','good')}else ftoast('Exit route closed','warn')}
- else if(c==='bus'){if(r.wall){ftoast('Barricade already in place','warn');return}r.wall=1;for(let i=0;i<3;i++){const b=mkCar({x:L.x1-30+i*((L.x2-L.x1+60)/2),y:L.y-L.face*34,ang:Math.PI/2,state:'parked',kind:'civ',vt:'rbus',l:40});b.col='#22315a';b.model='Riot bus (barricade)';b.plate='Police';FS.cars.push(b);(r.walls=r.walls||[]).push(b)}
+  if(t.violent){r.pts.push([t.ev?'Arrest team — documented violent offender arrested':'Arrest team — violent offender arrested (no evidence)',t.ev?8:2]);ftoast('🚔 Arrest team caught a violent offender in the act','good')}else{r.pts.push([r.lawful?'Peaceful participant forcibly detained — unlawful arrest':'Non-violent participant detained — excessive',r.lawful?-15:-6]);r.tension=Math.min(100,r.tension+12);ftoast('⚠ You detained a non-violent participant — excessive force','bad')}return}
+ if(c==='bus'){if(r.wall){ftoast('Barricade already in place','warn');return}r.wall=1;for(let i=0;i<3;i++){const b=mkCar({x:L.x1-30+i*((L.x2-L.x1+60)/2),y:L.y-L.face*34,ang:Math.PI/2,state:'parked',kind:'civ',vt:'rbus',l:40});b.col='#22315a';b.model='Riot bus (barricade)';b.plate='Police';FS.cars.push(b);(r.walls=r.walls||[]).push(b)}
   r.pts.push([r.lawful?'Bus barricade at a peaceful rally — restricts free assembly':'Bus barricade — spread contained',r.lawful?-8:2]);r.tension=Math.min(100,r.tension+(r.lawful?10:2));ftoast('🚌 Bus barricade set','good')}
 }
+function riotLineMove(r,dt){const L=r.sh;if(!L||L.tx==null)return;const cx=(L.x1+L.x2)/2,dx=L.tx-cx,dy=L.ty-L.y,d=Math.hypot(dx,dy);if(d<2){L.tx=null;return}const s=Math.min(d,38*dt);L.x1+=dx/d*s;L.x2+=dx/d*s;L.y+=dy/d*s}
+function drawRiotMark(){const m=FS.rMark,r=FS.rally;if(r&&r.sh&&r.sh.tx!=null){const x=r.sh.tx-vx0,y=r.sh.ty-vy0;b.strokeStyle='rgba(90,209,255,.8)';b.lineWidth=1;b.setLineDash([3,3]);b.strokeRect(x-(r.sh.x2-r.sh.x1)/2,y-4,r.sh.x2-r.sh.x1,8);b.setLineDash([])}
+ if(!m||FS.t-m.t>1.2)return;const k=(FS.t-m.t)/1.2,x=m.x-vx0,y=m.y-vy0;b.strokeStyle=m.c;b.globalAlpha=1-k;b.lineWidth=2;b.beginPath();b.arc(x,y,6+k*14,0,7);b.stroke();b.beginPath();b.moveTo(x-8,y);b.lineTo(x+8,y);b.moveTo(x,y-8);b.lineTo(x,y+8);b.stroke();b.globalAlpha=1}
 
 // ===== Squad command bar: direct control of own officers =====
 const SQB=[['follow','👣 Follow'],['hold','✋ Hold<br>Standing by'],['move','📍 Point<br>move (tap)'],['split','🔀 Split<br>(tap)'],['search','🔍 Area<br>search'],['patrol','🚶 Spread<br>patrol'],['traffic','🚦 Traffic<br>control'],['frisk','🗣 Stop &<br>Traffic stop'],['chase','🚔 Arrest<br> arrested'],['back','↩ Backup<br>return']];
@@ -1242,7 +1268,7 @@ function unitResult(u){const U=UNITS[u.k],m=FS.mi,near=FS.calls.find(c=>c.type!=
  else msg='Scene support done — nothing unusual';
  FS.score+=sc;earnF('tax',sc*10);radio(`${U.n}, ${msg}. Work done, returning.`,'good');ftoast(`${U.i} ${U.n}: ${msg} (+${sc})`,'good');
  later(3,()=>{u.ofs=[];const c=u.c;let hx,hy;{const a=Math.round((STN.x-80)/BW)+1,b2=Math.round((STN.y-80)/BW)+1;hx=a*BW+80;hy=b2*BW+80}const pts=drivePath(c.x,c.y,hx,hy);if(pts&&pts.length){c.pts=pts;c.state='sup';c.arr=0;c.home=1;c.unit=null}else c.dead=1;u.done=1})}
-function riotUpdate(r,dt){const L=r.sh;if(!L)return;riotWeaponUpdate(r,dt);L.hit=Math.max(0,L.hit-dt);
+function riotUpdate(r,dt){const L=r.sh;if(!L)return;riotLineMove(r,dt);riotWeaponUpdate(r,dt);L.hit=Math.max(0,L.hit-dt);
  const nF=Math.max(2,L.men.filter(m=>!m.rank).length),nB=Math.max(2,L.men.filter(m=>m.rank).length),spF=(L.x2-L.x1)/(nF-1),spB=(L.x2-L.x1-40)/(nB-1);
  L.men.forEach(m=>{const tx=m.rank?L.x1+20+m.i*spB:L.x1+m.i*spF,ty=L.y-(m.rank?L.face*12:0),d=Math.hypot(tx-m.x,ty-m.y);if(d>1){const k=Math.min(1,dt*60/d);m.x+=(tx-m.x)*k;m.y+=(ty-m.y)*k;m.ph+=dt*8}m.mv=d>1});
  if(L.push){L.y+=L.face*7*dt;}
@@ -1363,10 +1389,9 @@ function context(){
  {const g=GANG(),[hx,hy]=ghqPos();if(!PL.car&&Math.hypot(PL.x-hx,PL.y-hy)<60){if(FS.raid&&!FS.raid.done)return {t:'🕶 Command the raid',f:raidMenu};if(g.ready)return {t:'🕶 Launch the Black Dragon raid',f:raidStart}}}
  const sc=nearScene();if(sc){const r=sceneCtx(sc);if(r)return r}
  const ra=FS.rally;if(ra&&ra.state==='active'){
-  const vp=nearest(FS.peds,18,o=>o.violent&&!o.gone);if(vp)return {t:vp.ev?'Arrest violent offender':'Evidence of violence collected',f:()=>{FS.proc={kind:'rally',r:ra,step:'vio',p:vp};show(`<h3 class="dh">Violent offender</h3><p>A participant pushing the police line with a steel pipe.</p><div class="lst">${vp.ev?'':opt('ev','Record video and photos as evidence','Secure evidence first')}${opt('arr','Arrest in the act — state the offense, reason for arrest and right to counsel','')}${opt('close','Close')}</div>`)}};
-  if(ra.leader&&!ra.leader.gone&&Math.hypot(ra.leader.x-PL.x,ra.leader.y-PL.y)<20&&!ra.talk)return {t:'Talk to the organizer (dialogue police)',f:()=>{FS.proc={kind:'rally',r:ra,step:'talk'};show(`<h3 class="dh">Talk to the organizer</h3><p class="mut">${esc(ra.topic)}</p>${say('Organizer',ra.lawful?'We reported this and we’ll keep it peaceful. Are the police here to silence us?':'We can’t live with this construction noise! The district office won’t answer, so we came out to the road.')}<div class="lst">${opt('t1','Listen to their demands and ask for help keeping it safe','Dialogue police')}${opt('t3','Explain the march route, end time and use of sidewalks','')}${opt('t2','Warn: “Disperse now or everyone gets arrested”','')}</div>`)}};
+  const vp=nearest(FS.peds,20,o=>o.violent&&!o.gone);if(vp)return {t:vp.ev?'🚔 Arrest violent offender':'📸 Record violent act',f:()=>{if(!vp.ev){vp.ev=1;ra.ev=(ra.ev||0)+1;M.sfx('shutter');FS.flash=.18;ra.pts.push(['Evidence of violence collected',6]);ftoast('📸 Evidence recorded — tap again to arrest','good')}else{M.sfx('cuff');vp.gone=1;ra.arr=(ra.arr||0)+1;ra.pts.push(['Violent offender arrested in the act (Miranda warning)',12]);S().field.arrests++;ra.tension=Math.max(0,ra.tension-15);M.radioSay('You are under arrest for obstructing officers with violence. You have the right to a lawyer and to remain silent.');ftoast('🚔 Violent offender taken in','good')}}};
+  if(ra.leader&&!ra.leader.gone&&Math.hypot(ra.leader.x-PL.x,ra.leader.y-PL.y)<24&&!ra.talk)return {t:'💬 Talk to organizer — listen & ask for safety',f:()=>{ra.talk=1;ra.tension=Math.max(0,ra.tension-30);ra.pts.push(['Listened to demands, asked for safe cooperation',8]);M.radioSay('We hear you. Police will help keep this safe — please stay off the roadway.');ftoast(`💬 Talked to organizer — tension ${Math.round(ra.tension)}%`,'good')}};
   for(let i=0;i<2;i++){const q=ra.lp[i];if(!ra.line[i]&&Math.hypot(q[0]-PL.x,q[1]-PL.y)<34)return {t:`Set up police line (${ra.line[0]+ra.line[1]}/2)`,f:()=>{ra.line[i]=1;(FS.barriers=FS.barriers||[]).push({x:q[0],y:q[1],axis:'h',rally:1});M.sfx('click');ftoast('Police line set up','good')}}}
-  if(Math.hypot(ra.x-PL.x,ra.y-PL.y)<110)return {t:'Rally menu',f:()=>rallyMenu(ra)};
  }
  const fe=FS.fest;if(fe&&fe.state==='active'){
   if(fe.kid&&!fe.kidOk&&Math.hypot(fe.kid.x-PL.x,fe.kid.y-PL.y)<20)return {t:'Protect lost child · hand over to guardian',f:()=>{fe.kidOk=1;fe.kid.gone=1;fe.pts.push(['Lost child handed to guardian',FS.mumuOn?20:15]);M.sfx(FS.mumuOn?'bark':'win');me('Lost child handed over to guardian.');ftoast(FS.mumuOn?'Mumu comforted the child. Handed over to the guardian':'Handed over to the guardian','good')}};
@@ -1771,7 +1796,7 @@ function apStep(dt){
  const st=clamp(da*2.4,-1,1);let th=v<want-6?-1:v>want+12?.7:-.25;if(want===0)th=v>3?1:0;
  return [st,th];
 }
-function tapWorld(wx,wy){if(PL.boat)return;
+function tapWorld(wx,wy){if(PL.boat)return;if(FS.rMode&&FS.rally&&FS.rally.state==='active'&&FS.rally.sh){riotTap(wx,wy);return}
  M.audioInit();
  if(FS.inside){FS.inside.tgt=[wx,wy];return}
  if(PL.car&&Math.hypot(wx-PL.car.x,wy-PL.car.y)<20){if(AP.on){apStop('Auto-drive off')}return}
@@ -2298,6 +2323,39 @@ for(const k of Object.keys(PUB)){const D=INMAP[k];for(let pass=0;pass<2;pass++){
 for(const k of ['murder','robbery','domestic','drug']){const D=INMAP[k],u1=D.ux,v1=D.uy;D.ux=null;D.uy=null;widenMap(D);D.ux=D.ux.map(x=>u1[x]);D.uy=D.uy.map(y=>v1[y])}
 for(const k of ['station','station2','stationb1','station3','prison','murder','robbery','domestic','drug']){const D=INMAP[k];if(!D)continue;const u1=D.ux,v1=D.uy,nc=D.noCol;if(k==='prison')D.noCol=0;D.ux=null;D.uy=null;widenMap(D);D.noCol=nc;if(u1){D.ux=D.ux.map(x=>u1[x]);D.uy=D.uy.map(y=>v1[y])}}
 for(const k of Object.keys(PUB)){const D=INMAP[k];D.ux=null;D.uy=null;widenMap(D)}
+/* fill widened interiors: furniture clusters with aisles, wall props; keeps every hotspot reachable */
+(function(){
+ const DEF={station:'d',station2:'d',stationb1:'V',station3:'q',prison:'h',murder:'t',robbery:'S',domestic:'t',drug:'s',gang:'f'};
+ const WALLP={station:'pFlQ',station2:'pFlQ',stationb1:'pl',station3:'pFQ',prison:'pQ'};
+ for(const k of Object.keys(INMAP)){const D=INMAP[k];if(!D||!D.m)continue;const m=D.m.map(r=>[...r]),H=m.length,W=m[0].length,hs=D.hs||{};
+  const at=(x,y)=>y<0||y>=H||x<0||x>=W?'#':m[y][x],walk=c=>c==='.'||c==='D'||c==='X'||c==='+'||c==='U'||c==='H';
+  const ent=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(m[y][x]==='X'||m[y][x]==='U')ent.push([x,y]);if(!ent.length)continue;
+  const reach=()=>{const v=new Uint8Array(W*H),q=[...ent];ent.forEach(([x,y])=>v[y*W+x]=1);while(q.length){const [x,y]=q.pop();for(const [a,b2] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b2;if(nx<0||ny<0||nx>=W||ny>=H||v[ny*W+nx]||!walk(m[ny][nx]))continue;v[ny*W+nx]=1;q.push([nx,ny])}}
+   let n=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=m[y][x];if(hs[c]||c==='U'){let ok=0;for(const [a,b2] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b2;if(nx>=0&&ny>=0&&nx<W&&ny<H&&v[ny*W+nx])ok=1}n+=ok}}return n};
+  const base=reach(),orig=m.map(r=>r.slice()),st={c:0,w:0,rooms:0};
+  const nearKey=(x,y,r)=>{for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const c=at(x+i,y+j);if(c==='D'||c==='X'||c==='+'||c==='U'||hs[c])return true}return false};
+  // room id via flood fill on non-wall
+  const rid=new Int32Array(W*H).fill(-1);let rooms=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(rid[y*W+x]>=0||m[y][x]==='#'||m[y][x]==='D'||m[y][x]==='X')continue;const id=rooms.length,cells=[],cnt={};const q=[[x,y]];rid[y*W+x]=id;
+   while(q.length){const [cx,cy]=q.pop();cells.push([cx,cy]);const c=m[cy][cx];if(c!=='.'&&!hs[c]&&c!=='+'&&c!=='U')cnt[c]=(cnt[c]||0)+1;for(const [a,b2] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+a,ny=cy+b2;if(nx<0||ny<0||nx>=W||ny>=H||rid[ny*W+nx]>=0)continue;const cc=m[ny][nx];if(cc==='#'||cc==='D'||cc==='X')continue;rid[ny*W+nx]=id;q.push([nx,ny])}}
+   rooms.push({cells,cnt})}
+  let sd=k.length*7919+W;const rn=()=>((sd=(sd*16807)%2147483647)/2147483647);
+  const pubF=typeof PUBFILL!=='undefined'?PUBFILL[k]:null;
+  for(const R of rooms){if(R.cells.length<30)continue;const xs=R.cells.map(c=>c[0]),ys=R.cells.map(c=>c[1]),x0=Math.min(...xs),y0=Math.min(...ys);
+   const dom=Object.entries(R.cnt).filter(([c])=>!'bocGHU+'.includes(c)||k!=='prison').sort((a,b2)=>b2[1]-a[1]).map(e=>e[0]).filter(c=>!hs[c]&&'dthfqSsbZrVKNlnFgemj'.includes(c));
+   const fc=dom[0]||pubF||DEF[k]||'t',pair='dtqSZrKNhsf'.includes(fc);
+   // clusters on a grid with 2-tile aisles
+   for(const [x,y] of R.cells){if((x-x0)%4!==1||(y-y0)%4!==1)continue;let ok=true;for(let j=-1;j<=2&&ok;j++)for(let i=-1;i<=2;i++){if(at(x+i,y+j)!=='.'){ok=false;break}}if(!ok||nearKey(x,y,2))continue;
+    m[y][x]=fc;if(pair){m[y][x+1]=fc;if('dtqSZrKN'.includes(fc)&&rn()<.7){m[y+1][x]=fc;m[y+1][x+1]=fc}}st.c++}
+   // islands: planters, water coolers, columns in big open spaces
+   for(const [x,y] of R.cells){if((x-x0)%4!==3||(y-y0)%4!==3)continue;let ok=true;for(let j=-1;j<=1&&ok;j++)for(let i=-1;i<=1;i++){if(at(x+i,y+j)!=='.'){ok=false;break}}if(!ok||nearKey(x,y,2)||rn()>.55)continue;const c='ppQv'[(rn()*4)|0];if(hs[c])continue;m[y][x]=c;st.i=(st.i||0)+1}
+   // wall props
+   const wp=WALLP[k]||(D.pub?'pvQ':'pQ');
+   for(const [x,y] of R.cells){if(m[y][x]!=='.'||nearKey(x,y,2)||rn()>.3)continue;const wN=at(x,y-1)==='#',wW=at(x-1,y)==='#',wE=at(x+1,y)==='#';if(!(wN||wW||wE))continue;let free=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(at(x+i,y+j)==='.')free++;if(free<5)continue;
+    const c=wp[(rn()*wp.length)|0];if(hs[c])continue;m[y][x]=c;st.w++}}
+  if(reach()<base){for(let y=0;y<H;y++)m[y]=orig[y];st.rev=1}(window.__fill=window.__fill||{})[k]=[st.c,st.w,rooms.length,rooms.filter(r=>r.cells.length>=30).length];
+  D.m=m.map(r=>r.join(''))}
+})();
 const PUBK={bank:'bank',hosp:'hosp',school:'school',comm:'conv',dept:'dept',night:'night',home:'apt',subway:'subway',rail:'rail',airport:'air',fire:'fire',tour:'tour',ind:'ware',phosp:'phosp'};
 const TALK={t_bank:[['Teller: "If an elderly customer withdraws a lot of cash, we’ll call you right away."','Teller: "They say loan-scam calls are common lately."'],2],t_atm:[['Elderly customer: "They said my son had an accident and I must send money…" → Voice phishing confirmed, transfer stopped! Loss prevented','Elderly customer making a big transfer at the ATM — scam call confirmed, linked to 112'],6],t_vault:[['Panic button OK, guard on duty confirmed','Recommended fixing 1 CCTV blind spot in the vault room'],3],
  t_er:[['ER nurse: "If a drunk acts up, we’ll hit the panic button right away."','Shared the ER violence response manual'],2],t_pat:[['Took a crash victim’s statement — partial plate of the other car','Patient: "Thank you for your help."'],3],t_doc:[['Doctor: "We’ll issue an assault injury certificate."','Doctor: "Injuries need two weeks to heal."'],2],
@@ -3675,7 +3733,7 @@ const css=document.createElement('style');css.textContent=`
 #fjoy{position:absolute;left:18px;bottom:calc(34px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);touch-action:none}
 #fknob{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:rgba(245,197,24,.75);border:2px solid #b8920c;pointer-events:none}
 #fSq{position:absolute;left:8px;right:8px;bottom:calc(250px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:5px;z-index:6}#fSq button{font-size:11px;line-height:1.15;padding:6px 2px;border-radius:9px;border:1px solid #2a6a4a;background:linear-gradient(#1f4a3a,#0f2a20);color:#eef;font-weight:700}#fSq button.on{background:linear-gradient(#3ad07a,#1a8a4a);color:#062}
-#fRiot{position:absolute;left:8px;right:8px;bottom:calc(250px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:5px;z-index:6}#fRiot button{font-size:11px;line-height:1.15;padding:6px 2px;border-radius:9px;border:1px solid #3a4a7a;background:linear-gradient(#24305a,#141b36);color:#eef;font-weight:700}#fRiot button.on{background:linear-gradient(#e0a020,#a06a10);color:#111}
+#fRiot{position:absolute;left:8px;right:8px;bottom:calc(250px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,1fr);gap:4px;z-index:6}#fRiot button{font-size:11px;line-height:1.15;padding:6px 2px;border-radius:9px;border:1px solid #3a4a7a;background:linear-gradient(#24305a,#141b36);color:#eef;font-weight:700}#fRiot button.on{background:linear-gradient(#e0a020,#a06a10);color:#111}
 #fbtns{position:absolute;right:10px;bottom:calc(30px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,52px);gap:6px}
 #fbtns button{min-height:48px;background:rgba(10,16,36,.9);border:2px solid var(--ln);border-radius:10px;font-family:'Do Hyeon';font-size:15px;line-height:1.1;padding:2px}
 #fbtns button.on{background:#7a1c1c;border-color:var(--r)}
@@ -3880,5 +3938,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
   <div class="bars">${row('Calls handled',(f.calls||0)-h.calls+' ')}${row('Traffic accident',(f.acc||0)-h.acc+' ')}${row('Arrests & transport',(f.arrests||0)-h.arr+' ')}${row('Breath test',(du.checked||0)-h.chk+' ')}${row('DUI caught (suspension/revocation)',((du.susp||0)+(du.rev||0))-h.det+' ')}${row('Tickets issued',(f.tickets||0)-h.tk+' ')}${(()=>{const r=FS.rev||{},b=h.rv||{},t=(r.tax||0)-(b.tax||0),fi=(r.fine||0)-(b.fine||0),dr=(r.dirty||0)-(b.dirty||0);return row('🔵 Requested patrols · 🙋 Requests · 🗂 Own duties',`${(S().field.flexOk||0)-(h.flex||0)}spots · ${(S().field.civOk||0)-(h.civ||0)} · ${(S().field.duty||0)-(h.duty||0)}`)+row('💰 Tax-funded dispatch budget','+'+fmt(t))+row('🧾 Fine income','+'+fmt(fi))+(dr?row('💸 Dirty money (IA risk)','+'+fmt(dr)):'')})()}${row('Budget change',(s.budget-h.bud>=0?'+':'')+fmt(s.budget-h.bud))}</div>
   <p class="mut">Your field score rises the more you follow procedure and look after public safety.</p><div class="row"><button class="btn pri" data-a="mclose">To the station</button></div>`)}
 }
-window.FIELD={_am:()=>({APX,APY,APW,APH,RIDES,INFO,AGATE}),amuseInit,acDone,context,regionMenu,boardBoat,leaveBoat,dongAt,isW,_mar:()=>({PIERS,MTN,BRIDGES,RIV,SEAY,COAST,DONGS,DCEN,CPX}),_tz:()=>({BSTOPS,TSTANDS,RAIL,TFX}),transitCtx,transMenu,trainUpdate,unitMenu,unitFx,unitSend,_units:()=>FS.units,cpTypeFx,cpResolve,cctvPanel,cctvFx,cpValid,_cps:()=>FS.cps,PUBK,BLD,inEnter,inAct,_inside:()=>FS.inside,sqCmd,sqOrder,_order:()=>FS.order,riotCmd,riotBar,boardMenu,boardFx,mafiaUpdate,_ext:()=>FS.extort,carSpr,startFlee,enter,dutyMenu,dutyFx,_duty:()=>FS.duty,civTask,civFx,_civ:()=>FS.civP,_flex:()=>FS.flex,_look:()=>FS.look,hotTasks,wantAdd,_hot:()=>FS.hot,_want:()=>FS.wanted,miStart,miMenu,miFx,miTasks,miEnd,_mi:()=>FS.mi,earnF,_rev:()=>FS.rev,riotWeapon,riotDeploy,rallyBroadcast,rallyStart,reqSWAT,SWB,escalate,brawlStart,fighters,PH,bikeDeploy,_bikes:()=>FS.bikes,inBFS,missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={riotTap,_am:()=>({APX,APY,APW,APH,RIDES,INFO,AGATE}),amuseInit,acDone,context,regionMenu,boardBoat,leaveBoat,dongAt,isW,_mar:()=>({PIERS,MTN,BRIDGES,RIV,SEAY,COAST,DONGS,DCEN,CPX}),_tz:()=>({BSTOPS,TSTANDS,RAIL,TFX}),transitCtx,transMenu,trainUpdate,unitMenu,unitFx,unitSend,_units:()=>FS.units,cpTypeFx,cpResolve,cctvPanel,cctvFx,cpValid,_cps:()=>FS.cps,PUBK,BLD,inEnter,inAct,_inside:()=>FS.inside,sqCmd,sqOrder,_order:()=>FS.order,riotCmd,riotBar,boardMenu,boardFx,mafiaUpdate,_ext:()=>FS.extort,carSpr,startFlee,enter,dutyMenu,dutyFx,_duty:()=>FS.duty,civTask,civFx,_civ:()=>FS.civP,_flex:()=>FS.flex,_look:()=>FS.look,hotTasks,wantAdd,_hot:()=>FS.hot,_want:()=>FS.wanted,miStart,miMenu,miFx,miTasks,miEnd,_mi:()=>FS.mi,earnF,_rev:()=>FS.rev,riotWeapon,riotDeploy,rallyBroadcast,rallyStart,reqSWAT,SWB,escalate,brawlStart,fighters,PH,bikeDeploy,_bikes:()=>FS.bikes,inBFS,missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }
