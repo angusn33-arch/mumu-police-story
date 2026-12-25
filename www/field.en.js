@@ -2322,7 +2322,8 @@ function miEv(m,n){const T=MIT[m.type];for(let i=0;i<n&&m.ev<4;i++){m.evx.push(T
  if(m.ev===3){miLog('Mumu 1','3 pieces of evidence. Warrant application possible.');radio('Mumu-1, 3 pieces of evidence secured. Preparing warrant.','good',`${T.lead}: Good, file it from the case menu.`)}}
 function miUpdate(dt){const m=FS.mi;if(!m)return;
  if(m.phase==='recon'&&!PL.car&&Math.hypot(PL.x-m.x,PL.y-m.y)<110){m.stake+=dt;if(m.stake>=7&&m.ev<4){m.stake=0;if(m.ev<3||m.asked)miEv(m,1)}}
- if(m.phase==='op'){m.t+=dt;const left=m.sus.filter(p=>!p.gone&&p.state!=='caught').length,vl=m.vic.filter(p=>!p.saved&&!p.gone).length;
+ if(m.phase==='op'){m.t+=dt;m.acT=(m.acT??8)-dt;
+  if(m.acT<=0&&(FS.supO||[]).some(o=>!o.down)){m.acT=rnd(5,9);const q=m.sus.find(p=>!p.gone&&p.state!=='caught'&&p.state!=='fight'&&!p.boss);if(q){q.state='caught';q.gone=1;q.miC=1;M.sfx('cuff');ftoast(`The arrest team caught a fleeing ${q.sn}`,'good');radio(`Arrest team, ${q.sn} — one in custody, cuffed.`,'good')}}const left=m.sus.filter(p=>!p.gone&&p.state!=='caught').length,vl=m.vic.filter(p=>!p.saved&&!p.gone).length;
   for(const p of m.sus)if(p.state==='caught'&&!p.miC){p.miC=1;m.got=(m.got||0)+1}
   if((left===0&&vl===0)||m.t>150)miEnd(m)}}
 function miEnd(m){if(m.phase==='done')return;m.phase='done';const T=MIT[m.type];const got=m.sus.filter(p=>p.miC||p.state==='caught').length,sv=m.saved||0;
@@ -2332,6 +2333,9 @@ function miEnd(m){if(m.phase==='done')return;m.phase='done';const T=MIT[m.type];
  for(const p of m.sus.concat(m.vic))p.gone=1;S().field.arrests+=got;
  if(m.type==='mafia'&&m.sus[0]&&(m.sus[0].miC||m.sus[0].state==='caught'))m.pts.push(['Mafia boss arrested — organization dismantled',30]);const conf=m.type==='mafia'?got*400:m.type==='fug'?0:m.type==='phish'?got*200:m.type==='bar'||m.type==='gamble'?got*150:got*100;if(m.type==='fug'&&got&&m.who){FS.wanted=(FS.wanted||[]).filter(w=>w!==m.who);m.pts.push(['Arrest warrant executed — fugitive caught',20])}if(conf&&m.warrant)earnF('fine',conf);
  miLog('Mumu 1',`Operation over. Arrested ${got}${T.vic?`, rescued ${sv}`:''}. Preparing referral to prosecutors.`);FS.mi=null;FS.target=null;FS.miT=rnd(500,800);
+ if(got){const ev=m.ev,w=m.warrant,boss=m.type==='mafia'&&m.sus[0]&&m.sus[0].miC;const yrs={mafia:boss?15:7,traf:9,phish:6,gamble:3,bar:2,chop:4,fug:5}[m.type]||3;
+  later(rnd(90,160),()=>{let v,tag,sc;if(!w){v=`${T.n} — defendants acquitted: illegally obtained evidence excluded`;tag='bad';sc=-10}else if(ev>=4){v=`${T.n} — ringleader sentenced to ${yrs} yrs; accomplices: ${got-1>0?got-1+' got '+Math.max(1,yrs-3)+' yrs':''} — all criminal proceeds confiscated`;tag='good';sc=12}else{v=`${T.n} — ringleader sentenced to ${Math.max(1,yrs-3)} yrs (acquitted on some counts for lack of evidence)`;tag='warn';sc=4}
+   FS.score+=sc;S().field.verdicts=(S().field.verdicts||0)+1;(FS.news=FS.news||[]).push(v);M.sfx(tag==='good'?'win':'beep');ftoast('⚖ Court verdict: '+v+` (${sc>0?'+':''}${sc})`,tag);radio('Dispatch to Mumu-1, verdict on your referred case — '+v+'.',tag)})}
  done({title:T.n,pts:m.pts},`<div class="clue">${m.warrant?'Criminal proceeds forfeited +'+fmt(conf)+' (fines & forfeiture income)':'Evidence obtained without a warrant is inadmissible, so nothing can be forfeited.'}<br>Case communication log ${m.log.length}entries attached to the case file.</div>`)}
 
 // ===== Realism: onlookers, community-requested patrol spots, citizen walk-up requests =====

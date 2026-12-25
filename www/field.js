@@ -2322,7 +2322,8 @@ function miEv(m,n){const T=MIT[m.type];for(let i=0;i<n&&m.ev<4;i++){m.evx.push(T
  if(m.ev===3){miLog('무무 1호','증거 3건 확보. 영장 신청 가능.');radio('무무 1호, 증거 3건 확보. 영장 신청 준비.','good',`${T.lead}: 좋다, 사건 메뉴에서 바로 신청해.`)}}
 function miUpdate(dt){const m=FS.mi;if(!m)return;
  if(m.phase==='recon'&&!PL.car&&Math.hypot(PL.x-m.x,PL.y-m.y)<110){m.stake+=dt;if(m.stake>=7&&m.ev<4){m.stake=0;if(m.ev<3||m.asked)miEv(m,1)}}
- if(m.phase==='op'){m.t+=dt;const left=m.sus.filter(p=>!p.gone&&p.state!=='caught').length,vl=m.vic.filter(p=>!p.saved&&!p.gone).length;
+ if(m.phase==='op'){m.t+=dt;m.acT=(m.acT??8)-dt;
+  if(m.acT<=0&&(FS.supO||[]).some(o=>!o.down)){m.acT=rnd(5,9);const q=m.sus.find(p=>!p.gone&&p.state!=='caught'&&p.state!=='fight'&&!p.boss);if(q){q.state='caught';q.gone=1;q.miC=1;M.sfx('cuff');ftoast(`체포조가 도주하던 ${q.sn}를 검거했습니다`,'good');radio(`체포조, ${q.sn} 1명 검거. 수갑 채웠다.`,'good')}}const left=m.sus.filter(p=>!p.gone&&p.state!=='caught').length,vl=m.vic.filter(p=>!p.saved&&!p.gone).length;
   for(const p of m.sus)if(p.state==='caught'&&!p.miC){p.miC=1;m.got=(m.got||0)+1}
   if((left===0&&vl===0)||m.t>150)miEnd(m)}}
 function miEnd(m){if(m.phase==='done')return;m.phase='done';const T=MIT[m.type];const got=m.sus.filter(p=>p.miC||p.state==='caught').length,sv=m.saved||0;
@@ -2332,6 +2333,9 @@ function miEnd(m){if(m.phase==='done')return;m.phase='done';const T=MIT[m.type];
  for(const p of m.sus.concat(m.vic))p.gone=1;S().field.arrests+=got;
  if(m.type==='mafia'&&m.sus[0]&&(m.sus[0].miC||m.sus[0].state==='caught'))m.pts.push(['마피아 보스 검거 — 조직 와해',30]);const conf=m.type==='mafia'?got*400:m.type==='fug'?0:m.type==='phish'?got*200:m.type==='bar'||m.type==='gamble'?got*150:got*100;if(m.type==='fug'&&got&&m.who){FS.wanted=(FS.wanted||[]).filter(w=>w!==m.who);m.pts.push(['지명수배자 체포영장 집행·검거',20])}if(conf&&m.warrant)earnF('fine',conf);
  miLog('무무 1호',`작전 종료. 검거 ${got}명${T.vic?`, 구조 ${sv}명`:''}. 송치 준비.`);FS.mi=null;FS.target=null;FS.miT=rnd(500,800);
+ if(got){const ev=m.ev,w=m.warrant,boss=m.type==='mafia'&&m.sus[0]&&m.sus[0].miC;const yrs={mafia:boss?15:7,traf:9,phish:6,gamble:3,bar:2,chop:4,fug:5}[m.type]||3;
+  later(rnd(90,160),()=>{let v,tag,sc;if(!w){v=`${T.n} 피고인들 — 위법수집증거 배제로 무죄 석방`;tag='bad';sc=-10}else if(ev>=4){v=`${T.n} 주범 징역 ${yrs}년, 공범 ${got-1>0?got-1+'명 징역 '+Math.max(1,yrs-3)+'년':''} 선고 — 범죄수익 전액 추징`;tag='good';sc=12}else{v=`${T.n} 주범 징역 ${Math.max(1,yrs-3)}년 (일부 혐의 증거 부족 무죄)`;tag='warn';sc=4}
+   FS.score+=sc;S().field.verdicts=(S().field.verdicts||0)+1;(FS.news=FS.news||[]).push(v);M.sfx(tag==='good'?'win':'beep');ftoast('⚖ 법원 판결: '+v+` (${sc>0?'+':''}${sc})`,tag);radio('상황실에서 무무 1호, 송치 사건 판결 통보 — '+v+'.',tag)})}
  done({title:T.n,pts:m.pts},`<div class="clue">${m.warrant?'범죄수익 몰수·추징금 +'+fmt(conf)+' (벌금·몰수 수입)':'영장 없이 확보한 증거는 재판에서 쓸 수 없어 몰수가 불가능합니다.'}<br>사건 소통 기록 ${m.log.length}건이 수사 서류로 첨부되었습니다.</div>`)}
 
 // ===== Realism: onlookers, community-requested patrol spots, citizen walk-up requests =====
