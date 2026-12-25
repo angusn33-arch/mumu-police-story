@@ -233,7 +233,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'1.41.0',date:'2026-12-25',time:'02:30',build:'054'};
+const VER={v:'1.42.0',date:'2026-12-25',time:'11:30',build:'055'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -522,6 +522,8 @@ function HDof(c){if(!c||!c._g)return c;let o=HDC.get(c);if(o)return o;const g0=c
    if(skin&&dep[y][x]===0&&at(x,y-1)!=='.'&&at(x,y-1)!=='S'&&yy<2){r*=.82;g*=.8;b*=.8} // hat/hair shadow on face
    if(ch==='E'){if(yy<2&&xx<2){r=g=b=255}else if(yy>=K-2){r=34;g=38;b=70}}
    if(ch==='Y'&&yy<2&&xx>=1&&xx<=3){r=255;g=255;b=225}
+   if(ch==='U'&&at(x,y+1)==='L'&&yy>=K-2){r=22;g=24;b=30;if(at(x-1,y)!=='U'&&at(x+1,y)==='U'){}if(xx>=2&&xx<=3&&(x===Math.floor(GW/2))){r=214;g=180;b=70}}
+   if(ch==='U'&&at(x,y-1)!=='U'&&at(x,y-1)!=='.'&&(at(x-1,y)==='.'||at(x+1,y)==='.')&&yy<2){r=Math.min(255,r*1.25+20);g=Math.min(255,g*1.25+20);b=Math.min(255,b*1.25+20)}
    if(ch==='R'&&yy<2){r=Math.min(255,r+40);g=Math.min(255,g+40);b=Math.min(255,b+40)}
    const X=x*K+xx,Y=y*K+yy;put(X,Y,r|0,g|0,b|0,255);solid[Y*WW+X]=1}}
  for(let Y=0;Y<HH;Y++)for(let X=0;X<WW;X++){if(solid[Y*WW+X])continue;let n=0;for(let dy=-3;dy<=3&&n<2;dy++)for(let dx=-3;dx<=3;dx++){const q=dx*dx+dy*dy;if(q>10)continue;const yy=Y+dy,xx=X+dx;if(yy>=0&&yy<HH&&xx>=0&&xx<WW&&solid[yy*WW+xx]){n=q<=5?2:Math.max(n,1);if(n===2)break}}if(n===2)put(X,Y,11,13,20,255);else if(n===1)put(X,Y,11,13,20,110)}
