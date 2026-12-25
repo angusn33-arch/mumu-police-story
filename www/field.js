@@ -706,7 +706,7 @@ function inAmuse(x,y){return x>APX-20&&x<APX+APW+10&&y>APY-10&&y<APY+APH+10}
 function amuseInit(){if(FS.am)return;FS.am={ppl:[],stuck:null,bc:Array.from({length:6},(_,i)=>({x:RIDES.bumper.c[0]+rnd(-60,60),y:RIDES.bumper.c[1]+rnd(-30,30),a:rnd(0,6.28),col:['#ff4a4a','#4a8aff','#ffd23a','#4ad06a','#ff8ad0','#fff'][i]})),cs:0,dt:0}}
 function amuseWalk(x,y){return x>APX+8&&x<APX+APW-8&&y>APY+8&&y<APY+APH-8&&!solid(x,y)}
 function amuseUpdate(dt){amuseInit();const A=FS.am,near=Math.abs(PL.x-(APX+APW/2))<APW/2+600&&Math.abs(PL.y-(APY+APH/2))<APH/2+600;
- for(let n=0;n<(A.ppl.length<20?6:1);n++)if(near&&A.ppl.length<50&&Math.random()<dt*12){let x,y,k=0;do{x=APX+rnd(10,APW-10);y=APY+rnd(10,APH-10);k++}while(!amuseWalk(x,y)&&k<20);if(amuseWalk(x,y))A.ppl.push({x,y,tx:x,ty:y,col:pick(TPAL),kid:Math.random()<.3,bal:Math.random()<.15?pick(['#ff4a6a','#ffd23a','#4ab0ff']):null})}
+ for(let n=0;n<(A.ppl.length<60?8:2);n++)if(near&&A.ppl.length<130&&Math.random()<dt*14){let x,y,k=0;do{x=APX+rnd(10,APW-10);y=APY+rnd(10,APH-10);k++}while(!amuseWalk(x,y)&&k<20);if(amuseWalk(x,y))A.ppl.push({x,y,tx:x,ty:y,col:pick(TPAL),kid:Math.random()<.3,bal:Math.random()<.15?pick(['#ff4a6a','#ffd23a','#4ab0ff']):null})}
  if(!near)A.ppl.length=0;
  for(const p of A.ppl){const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy);if(d<4){if(Math.random()<dt*.6){let k=0;do{p.tx=p.x+rnd(-140,140);p.ty=p.y+rnd(-140,140);k++}while(!amuseWalk(p.tx,p.ty)&&k<10);if(!amuseWalk(p.tx,p.ty)){p.tx=p.x;p.ty=p.y}}}else{const nx=p.x+dx/d*20*dt,ny=p.y+dy/d*20*dt;if(amuseWalk(nx,ny)){p.x=nx;p.y=ny}else{p.tx=p.x;p.ty=p.y}}}
  const st=A.stuck;if(st!=='coaster'){A.cv=70+110*(Math.sin(A.cs/CST.tot*Math.PI*4)+1)/2;A.cs+=A.cv*dt}
