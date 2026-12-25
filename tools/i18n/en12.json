@@ -1762,5 +1762,14 @@
 "화재 현장 교통 통제 부탁드려요.": "Please handle traffic at fire scenes.",
 "환자 상태 확인·진술": "Check patient & take statement",
 "환자:": "Patient:",
-"회복 경과 좋습니다.": "Recovery is going well."
+"회복 경과 좋습니다.": "Recovery is going well.",
+"(차량 견인)": "(car towed)",
+")은 단속조 2명이 자동 운영합니다": ") is now run automatically by a 2-officer crew",
+"단속 지점 철수 (적발": "checkpoint withdrawn (caught",
+"단속조, 음주 운전자 1명 적발. 혈중알코올": "crew, one drunk driver caught. BAC",
+"단속조: 음주 적발": "crew: DUI caught",
+"단속조에 인계. 신규 지점 단속 개시.": "handed to the crew. Starting a new checkpoint.",
+"새 단속 지점 설치! 이전 지점(": "New checkpoint set! Previous checkpoint (",
+"자동 단속 지점은 최대 4곳까지 — 기존 지점 근처에서 [단속설치]로 철수하세요": "Up to 4 auto checkpoints — go near one and press [Checkpoint] to withdraw it",
+"지점": "spot"
 }
