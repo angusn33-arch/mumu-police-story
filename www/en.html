@@ -100,6 +100,7 @@ button{border:0;background:none;cursor:pointer;padding:0}
 </style>
 <section id="alerts"><button class="altog" data-a="altoggle">Calls <b id="alN">0</b></button><div id="alL"></div></section>
 <nav id="side">
+<button data-a="shop" style="background:#5a2a7a;border-color:#c07aff">💎<br>Shop</button>
 <button data-a="quests">Quests<s id="bdQ"></s></button>
 <button data-a="ach">Awards<s id="bdA"></s></button>
 <button data-a="events">Events<s id="bdE"></s></button>
@@ -233,7 +234,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'1.48.0',date:'2026-12-25',time:'18:40',build:'061'};
+const VER={v:'1.49.0',date:'2026-12-25',time:'21:00',build:'062'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -321,6 +322,15 @@ robbery:{n:'Store robbery',f:'detective',st:1,d:4,t:120,need:2,rw:700,s:6,x:70,d
 domestic:{n:'Domestic violence',f:'civil',st:0,d:3,t:100,need:2,rw:420,s:5,x:45,dist:['home'],night:1,desc:'A neighbour hears screaming and things breaking.',cl:['Two earlier calls','A primary-school child is in the home'],o:[['Separate, assess risk, emergency order','judge',1],['Hear both sides','civic',0],['Treat it as a marital spat and reconcile','civic',-1]]},
 assault:{n:'Bar fight',f:'civil',st:0,d:2,t:90,need:2,rw:300,s:4,x:35,dist:['night','comm'],night:1,desc:'Several people are brawling outside a bar.',cl:['One man has a bleeding head wound','Owner has CCTV'],o:[['Separate them, arrest the aggressor','teamwork',1],['Take statements, send home','civic',0],['Tell them to come in when sober','judge',-1]]},
 arson:{n:'Suspected arson',f:'detective',st:1,d:4,t:120,need:3,rw:800,s:7,x:80,dist:['home','ind','comm'],desc:'A rubbish pile caught fire at a low-rise block, and someone saw a man light it.',cl:['Man with a lighter seen','Two earlier fires in the same area'],o:[['Work with 119, evacuate residents, then track the suspect','teamwork',1],['Get witness statements','observe',0],['Leave it to the fire service','judge',-1]]},
+phishmule:{n:'Voice-phishing cash courier',f:'detective',st:0,d:3,t:120,need:2,rw:420,s:5,x:45,dist:['bank','subway','comm'],desc:'A bank teller reports a senior about to give cash to fake "prosecutor’s office staff"— a bank teller reported a senior about to hand them cash. The courier is about to arrive.',cl:['The senior keeps getting instructions by phone','Courier: black backpack, face mask'],o:[['Protect the senior, stake out, arrest at the handoff','invest',1],['Just send the senior home','civic',0],['Just note the courier’s description','civic',-1]]},
+datev:{n:'Dating violence report',f:'civil',st:0,d:3,t:120,need:2,rw:380,s:5,x:42,dist:['home','night'],night:1,desc:'An urgent call: her boyfriend is throwing things and blocking the door so she can’t leave.',cl:['Two previous reports on record','Bruises on the victim’s arm'],o:[['Separate and arrest the abuser, refer the victim to a shelter','judge',1],['Calm both down and send them home','civic',0],['"a couple’s matter"— close it','civic',-1]]},
+childabuse:{n:'Suspected child abuse',f:'civil',st:1,d:4,t:140,need:2,rw:520,s:6,x:55,dist:['home','school'],desc:'A teacher reported injuries and absences that seemed suspicious.',cl:['The child says "“I don’t want to go home”"says the child','Guardian claims the child fell'],o:[['Go with child protection, separate & protect the child, investigate','judge',1],['Hear the guardian out and warn them','civic',0],['Stay out of it — “family matter”','civic',-1]]},
+lonely:{n:'Possible lonely death — no contact',f:'civil',st:0,d:2,t:120,need:1,rw:240,s:4,x:30,dist:['home'],desc:'A child reports their elderly parent living alone hasn’t answered for a week. Mail is piling up at the door.',cl:['A TV can faintly be heard inside','Management office has a spare key'],o:[['Open the door with 119 — rescue the collapsed senior','observe',1],['Just ask management to check','civic',0],['Leave and come back tomorrow','civic',-1]]},
+duitip:{n:'Suspected drunk driver report',f:'traffic',st:0,d:2,t:90,need:1,rw:260,s:4,x:30,dist:['night','comm','home'],night:1,desc:'A citizen following a car weaving between lanes is reporting its location live.',cl:['White SUV, hazard lights flashing','Stopped at a convenience store, then drove off'],o:[['Track it, stop it safely, breath test','drive',1],['Stop it if spotted on patrol','civic',0],['Tell the caller to follow it themselves','civic',-1]]},
+dogbite:{n:'Dog bite',f:'civil',st:0,d:2,t:100,need:1,rw:200,s:3,x:25,dist:['park','home'],desc:'A child on a walk was bitten by a large dog off its leash.',cl:['The owner says "my dog doesn’t bite"they claim','The child’s leg is bleeding'],o:[['First aid & 119, book the owner for negligent injury','judge',1],['Suggest they settle','civic',0],['Let them take the dog away','civic',-1]]},
+unmanned:{n:'Unmanned store theft',f:'detective',st:0,d:2,t:130,need:1,rw:220,s:3,x:25,dist:['comm','home','school'],desc:'An unmanned ice-cream shop owner reports items being taken without paying.',cl:['CCTV shows 3 students in uniform','It has happened all week'],o:[['Review CCTV, meet students & parents, refer to a guidance program','invest',1],['Suggest the owner post a warning sign','civic',0],['Close it — small amount','civic',-1]]},
+knife:{n:'Knife rampage',f:'detective',st:1,d:5,t:80,need:3,rw:900,s:8,x:90,dist:['subway','night','comm'],night:1,desc:'Multiple reports of a man threatening passers-by with a knife outside the station.',cl:['Suspect is incoherent, one knife','Several citizens are fleeing'],o:[['Evacuate citizens, then subdue with taser & shield','invest',1],['Wait for backup at a distance','drive',0],['Keep repeating verbal warnings','civic',-1]]},
+jeonse:{n:'Rental deposit fraud report',f:'detective',st:1,d:4,t:200,need:2,rw:480,s:5,x:50,dist:['home'],desc:'About 20 tenants in one building report they can’t reach the landlord or get their deposits back.',cl:['Landlord owns dozens of villas','The broker said it was "safe"and pushed the contract'],o:[['Take all statements, request travel bans for landlord & broker','invest',1],['Advise a civil lawsuit','civic',0],['Close it as a private deal','civic',-1]]},
 stalking:{n:'Stalking',f:'civil',st:0,d:3,t:140,need:1,rw:400,s:5,x:45,dist:['home','school','comm'],desc:'An ex-partner keeps waiting outside the caller’s home.',cl:['Dozens of texts a day','Loitering outside the building again today'],o:[['Emergency order · personal protection','judge',1],['Secure message evidence','invest',0],['Just tell them to change their number','civic',-1]]},
 drug:{n:'Suspected drugs',f:'investigation',st:1,d:3,t:120,need:2,rw:500,s:5,x:55,dist:['night','comm','tour'],night:1,desc:'Someone is acting strangely in the club alley.',cl:['Dilated pupils, incoherent speech','Small plastic baggie in pocket'],o:[['Field test, then arrest','invest',1],['Protective custody, take to hospital','civic',0],['Treat as drunk and send home','judge',-1]]},
 hitrun:{n:'Hit-and-run',f:'traffic',st:1,d:4,t:120,need:2,rw:650,s:6,x:65,dist:['home','comm','ind','school'],desc:'A car hit a pedestrian and drove off.',cl:['White car, damaged front bumper','A passing bus dashcam may have caught it'],o:[['Secure dashcams, put out an alert','invest',1],['Help the victim first','civic',0],['Unsolved — no witnesses','judge',-1]]},
@@ -394,7 +404,7 @@ let S=null;const RT={t:0,modal:false,cars:[],cits:[],mumu:{x:9.5,y:12.5,path:[],
 const distOf=id=>S.dist.find(d=>d.id===id);
 const offById=id=>S.off.find(o=>o.id===id);
 function newState(){
- return {v:1,day:1,min:8*60,budget:3000,xp:0,stage:0,sat:55,safety:55,weather:'Clear',
+ return {v:1,gems:30,items:{},daily:'',day:1,min:8*60,budget:3000,xp:0,stage:0,sat:55,safety:55,weather:'Clear',
  fac:{situation:1,civil:1,garage:1},off:[],nid:1,cases:[],cseq:1,reports:[],res:{},qc:{},ac:{},
  story:{done:{},avail:[]},stats:{solved:0,failed:0,expired:0,disp:0,perfect:0},today:{solved:0,failed:0,expired:0,inc:0,exp:0},hist:[],
  dist:DIST.map(([id,n,p])=>({id,n,pop:p,crime:ri(30,48),traffic:ri(30,70),sat:55,patrol:0})),
@@ -922,6 +932,31 @@ function endDay(){
 
 /* ================= UI ================= */
 function toast(m,k){const d=document.createElement('div');d.className='toast '+(k||'');d.textContent=m;const t=$('toasts');t.appendChild(d);while(t.children.length>3)t.firstChild.remove();setTimeout(()=>d.remove(),3200)}
+
+const SHOP=[
+ {id:'cash',i:'💰',n:'Emergency budget',d:'Budget +5,000',c:50},
+ {id:'elite',i:'🎖',n:'Recruit an elite officer',d:'Stats 75–95 · a veteran sergeant joins immediately',c:150},
+ {id:'elite2',i:'⭐',n:'Recruit an ace detective',d:'Stats 85–99 · an ace inspector joins immediately',c:300},
+ {id:'vest',i:'🛡',n:'Bullet & stab vest',d:'40% less damage on field duty (permanent)',c:120,once:1},
+ {id:'taser',i:'⚡',n:'Upgraded taser',d:'Cooldown 6s → 3s, +2 cartridges (permanent)',c:100,once:1},
+ {id:'car',i:'🚓',n:'High-performance patrol car',d:'Your patrol car top speed & acceleration +20% (permanent)',c:150,once:1},
+ {id:'xp',i:'📚',n:'Special training program',d:'XP +300',c:60},
+ {id:'heal',i:'☕',n:'Staff dinner',d:'All officers: stress & fatigue 0, morale +15',c:40}];
+const PAID=[['💎 100 gems','₩1,200'],['💎 550 gems (+10%)','₩5,900'],['💎 1,200 gems (+20%)','₩11,000'],['💎 2,600 gems (+30%)','₩22,000'],['🎁 Starter pack (300 gems + 1 elite officer)','₩3,900']];
+function gem(n,why){S.gems=(S.gems||0)+n;if(n>0)toast(`💎 Gems +${n}${why?' — '+why:''}`,'good');save&&save()}
+function dailyGem(){const d=new Date().toISOString().slice(0,10);if(S.daily!==d){S.daily=d;gem(20,'Daily login reward')}}
+function shopModal(){S.items=S.items||{};openModal(`<h3 class="dh">💎 Police Shop</h3><p class="mut">Gems <b style="color:#d9a6ff">💎 ${S.gems||0}</b> · earn gems from daily login, solved cases, verdicts and mafia takedowns</p>
+ <div class="lst">${SHOP.map(it=>{const own=it.once&&S.items[it.id];return `<button class="opt" data-a="buy" data-v="${it.id}" ${own?'disabled':''}><b>${it.i} ${it.n} ${own?'(owned)':`— 💎 ${it.c}`}</b><small>${it.d}</small></button>`}).join('')}</div>
+ <h3 class="dh" style="margin-top:12px">💳 Buy gems</h3><p class="mut">Real-money purchases open once Google Play billing is connected.</p>
+ <div class="lst">${PAID.map(p=>`<button class="opt" data-a="paid" style="opacity:.55"><b>${p[0]} — ${p[1]}</b><small>Coming soon</small></button>`).join('')}</div>
+ <div class="lst"><button class="opt" data-a="mclose"><b>Close</b></button></div>`)}
+function shopBuy(id){const it=SHOP.find(x=>x.id===id);if(!it)return;S.items=S.items||{};if(it.once&&S.items[id])return;if((S.gems||0)<it.c){toast(`Not enough gems (💎 ${it.c} needed)`,'warn');return}
+ if(id==='elite'||id==='elite2'){if(S.off.length>=STAGES[S.stage][2]){toast('Station is at full capacity — upgrade the station','warn');return}const o=genOfficer(null);for(const k in o.st)o.st[k]=id==='elite2'?ri(85,99):ri(75,95);o.rank=id==='elite2'?3:2;o.morale=95;o.elite=1;o.x=10.5;o.y=17.5;S.off.push(o);const f=['situation','civil'].find(f=>S.off.filter(x=>x.fac===f).length<FM[f].cap);o.fac=f||null;goPost(o);toast(`${it.i} ${o.name} ${id==='elite2'?'Lieutenant':'Sergeant'} has joined!`,'good')}
+ else if(id==='cash')earn(5000);
+ else if(id==='xp')addXP(300);
+ else if(id==='heal'){for(const o of S.off){o.stress=0;o.fatigue=0;o.morale=Math.min(100,o.morale+15)}}
+ else S.items[id]=1;
+ S.gems-=it.c;sfx&&sfx('coin');toast(`${it.i} ${it.n} purchased`,'good');save();shopModal()}
 function openModal(h){$('mc').innerHTML=h;$('modal').hidden=false;RT.modal=true}
 function closeModal(){$('modal').hidden=true;RT.modal=false;$('mc').innerHTML='';RT.story=null;RT.lock=false}
 function hud(){
@@ -1105,6 +1140,9 @@ function act(a,ds){
  case 'patrol':{const d=distOf(id),pc=150+S.stage*50;if(d.patrol)break;if(spend(pc)){d.patrol=1;d.sat=clamp(d.sat+1,0,100);toast(`${d.n} Boost patrol`,'good');fillSheet()}break}
  case 'research':{const r=RES.find(x=>x.id===id);if(!r||S.res[id]||r.st>S.stage)break;if(spend(r.c)){S.res[id]=true;sfx('coin');toast(`Research done: ${r.n}`,'good');addXP(40);fillSheet()}break}
  case 'quests':listModal('q');break;
+ case 'shop':shopModal();break;
+ case 'buy':shopBuy(ds.v);break;
+ case 'paid':toast('💳 Real-money purchases open once Google Play billing is connected — earn gems in-game for now','warn');break;
  case 'ach':listModal('a');break;
  case 'claim':{const L=ds.k==='q'?QUE:ACH,done=ds.k==='q'?S.qc:S.ac,x=L.find(q=>q[0]===id);if(!x||done[id]||x[3]()<x[4])break;done[id]=1;earn(x[5]);sfx('coin');toast(`Reward +${fmt(x[5])}`,'good');badges();listModal(ds.k);break}
  case 'events':eventsModal();break;
@@ -1191,7 +1229,7 @@ function offline(){
 function start2(){
  $('title').hidden=true;audioInit();started=true;
  if(pending){S=pending;pending=null;S.off.forEach(o=>{if(o.state!=='out')goPost(o)});centerCam();setVol();offline()}else{newGame();setVol()}
- hud();alerts();badges();
+ hud();alerts();badges();setTimeout(()=>{try{dailyGem()}catch(e){}},2500);
 }
 function boot(data){
  resize();
@@ -1223,7 +1261,7 @@ function frame(now){
 let softT=0;function fillSheetSoft(){softT++;if(softT%7===0)fillSheet()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 function backToStation(){RT.field=false;const n=S.pendingDays||0;S.pendingDays=0;for(let i=0;i<n;i++)endDay();resize();hud();alerts();badges()}
-window.MUMU={sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
+window.MUMU={gem,sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(d=>boot(d)):boot(window.claude?.hot?.data??null);
 }

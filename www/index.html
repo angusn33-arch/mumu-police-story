@@ -100,6 +100,7 @@ button{border:0;background:none;cursor:pointer;padding:0}
 </style>
 <section id="alerts"><button class="altog" data-a="altoggle">신고 <b id="alN">0</b></button><div id="alL"></div></section>
 <nav id="side">
+<button data-a="shop" style="background:#5a2a7a;border-color:#c07aff">💎<br>상점</button>
 <button data-a="quests">퀘스트<s id="bdQ"></s></button>
 <button data-a="ach">업적<s id="bdA"></s></button>
 <button data-a="events">이벤트<s id="bdE"></s></button>
@@ -233,7 +234,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'1.48.0',date:'2026-12-25',time:'18:40',build:'061'};
+const VER={v:'1.49.0',date:'2026-12-25',time:'21:00',build:'062'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -321,6 +322,15 @@ robbery:{n:'편의점 강도',f:'detective',st:1,d:4,t:120,need:2,rw:700,s:6,x:7
 domestic:{n:'가정폭력',f:'civil',st:0,d:3,t:100,need:2,rw:420,s:5,x:45,dist:['home'],night:1,desc:'옆집에서 비명과 물건 깨지는 소리가 난다는 신고입니다.',cl:['반복 신고 이력 2회','집 안에 초등학생 자녀가 있음'],o:[['분리 조치·위험성 조사 후 긴급임시조치','judge',1],['양측 진술 청취','civic',0],['부부 싸움으로 보고 화해 권유','civic',-1]]},
 assault:{n:'주점 폭행',f:'civil',st:0,d:2,t:90,need:2,rw:300,s:4,x:35,dist:['night','comm'],night:1,desc:'술집 앞에서 여러 명이 뒤엉켜 싸우고 있다는 신고입니다.',cl:['한 명이 머리를 다쳐 피를 흘림','업주가 가게 CCTV 보유'],o:[['제지·분리 후 가해자 현행범 체포','teamwork',1],['진술 청취 후 귀가 조치','civic',0],['술 깨면 출석하라고 안내','judge',-1]]},
 arson:{n:'방화 의심 화재',f:'detective',st:1,d:4,t:120,need:3,rw:800,s:7,x:80,dist:['home','ind','comm'],desc:'다세대주택 1층 쓰레기더미에서 불이 났고 누군가 불을 붙이는 걸 봤다는 신고입니다.',cl:['라이터를 든 남성 목격','같은 동네 연쇄 화재 2건'],o:[['119 공조·주민 대피 후 용의자 추적','teamwork',1],['목격자 진술 확보','observe',0],['소방에 맡기고 철수','judge',-1]]},
+phishmule:{n:'보이스피싱 현금 수거책',f:'detective',st:0,d:3,t:120,need:2,rw:420,s:5,x:45,dist:['bank','subway','comm'],desc:'은행 직원이 "검찰 직원"에게 현금을 전달하려는 어르신을 신고했습니다. 수거책이 곧 도착합니다.',cl:['어르신은 휴대폰으로 계속 지시를 받는 중','수거책은 검은 백팩, 마스크 착용'],o:[['어르신 보호 후 잠복, 현금 전달 순간 현행범 체포','invest',1],['어르신만 귀가시키고 종결','civic',0],['수거책 인상착의만 기록','civic',-1]]},
+datev:{n:'교제폭력 신고',f:'civil',st:0,d:3,t:120,need:2,rw:380,s:5,x:42,dist:['home','night'],night:1,desc:'남자친구가 물건을 던지고 문을 막아 나갈 수 없다는 다급한 신고입니다.',cl:['과거에도 두 차례 신고 이력','피해자 팔에 멍 자국'],o:[['가해자 분리·현행범 체포, 피해자 보호시설 연계','judge',1],['양측 진정시킨 뒤 귀가 조치','civic',0],['"연인 사이 일"이라며 종결','civic',-1]]},
+childabuse:{n:'아동학대 의심',f:'civil',st:1,d:4,t:140,need:2,rw:520,s:6,x:55,dist:['home','school'],desc:'학교 선생님이 아이 몸의 상처와 결석을 이상하게 여겨 신고했습니다.',cl:['아이가 "집에 가기 싫다"고 말함','보호자는 넘어져서 다쳤다고 주장'],o:[['아동보호전문기관 동행, 아이 분리 보호·수사','judge',1],['보호자 진술 듣고 경고','civic',0],['가정 문제라 개입 안 함','civic',-1]]},
+lonely:{n:'고독사 의심 — 연락 두절',f:'civil',st:0,d:2,t:120,need:1,rw:240,s:4,x:30,dist:['home'],desc:'홀로 사는 어르신이 일주일째 연락이 안 된다는 자녀의 신고입니다. 문 앞에 우편물이 쌓여 있습니다.',cl:['안에서 TV 소리가 희미하게 들림','관리사무소에 비상 열쇠 있음'],o:[['119와 공조해 문 개방 — 쓰러진 어르신 구조','observe',1],['관리사무소에 확인만 요청','civic',0],['내일 다시 오기로 하고 철수','civic',-1]]},
+duitip:{n:'음주운전 의심 차량 신고',f:'traffic',st:0,d:2,t:90,need:1,rw:260,s:4,x:30,dist:['night','comm','home'],night:1,desc:'뒤따르던 시민이 앞차가 지그재그로 달린다며 실시간으로 위치를 알려주고 있습니다.',cl:['차량은 흰색 SUV, 비상등 깜빡임','편의점 앞에 정차했다 다시 출발'],o:[['위치 추적 후 안전하게 정차시켜 음주 측정','drive',1],['순찰 중 발견되면 단속하기로','civic',0],['신고자에게 직접 따라가라고 안내','civic',-1]]},
+dogbite:{n:'개물림 사고',f:'civil',st:0,d:2,t:100,need:1,rw:200,s:3,x:25,dist:['park','home'],desc:'산책하던 아이가 목줄 없는 대형견에 물렸다는 신고입니다.',cl:['견주는 "우리 개는 안 문다"고 주장','아이 다리에 출혈'],o:[['응급 처치·119 연계, 견주 과실치상 입건','judge',1],['양측 합의 권유','civic',0],['개를 그냥 데려가게 둠','civic',-1]]},
+unmanned:{n:'무인점포 절도',f:'detective',st:0,d:2,t:130,need:1,rw:220,s:3,x:25,dist:['comm','home','school'],desc:'무인 아이스크림 가게에서 물건을 계산하지 않고 가져간다는 업주 신고입니다.',cl:['CCTV에 교복 입은 학생 3명','같은 일이 일주일째 반복'],o:[['CCTV 분석 후 학생·보호자 면담, 선도 프로그램 연계','invest',1],['업주에게 계산대 경고문 부착 권유','civic',0],['소액이라 종결','civic',-1]]},
+knife:{n:'흉기 난동',f:'detective',st:1,d:5,t:80,need:3,rw:900,s:8,x:90,dist:['subway','night','comm'],night:1,desc:'역 앞에서 흉기를 든 남성이 행인들을 위협하고 있다는 신고가 잇따릅니다.',cl:['피의자는 횡설수설, 흉기 1개','시민 여러 명이 대피 중'],o:[['시민 대피 후 테이저·방패로 제압 체포','invest',1],['멀리서 지원 병력 대기','drive',0],['구두 경고만 반복','civic',-1]]},
+jeonse:{n:'전세사기 피해 신고',f:'detective',st:1,d:4,t:200,need:2,rw:480,s:5,x:50,dist:['home'],desc:'같은 건물 세입자 20여 명이 집주인과 연락이 끊겨 보증금을 못 받는다며 단체 신고했습니다.',cl:['집주인 명의 빌라 수십 채','공인중개사가 "안전하다"고 계약 권유'],o:[['피해자 진술 일괄 접수, 집주인·중개사 출국금지 신청','invest',1],['민사 소송 안내','civic',0],['개인 간 거래라 종결','civic',-1]]},
 stalking:{n:'스토킹',f:'civil',st:0,d:3,t:140,need:1,rw:400,s:5,x:45,dist:['home','school','comm'],desc:'헤어진 연인이 집 앞에서 계속 기다린다는 신고입니다.',cl:['하루 수십 통의 문자','오늘도 건물 앞을 배회 중'],o:[['긴급응급조치·신변보호 등록','judge',1],['증거 메시지 확보','invest',0],['연락처를 바꾸라고만 안내','civic',-1]]},
 drug:{n:'마약 의심',f:'investigation',st:1,d:3,t:120,need:2,rw:500,s:5,x:55,dist:['night','comm','tour'],night:1,desc:'클럽 골목에서 이상 행동을 하는 사람이 있다는 신고입니다.',cl:['동공이 확장되고 횡설수설','주머니에 작은 비닐봉지'],o:[['간이시약 검사 후 현행범 체포','invest',1],['보호조치 후 병원 이송','civic',0],['술 취한 걸로 보고 귀가','judge',-1]]},
 hitrun:{n:'뺑소니',f:'traffic',st:1,d:4,t:120,need:2,rw:650,s:6,x:65,dist:['home','comm','ind','school'],desc:'보행자를 치고 그대로 달아난 차량이 있습니다.',cl:['흰색 승용차, 앞범퍼 파손','근처 버스 블랙박스에 찍혔을 가능성'],o:[['블랙박스 확보·차량 수배','invest',1],['피해자 구호 우선','civic',0],['목격자 없어 미제 처리','judge',-1]]},
@@ -394,7 +404,7 @@ let S=null;const RT={t:0,modal:false,cars:[],cits:[],mumu:{x:9.5,y:12.5,path:[],
 const distOf=id=>S.dist.find(d=>d.id===id);
 const offById=id=>S.off.find(o=>o.id===id);
 function newState(){
- return {v:1,day:1,min:8*60,budget:3000,xp:0,stage:0,sat:55,safety:55,weather:'맑음',
+ return {v:1,gems:30,items:{},daily:'',day:1,min:8*60,budget:3000,xp:0,stage:0,sat:55,safety:55,weather:'맑음',
  fac:{situation:1,civil:1,garage:1},off:[],nid:1,cases:[],cseq:1,reports:[],res:{},qc:{},ac:{},
  story:{done:{},avail:[]},stats:{solved:0,failed:0,expired:0,disp:0,perfect:0},today:{solved:0,failed:0,expired:0,inc:0,exp:0},hist:[],
  dist:DIST.map(([id,n,p])=>({id,n,pop:p,crime:ri(30,48),traffic:ri(30,70),sat:55,patrol:0})),
@@ -922,6 +932,31 @@ function endDay(){
 
 /* ================= UI ================= */
 function toast(m,k){const d=document.createElement('div');d.className='toast '+(k||'');d.textContent=m;const t=$('toasts');t.appendChild(d);while(t.children.length>3)t.firstChild.remove();setTimeout(()=>d.remove(),3200)}
+
+const SHOP=[
+ {id:'cash',i:'💰',n:'긴급 예산 지원',d:'예산 +5,000',c:50},
+ {id:'elite',i:'🎖',n:'정예 경찰관 영입',d:'능력치 75~95 · 경사 계급 베테랑 1명 즉시 배치',c:150},
+ {id:'elite2',i:'⭐',n:'특급 형사 영입',d:'능력치 85~99 · 경위 계급 에이스 1명 즉시 배치',c:300},
+ {id:'vest',i:'🛡',n:'방탄·방검 조끼',d:'현장 근무 중 받는 피해 40% 감소 (영구)',c:120,once:1},
+ {id:'taser',i:'⚡',n:'개량형 테이저건',d:'재사용 대기 6초 → 3초, 카트리지 +2 (영구)',c:100,once:1},
+ {id:'car',i:'🚓',n:'고성능 순찰차',d:'내 순찰차 최고속도·가속 +20% (영구)',c:150,once:1},
+ {id:'xp',i:'📚',n:'특별 교육 프로그램',d:'경험치 +300',c:60},
+ {id:'heal',i:'☕',n:'전 직원 회식',d:'모든 경찰관 스트레스·피로 0, 사기 +15',c:40}];
+const PAID=[['💎 보석 100개','₩1,200'],['💎 보석 550개 (+10%)','₩5,900'],['💎 보석 1,200개 (+20%)','₩11,000'],['💎 보석 2,600개 (+30%)','₩22,000'],['🎁 스타터 패키지 (보석 300 + 정예 경찰 1명)','₩3,900']];
+function gem(n,why){S.gems=(S.gems||0)+n;if(n>0)toast(`💎 보석 +${n}${why?' — '+why:''}`,'good');save&&save()}
+function dailyGem(){const d=new Date().toISOString().slice(0,10);if(S.daily!==d){S.daily=d;gem(20,'오늘의 출석 보상')}}
+function shopModal(){S.items=S.items||{};openModal(`<h3 class="dh">💎 경찰청 상점</h3><p class="mut">보유 보석 <b style="color:#d9a6ff">💎 ${S.gems||0}</b> · 출석·사건 해결·판결·마피아 소탕으로 보석을 모을 수 있어요</p>
+ <div class="lst">${SHOP.map(it=>{const own=it.once&&S.items[it.id];return `<button class="opt" data-a="buy" data-v="${it.id}" ${own?'disabled':''}><b>${it.i} ${it.n} ${own?'(보유 중)':`— 💎 ${it.c}`}</b><small>${it.d}</small></button>`}).join('')}</div>
+ <h3 class="dh" style="margin-top:12px">💳 보석 충전</h3><p class="mut">현금 결제는 구글 플레이 결제 연동 후 열립니다.</p>
+ <div class="lst">${PAID.map(p=>`<button class="opt" data-a="paid" style="opacity:.55"><b>${p[0]} — ${p[1]}</b><small>준비 중</small></button>`).join('')}</div>
+ <div class="lst"><button class="opt" data-a="mclose"><b>닫기</b></button></div>`)}
+function shopBuy(id){const it=SHOP.find(x=>x.id===id);if(!it)return;S.items=S.items||{};if(it.once&&S.items[id])return;if((S.gems||0)<it.c){toast(`보석이 부족합니다 (💎 ${it.c} 필요)`,'warn');return}
+ if(id==='elite'||id==='elite2'){if(S.off.length>=STAGES[S.stage][2]){toast('경찰서 정원이 가득 찼습니다 — 경찰서를 승급하세요','warn');return}const o=genOfficer(null);for(const k in o.st)o.st[k]=id==='elite2'?ri(85,99):ri(75,95);o.rank=id==='elite2'?3:2;o.morale=95;o.elite=1;o.x=10.5;o.y=17.5;S.off.push(o);const f=['situation','civil'].find(f=>S.off.filter(x=>x.fac===f).length<FM[f].cap);o.fac=f||null;goPost(o);toast(`${it.i} ${o.name} ${id==='elite2'?'경위':'경사'} 부임!`,'good')}
+ else if(id==='cash')earn(5000);
+ else if(id==='xp')addXP(300);
+ else if(id==='heal'){for(const o of S.off){o.stress=0;o.fatigue=0;o.morale=Math.min(100,o.morale+15)}}
+ else S.items[id]=1;
+ S.gems-=it.c;sfx&&sfx('coin');toast(`${it.i} ${it.n} 구매 완료`,'good');save();shopModal()}
 function openModal(h){$('mc').innerHTML=h;$('modal').hidden=false;RT.modal=true}
 function closeModal(){$('modal').hidden=true;RT.modal=false;$('mc').innerHTML='';RT.story=null;RT.lock=false}
 function hud(){
@@ -1105,6 +1140,9 @@ function act(a,ds){
  case 'patrol':{const d=distOf(id),pc=150+S.stage*50;if(d.patrol)break;if(spend(pc)){d.patrol=1;d.sat=clamp(d.sat+1,0,100);toast(`${d.n} 순찰 강화`,'good');fillSheet()}break}
  case 'research':{const r=RES.find(x=>x.id===id);if(!r||S.res[id]||r.st>S.stage)break;if(spend(r.c)){S.res[id]=true;sfx('coin');toast(`연구 완료: ${r.n}`,'good');addXP(40);fillSheet()}break}
  case 'quests':listModal('q');break;
+ case 'shop':shopModal();break;
+ case 'buy':shopBuy(ds.v);break;
+ case 'paid':toast('💳 현금 결제는 구글 플레이 결제 연동 후 열립니다 — 지금은 게임 안에서 보석을 모아 주세요','warn');break;
  case 'ach':listModal('a');break;
  case 'claim':{const L=ds.k==='q'?QUE:ACH,done=ds.k==='q'?S.qc:S.ac,x=L.find(q=>q[0]===id);if(!x||done[id]||x[3]()<x[4])break;done[id]=1;earn(x[5]);sfx('coin');toast(`보상 +${fmt(x[5])}`,'good');badges();listModal(ds.k);break}
  case 'events':eventsModal();break;
@@ -1191,7 +1229,7 @@ function offline(){
 function start2(){
  $('title').hidden=true;audioInit();started=true;
  if(pending){S=pending;pending=null;S.off.forEach(o=>{if(o.state!=='out')goPost(o)});centerCam();setVol();offline()}else{newGame();setVol()}
- hud();alerts();badges();
+ hud();alerts();badges();setTimeout(()=>{try{dailyGem()}catch(e){}},2500);
 }
 function boot(data){
  resize();
@@ -1223,7 +1261,7 @@ function frame(now){
 let softT=0;function fillSheetSoft(){softT++;if(softT%7===0)fillSheet()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 function backToStation(){RT.field=false;const n=S.pendingDays||0;S.pendingDays=0;for(let i=0;i<n;i++)endDay();resize();hud();alerts();badges()}
-window.MUMU={sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
+window.MUMU={gem,sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(d=>boot(d)):boot(window.claude?.hot?.data??null);
 }
