@@ -93,6 +93,9 @@ function music(){
 
 /* ---------- 효과음 ---------- */
 const FX={
+ xbell(){const t=now();[0,.3].forEach(d=>{const g=G(0,busS);O('triangle',1150,t+d,t+d+.26,g);O('sine',2310,t+d,t+d+.14,g);perc(g,t+d,.11,.24)})},
+ thorn(){const t=now(),g=G(0,busS),lp=F('lowpass',1700,1,g);O('sawtooth',311,t,t+1.2,lp);O('sawtooth',370,t,t+1.2,lp);env(g,t,.06,.13,.95,.18)},
+ busdoor(){const t=now(),g=G(0,busS);N(t,.4,F('highpass',1600,1,g));env(g,t,.01,.1,.18,.2)},
  shot(){const t=now(),g=G(0,busS),lp=F('lowpass',3200,1,g);N(t,.18,lp);env(g,t,.001,.55,.02,.16);const b=G(0,busS);O('sine',110,t,t+.12,b).frequency.exponentialRampToValueAtTime(40,t+.12);env(b,t,.001,.5,.02,.1)},
  reload(){const t=now();[0,.18,.32].forEach(d=>{const g=G(0,busS);N(t+d,.03,F('highpass',2500,1,g));perc(g,t+d,.25,.03)})},
  dryfire(){const t=now(),g=G(0,busS);N(t,.02,F('highpass',3500,1,g));perc(g,t,.2,.02)},
