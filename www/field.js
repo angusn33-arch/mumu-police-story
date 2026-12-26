@@ -2400,9 +2400,9 @@ for(const k of Object.keys(PUB)){const D=INMAP[k];D.ux=null;D.uy=null;widenMap(D
    for(const [x,y] of R.cells){if(!RV[y*W+x])continue;if((x-x0)%4!==1||(y-y0)%4!==1)continue;let ok=true;for(let j=-1;j<=2&&ok;j++)for(let i=-1;i<=2;i++){if(at(x+i,y+j)!=='.'){ok=false;break}}if(!ok||nearKey(x,y,2))continue;
     m[y][x]=fc;if(pair){m[y][x+1]=fc;if('dtqSZrKN'.includes(fc)&&rn()<.7){m[y+1][x]=fc;m[y+1][x+1]=fc}}st.c++}
    // islands: planters, water coolers, columns in big open spaces
-   for(const [x,y] of R.cells){if(!RV[y*W+x])continue;if((x-x0)%4!==3||(y-y0)%4!==3)continue;let ok=true;for(let j=-1;j<=1&&ok;j++)for(let i=-1;i<=1;i++){if(at(x+i,y+j)!=='.'){ok=false;break}}if(!ok||nearKey(x,y,2)||rn()>.55)continue;const c='ppQv'[(rn()*4)|0];if(hs[c])continue;m[y][x]=c;st.i=(st.i||0)+1}
+   for(const [x,y] of R.cells){if(!RV[y*W+x])continue;if((x-x0)%4!==3||(y-y0)%4!==3)continue;let ok=true;for(let j=-1;j<=1&&ok;j++)for(let i=-1;i<=1;i++){if(at(x+i,y+j)!=='.'){ok=false;break}}if(!ok||nearKey(x,y,2)||rn()>.55)continue;const pal=k.startsWith('station')?'ppQFZIl':D.pub?'ppQngIS':'ppQI',c=pal[(rn()*pal.length)|0];if(hs[c])continue;m[y][x]=c;st.i=(st.i||0)+1}
    // wall props
-   const wp=WALLP[k]||(D.pub?'pvQ':'pQ');
+   const wp=WALLP[k]||(D.pub?'pvQlSn':'pQl');
    for(const [x,y] of R.cells){if(!RV[y*W+x])continue;if(m[y][x]!=='.'||nearKey(x,y,2)||rn()>.3)continue;const wN=at(x,y-1)==='#',wW=at(x-1,y)==='#',wE=at(x+1,y)==='#';if(!(wN||wW||wE))continue;let free=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(at(x+i,y+j)==='.')free++;if(free<5)continue;
     const c=wp[(rn()*wp.length)|0];if(hs[c])continue;m[y][x]=c;st.w++}}
   if(reach()<base){for(let y=0;y<H;y++)m[y]=orig[y];st.rev=1}(window.__fill=window.__fill||{})[k]=[st.c,st.w,rooms.length,rooms.filter(r=>r.cells.length>=30).length];
@@ -2503,6 +2503,62 @@ function rotI(img,x,y,a){b.save();b.translate(Math.round(x),Math.round(y));b.rot
 const ISOL={me:{k:'patrol',s:'#efc39f',h:'#2a1f18',f:false},pt:{k:'patrol',s:'#f7d6b8',h:'#3a2a1a',f:true},desk:{k:'patrol',s:'#dba981',h:'#1a1a1a',f:false},chief:{k:'chief',s:'#efc39f',h:'#444',f:false},det:{k:'det',s:'#f7d6b8',h:'#2a1f18',f:false},sus:{k:'cit',s:'#efc39f',h:'#111',f:false,u:'#3a3a44',p:'#1c1c26'},clerk:{k:'cit',s:'#f7d6b8',h:'#5a3010',f:true,u:'#3fcf8e',p:'#2b3350'},kid:{k:'cit',s:'#f7d6b8',h:'#3a2a1a',f:true,u:'#f08aa0',p:'#4ab0d9'},vic:{k:'cit',s:'#dba981',h:'#2a1f18',f:false,u:'#4a6fb0',p:'#334a3a'},cell:{k:'cit',s:'#c48b62',h:'#111',f:false,u:'#9aa0aa',p:'#2b3350'}};
 const ISOV=['s','fq','f','fq','s','bq','b','bq'],ISOF=[0,0,0,1,1,1,0,0];ISOL.clerk2={k:'patrol',s:'#f7d6b8',h:'#5a3010',f:true};
 const WLOOK=[{k:'patrol',s:'#efc39f',h:'#1a1a1a',f:false},{k:'patrol',s:'#f7d6b8',h:'#5a3010',f:true},{k:'det',s:'#dba981',h:'#2a1f18',f:false},{k:'patrol',s:'#c48b62',h:'#111',f:false},{k:'det',s:'#f7d6b8',h:'#3a2a1a',f:true},{k:'patrol',s:'#efc39f',h:'#6a4a2a',f:false}];
+
+/* ===== interior life: officers working, citizens filing reports, suspects escorted, customers ===== */
+const CBUB=['분실물 신고하러 왔어요','폭행 피해 신고하려고요','교통사고 접수하러 왔습니다','출석 요구서 받고 왔어요','보이스피싱 당했어요…','민원 서류 떼러 왔어요','차를 도난당했어요','층간소음 상담하러 왔어요'];
+const DBUB=['진술서 작성 중…','그날 상황은요…','여기 서명해 주세요','증거 사진 있습니다','네, 맞습니다','사건번호 안내드릴게요'];
+const PBUB=['어서 오세요','번호표 뽑아 주세요','이쪽으로 오세요','잠시만 기다려 주세요','결제 도와드릴게요'];
+const SUSLK={k:'cit',s:'#dba981',h:'#151515',f:false,u:'#2a2d36',p:'#1d1f25'};
+function inSimInit(I,D){const m=D.m,H=m.length,W=m[0].length,SOLC='#bktSscdevfglFQWpRonuZBMAhLkJGYNKqVxrUmHj',sol=new Uint8Array(W*H);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)sol[y*W+x]=SOLC.includes(m[y][x])?1:0;
+ const free=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!sol[y*W+x],ents=[],rc=new Uint8Array(W*H),q=[];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=m[y][x];if(c==='X'){ents.push([x,y]);rc[y*W+x]=1;q.push(y*W+x)}if(c==='U')for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])if(free(x+a,y+b)&&!rc[(y+b)*W+x+a]){rc[(y+b)*W+x+a]=1;q.push((y+b)*W+x+a);ents.push([x+a,y+b])}}
+ for(let h=0;h<q.length;h++){const i=q[h],x=i%W,y=(i/W)|0;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b;if(free(nx,ny)&&!rc[ny*W+nx]){rc[ny*W+nx]=1;q.push(ny*W+nx)}}}
+ const adj=ch=>{const out=[],seen=new Set();for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(ch.includes(m[y][x]))for(const [a,b] of [[0,1],[1,0],[-1,0],[0,-1]]){const nx=x+a,ny=y+b,k=ny*W+nx;if(free(nx,ny)&&rc[k]&&!seen.has(k)){seen.add(k);out.push([nx,ny,x,y])}}return out};
+ const any=[];for(let i=0;i<W*H;i++)if(rc[i]&&m[(i/W)|0][i%W]==='.')any.push([i%W,(i/W)|0]);
+ return {W,H,sol,free,rc,ents,any,rec:adj('R'),seat:adj('hfN'),desk:adj('de'),work:adj('FZQlxWKMLqgSIr'),svc:adj('RqkAnSBYCK'),ag:[],spT:2,esT:12,pq:0}}
+function simPath(S,x0,y0,x1,y1){const W=S.W,s=(y0|0)*W+(x0|0),t=(y1|0)*W+(x1|0);if(s===t)return [[x1|0,y1|0]];const prev=new Int32Array(W*S.H).fill(-1),q=[s];prev[s]=s;
+ for(let h=0;h<q.length;h++){const i=q[h];if(i===t)break;const x=i%W,y=(i/W)|0;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b;if(!S.free(nx,ny))continue;const j=ny*W+nx;if(prev[j]>=0)continue;prev[j]=i;q.push(j)}}
+ if(prev[t]<0)return null;const out=[];for(let i=t;i!==s;i=prev[i])out.push([i%W,(i/W)|0]);return out.reverse()}
+function simGo(S,a,p){if(!p)return false;const path=simPath(S,a.x,a.y,p[0],p[1]);if(!path)return false;a.path=path;a.pi=0;a.face=p.length>2?[p[2],p[3]]:null;return true}
+function simSay(a,t,d){a.bub=t;a.bubT=d||2.6}
+function simMk(S,lk,role,p){const a={lk,role,x:p[0]+.5,y:p[1]+.5,path:null,pi:0,w:0,st:'idle',ph:Math.random()*4,vk:2,mv:0};S.ag.push(a);return a}
+function simTick(I,D,dt){const S=I.sim||(I.sim=inSimInit(I,D)),st=I.kind.startsWith('station'),pub=!!D.pub,lobby=st&&S.rec.length>0;
+ // populate staff / walkers once
+ if(!S.init){S.init=1;const nOf=st?(I.kind==='station'?70:I.kind==='station3'?24:I.kind==='stationb1'?16:50):Math.max(10,Math.min(24,S.any.length/100|0));
+  for(let i=0;i<nOf&&S.any.length;i++){const a=simMk(S,st?WLOOK[i%WLOOK.length]:{k:'cit',s:'#efc39f',h:'#2a1f18',f:i%2===0,u:'#2f5bb7',p:'#2a2d36'},'staff',pick(S.any));a.w=Math.random()*3}}
+ // spawn visitors
+ S.spT-=dt;const vis=S.ag.filter(a=>a.role==='cit').length,cap=st?(lobby?30:0):Math.max(20,Math.min(60,S.any.length/45|0));if(!S.pre){S.pre=1;for(let i=0;i<cap*.6&&S.any.length;i++){const a=simMk(S,pick(CLOOK),'cit',pick(lobby&&S.seat.length&&i%2?S.seat:S.any));a.st=st?(i%3?'waitS':'arrive'):'arrive';a.w=Math.random()*4}}
+ if(S.spT<=0&&vis<cap&&S.ents.length){S.spT=st?rnd(2.5,5):rnd(1.2,3);const e=pick(S.ents),a=simMk(S,pick(CLOOK),'cit',e);a.st='arrive'}
+ // escorted suspect
+ if(st&&I.kind!=='station3'){S.esT-=dt;if(S.esT<=0&&!S.ag.some(a=>a.role==='esc')&&S.ents.length&&S.desk.length){S.esT=rnd(25,45);const e=pick(S.ents),o=simMk(S,WLOOK[(Math.random()*WLOOK.length)|0],'esc',e),s2=simMk(S,SUSLK,'sus',e);s2.lead=o;s2.cuff=1;o.st='toDesk';simGo(S,o,pick(S.desk));simSay(o,'피의자 조사 들어갑니다',2.5)}}
+ let budget=3;
+ for(const a of S.ag){if(a.bubT>0)a.bubT-=dt;
+  if(a.role==='sus'){const L=a.lead;if(!L||L.gone){a.gone=1;continue}const tx=L.x-.6,ty=L.y+.4,dx=tx-a.x,dy=ty-a.y,d=Math.hypot(dx,dy);if(d>.15){const sp=Math.min(d,2.1*dt);a.x+=dx/d*sp;a.y+=dy/d*sp;a.vk=isoView(dx,dy);a.mv=1;a.ph+=dt*6}else a.mv=0;if(L.st==='talk'&&Math.random()<dt*.25)simSay(a,pick(['변호사 불러 주세요','저는 아무것도 몰라요','…진술하겠습니다','억울합니다']));continue}
+  if(a.w>0){a.w-=dt;a.mv=0;continue}
+  if(a.path){const p=a.path[a.pi],tx=p[0]+.5,ty=p[1]+.5,dx=tx-a.x,dy=ty-a.y,d=Math.hypot(dx,dy),sp=(a.role==='cit'?1.5:1.8)*dt;if(d<=sp){a.x=tx;a.y=ty;a.pi++;if(a.pi>=a.path.length){a.path=null;a.mv=0;if(a.face)a.vk=isoView(a.face[0]+.5-a.x,a.face[1]+.5-a.y)}}else{a.x+=dx/d*sp;a.y+=dy/d*sp;a.vk=isoView(dx,dy);a.mv=1;a.ph+=dt*6}continue}
+  if(budget<=0)continue;budget--;
+  if(a.role==='staff'){let pool=st?(Math.random()<.5&&S.work.length?S.work:Math.random()<.5&&S.desk.length?S.desk:S.any):(S.svc.length&&Math.random()<.6?S.svc:S.any);const px=PL.x/16,py=PL.y/16;if(Math.random()<.65){const nb=pool.filter(q=>Math.abs(q[0]-px)<22&&Math.abs(q[1]-py)<22);if(nb.length>2)pool=nb}if(!simGo(S,a,pick(pool)))a.w=1;else a.w=0;a.after=()=>{a.w=rnd(2.5,7);if(Math.random()<.35)simSay(a,st?pick(IBUB):pick(PBUB))};}
+  else if(a.role==='cit'){
+   if(a.st==='arrive'){if(st){a.st='rec';if(!simGo(S,a,pick(S.rec)))a.st='leave'}else{a.st='svc';if(!simGo(S,a,pick(S.svc.length?S.svc:S.any)))a.st='leave'}}
+   else if(a.st==='rec'){simSay(a,pick(CBUB),3);a.w=rnd(2.5,4);a.st='seat'}
+   else if(a.st==='seat'){a.st='waitS';if(!simGo(S,a,pick(S.seat.length?S.seat:S.any)))a.st='desk'}
+   else if(a.st==='waitS'){a.w=rnd(3,8);a.st='desk'}
+   else if(a.st==='desk'){a.st='talk';if(!simGo(S,a,pick(S.desk.length?S.desk:S.any)))a.st='leave'}
+   else if(a.st==='talk'){simSay(a,pick(DBUB),3);a.w=rnd(5,9);a.st='leave'}
+   else if(a.st==='svc'){a.w=rnd(3,7);if(Math.random()<.4)simSay(a,pick(['이거 얼마예요?','계좌 개설하려고요','진료 접수요','환불되나요?','좌석 남았나요?']));a.st=Math.random()<.4&&S.seat.length?'pubseat':'leave'}
+   else if(a.st==='pubseat'){a.st='pubwait';if(!simGo(S,a,pick(S.seat)))a.st='leave'}
+   else if(a.st==='pubwait'){a.w=rnd(4,9);a.st='leave'}
+   else if(a.st==='leave'){a.st='exit';if(!simGo(S,a,pick(S.ents)))a.gone=1}
+   else if(a.st==='exit')a.gone=1}
+  else if(a.role==='esc'){if(a.st==='toDesk'){a.st='talk';a.w=rnd(8,14);simSay(a,'진술 거부권과 변호인 선임권이 있습니다',3)}else if(a.st==='talk'){a.st='out';if(!simGo(S,a,pick(S.ents)))a.gone=1}else{a.gone=1}}}
+ for(const a of S.ag)if(!a.path&&a.after&&a.w<=0&&a.role==='staff'&&!a.done2){a.after();a.after=null}
+ S.ag=S.ag.filter(a=>!a.gone)}
+function simDraw(I,D,add,P,s,c,vis2){const S=I.sim;if(!S)return;
+ for(const a of S.ag){if(!vis2(a.x,a.y))continue;add(a.x+a.y-.2,()=>{const k=a.vk??2,im=MS(a.lk,ISOV[k],(a.ph|0)%4,a.mv?'walk':'idle',!!ISOF[k]),p=P(a.x,a.y),kk=s*1.35;c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(p[0],p[1],6*kk,2.5*kk,0,0,7);c.fill();c.drawImage(im,Math.round(p[0]-IW(im)*kk/2),Math.round(p[1]-IH(im)*kk+2*kk),Math.round(IW(im)*kk),Math.round(IH(im)*kk));
+  if(a.cuff){c.fillStyle='#c9ccd4';c.fillRect(p[0]-3*kk,p[1]-10*kk,6*kk,1.5*kk)}
+  if(a.bubT>0&&a.bub){c.font='bold 11px "Do Hyeon",sans-serif';const tw=c.measureText(a.bub).width+10,y=p[1]-IH(im)*kk-6;c.globalAlpha=Math.min(1,a.bubT*2);c.fillStyle='rgba(255,255,255,.95)';c.fillRect(p[0]-tw/2,y-14,tw,16);c.fillStyle='#1b2040';c.textAlign='center';c.textBaseline='middle';c.fillText(a.bub,p[0],y-6);c.globalAlpha=1}})}}
+
 const IBUB=['좋은 아침!','출동 준비 완료','보고서 작성 중…','CCTV 확인했습니다','커피 한 잔 할까요?','오늘도 안전하게!','신고 접수했습니다','순찰 다녀오겠습니다','완벽해!','서류 결재 부탁드려요'];
 function isoView(dx,dy){const sx=dx-dy,sy=(dx+dy)/2;if(Math.hypot(sx,sy)<.01)return null;let k=Math.round(Math.atan2(sy,sx)/(Math.PI/4));k=((k%8)+8)%8;return k}
 function inScale(){const I=FS.inside;return clamp(Math.max(2.5,Math.min(3.4,W*.98/((I.W+I.H)*16)))*FZ,1.1,4.5)}
@@ -2649,9 +2705,9 @@ function inRenderIso(T){const I=FS.inside,D=I.D,s=inScale(),c=ctx;c.setTransform
  if(I.kind==='prison')jailSim(I,D,add,P,s,c,T);
  if(I.kind.startsWith('station')||D.pub){if(!I.npcs){I.npcs=[];const fl=[];D.m.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]==='.')fl.push([x,y])});const LK=WLOOK.concat([{k:'cit',s:'#efc39f',h:'#3a2a1a',f:true,u:'#d06a8a',p:'#3a3a44'},{k:'cit',s:'#dba981',h:'#111',f:false,u:'#6a8a5a',p:'#2b3350'}]);
    if(I.kind==='station3'){let n=0;D.m.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]==='h'&&n<30){I.npcs.push({x:x+.5,y:y+.3,tx:x+.5,ty:y+.3,lk:WLOOK[n%WLOOK.length],w:0,ph:Math.random()*4,fixed:1,vk:isoView(0,-1)});n++}})}
-   for(let i=0;i<(D.pub?Math.max(8,Math.min(18,fl.length/45|0)):I.kind==='station'?6:4);i++){const t=pick(fl);I.npcs.push({x:t[0]+.5,y:t[1]+.5,tx:t[0]+.5,ty:t[1]+.5,lk:D.pub?CLOOK[i%CLOOK.length]:I.kind==='stationb1'?WLOOK[i%WLOOK.length]:LK[i%LK.length],w:0,ph:Math.random()*4})}I.fl=fl}
+   for(let i=0;false&&i<(D.pub?Math.max(8,Math.min(18,fl.length/45|0)):I.kind==='station'?6:4);i++){const t=pick(fl);I.npcs.push({x:t[0]+.5,y:t[1]+.5,tx:t[0]+.5,ty:t[1]+.5,lk:D.pub?CLOOK[i%CLOOK.length]:I.kind==='stationb1'?WLOOK[i%WLOOK.length]:LK[i%LK.length],w:0,ph:Math.random()*4})}I.fl=fl}
   for(const n of I.npcs){const dx=n.tx-n.x,dy=n.ty-n.y,m=Math.hypot(dx,dy);if(n.fixed){n.mv=0}else if(n.w>0){n.w-=1/60;n.mv=0}else if(m<.05){n.w=1+Math.random()*3;const t=pick(I.fl);n.tx=t[0]+.5;n.ty=t[1]+.5}else{const st=Math.min(m,1.6/60),nx=n.x+dx/m*st,ny=n.y+dy/m*st;if(inSolid(nx*16,ny*16)){const t=pick(I.fl);n.tx=t[0]+.5;n.ty=t[1]+.5;n.w=.3}else{n.x=nx;n.y=ny;n.vk=isoView(dx,dy);n.mv=1;n.ph+=1/60*6}}
-   add(n.x+n.y-.2,()=>{const k=n.vk??2,im=MS(n.lk,ISOV[k],(n.ph|0)%4,n.mv?'walk':'idle',!!ISOF[k]),p=P(n.x,n.y),kk=s*1.35;c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(p[0],p[1],6*kk,2.5*kk,0,0,7);c.fill();c.drawImage(im,Math.round(p[0]-IW(im)*kk/2),Math.round(p[1]-IH(im)*kk+2*kk),Math.round(IW(im)*kk),Math.round(IH(im)*kk))})}}
+   add(n.x+n.y-.2,()=>{const k=n.vk??2,im=MS(n.lk,ISOV[k],(n.ph|0)%4,n.mv?'walk':'idle',!!ISOF[k]),p=P(n.x,n.y),kk=s*1.35;c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(p[0],p[1],6*kk,2.5*kk,0,0,7);c.fill();c.drawImage(im,Math.round(p[0]-IW(im)*kk/2),Math.round(p[1]-IH(im)*kk+2*kk),Math.round(IW(im)*kk),Math.round(IH(im)*kk))})}simTick(I,D,1/60);simDraw(I,D,add,P,s,c,vis)}
  L.sort((a,b)=>a[0]-b[0]);for(const [,f] of L)f();
  if(D.zones){c.font='bold 12px "Do Hyeon",sans-serif';c.textAlign='center';c.textBaseline='middle';for(const [zx,zy,zt] of D.zones){const p=P(zx+.5,zy+.5,0),tw=c.measureText(zt).width+12;c.fillStyle='rgba(20,28,56,.78)';c.fillRect(p[0]-tw/2,p[1]-9,tw,18);c.fillStyle='#f5c518';c.fillText(zt,p[0],p[1])}}
  if(I.kind.startsWith('station')){const ws=[];D.m.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]==='d'||(r[x]==='R'&&((D.ux?D.ux[x]:x)===3||(D.ux?D.ux[x]:x)===5)))ws.push([x,y])});
