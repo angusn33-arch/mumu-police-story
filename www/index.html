@@ -116,6 +116,7 @@ button{border:0;background:none;cursor:pointer;padding:0}
 <button data-a="quests">퀘스트<s id="bdQ"></s></button>
 <button data-a="ach">업적<s id="bdA"></s></button>
 <button data-a="events">이벤트<s id="bdE"></s></button>
+<button data-a="ops" style="background:#1d5a4a;border-color:#4ad8a0">🏢<br>운영</button>
 <button data-a="dig" style="background:#5a4a2a;border-color:#d8b060">🔍<br>감식</button>
 <button data-a="stats">통계</button>
 <button data-a="mumu">무무</button>
@@ -267,7 +268,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'1.66.0',date:'2026-12-26',time:'23:59',build:'079'};
+const VER={v:'1.67.0',date:'2026-12-27',time:'00:40',build:'080'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1026,6 +1027,7 @@ function shopBuy(id){const it=SHOP.find(x=>x.id===id);if(!it)return;S.items=S.it
  else S.items[id]=1;
  S.gems-=it.c;sfx&&sfx('coin');toast(`${it.i} ${it.n} 구매 완료`,'good');save();shopModal()}
 function openModal(h){const m=$('mc'),was=!$('modal').hidden;m.innerHTML=h;$('modal').hidden=false;RT.modal=true;if(!was){m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}}
+function closeModal_(){RT.opsOpen=0}
 function closeModal(){$('modal').hidden=true;RT.modal=false;$('mc').innerHTML='';RT.story=null;RT.lock=false}
 function hud(){
  if(BDV===null)$('hBud').textContent=fmt(S.budget);$('hBud').style.color=S.budget<0?'var(--r)':'';
@@ -1211,6 +1213,7 @@ function act(a,ds){
  case 'quests':listModal('q');break;
  case 'shop':shopModal();break;
 case 'dig':digModal();break;
+case 'ops':opsModal();break;case 'opstab':case 'opshire':case 'opslv':case 'opsrush':case 'opsboost':case 'opsdist':case 'opspack':case 'opspack10':opsAct(a,ds.v);break;
 case 'digtab':case 'digsite':case 'digtool':case 'dignew':case 'digen':case 'diglab':case 'digrush':case 'diglabup':case 'digmus':case 'digdq':case 'digdqall':digAct(a,ds.v);break;
 case 'offx2':if((S.gems||0)<5){toast('💎 보석이 부족해요','warn')}else if(RT.offG){S.gems-=5;earn(RT.offG);toast(`💰 두 배 보상! 예산 +${fmt(RT.offG)}`,'ok');RT.offG=0;save();hud();closeModal()}break;
 case 'vault':{const lv=S.vault||0,cost=Math.round(2000*Math.pow(2.2,lv));if(lv>=6)break;if(S.budget<cost){toast('예산이 부족해요','warn')}else{S.budget-=cost;S.vault=lv+1;save();hud();toast(`🏦 금고 Lv.${lv+1} — 자리 비움 보상 최대 ${8+(lv+1)*4}시간`,'ok');shopModal()}}break;
@@ -1377,11 +1380,66 @@ function digAct(a,v){const d=digSync();
  if(a==='digdq'){const q=d.dq.q[+v];if(!q||q.c||q.p<q.n)return;q.c=1;S.gems=(S.gems||0)+3;const g=500*(1+(S.stage||0));earn(g);toast(`📋 일일 임무 완료 💎+3 · 예산 +${fmt(g)}`,'ok');save();hud();return digModal('dq')}
  if(a==='digdqall'){if(d.dq.all||!d.dq.q.every(q=>q.c))return;d.dq.all=1;S.gems=(S.gems||0)+10;toast('🎁 일일 임무 모두 완료! 💎+10','ok');save();hud();return digModal('dq')}}
 function digAlbum(){digModal('mus')}
+/* ===== 치안 본부 운영: 사건 처리 파이프라인 · 관할 구역 · 특급 요원 · 보스 추적 ===== */
+const OSTG=[{id:'call',n:'112 상황실',e:'📞',b:40,w:'상황 요원'},{id:'inv',n:'수사과',e:'🕵️',b:32,w:'수사관'},{id:'csi',n:'과학수사',e:'🔬',b:28,w:'감식 요원'},{id:'arr',n:'검거 작전',e:'🚓',b:24,w:'기동 요원'},{id:'cell',n:'유치장',e:'🔒',b:26,w:'유치 관리관'},{id:'intr',n:'조사실',e:'💬',b:20,w:'조사관'}];
+const ODIST=[{n:'중앙동',m:1,c:0},{n:'역전동',m:1.4,c:20000},{n:'시장동',m:1.9,c:80000},{n:'항만동',m:2.6,c:250000},{n:'유흥가',m:3.5,c:700000},{n:'공단 지구',m:4.8,c:2e6},{n:'신도시',m:6.5,c:6e6},{n:'국경 검문 지역',m:9,c:2e7}];
+const OBOSS=[{n:'대포통장 총책 "그림자"',e:'🕶'},{n:'보이스피싱 조직 두목 "목소리"',e:'📞'},{n:'마약 유통책 "백곰"',e:'🐻'},{n:'밀수 조직 "선장"',e:'⚓'},{n:'해커 "제로"',e:'💻'},{n:'조폭 연합 회장 "철판"',e:'🥊'},{n:'마피아 보스 "돈 비토"',e:'🎩'}];
+const OCARD=[{id:'c1',n:'베테랑 상황 요원 한소리',st:'call',r:'C'},{id:'c2',n:'끈질긴 수사관 오집념',st:'inv',r:'C'},{id:'c3',n:'꼼꼼한 감식 요원 서미세',st:'csi',r:'C'},{id:'c4',n:'날쌘 기동 요원 차질주',st:'arr',r:'C'},{id:'c5',n:'든든한 유치 관리관 문지기',st:'cell',r:'C'},{id:'c6',n:'말빨 조사관 구변호',st:'intr',r:'C'},
+ {id:'r1',n:'프로파일러 심리안',st:'inv',r:'R'},{id:'r2',n:'드론 감식관 하늘눈',st:'csi',r:'R'},{id:'r3',n:'특공대장 강돌파',st:'arr',r:'R'},{id:'r4',n:'거짓말 탐지 전문가 진실',st:'intr',r:'R'},
+ {id:'l1',n:'전설의 형사 강철수',st:'inv',r:'L'},{id:'l2',n:'전설의 협상가 유화정',st:'intr',r:'L'},{id:'l3',n:'전설의 추격자 번개',st:'arr',r:'L'},{id:'l4',n:'전설의 상황실장 만능',st:'call',r:'L'}];
+const ORB={C:.1,R:.2,L:.4},ORC={C:'#9aa6b8',R:'#5aa0ff',L:'#ffb020'};
+function opsS(){if(!S.ops){S.ops={st:{},dist:0,boss:0,bp:0,cards:{},boostU:0,freeB:0,t:Date.now(),tot:0};for(const s of OSTG)S.ops.st[s.id]={lv:1,w:1,bu:0}}return S.ops}
+function opsCard(st){const o=opsS();let m=1;for(const c of OCARD){const lv=o.cards[c.id]||0;if(lv&&c.st===st)m+=ORB[c.r]*(1+(lv-1)*.5)}return m}
+function opsBoost(){return Date.now()<opsS().boostU?2:1}
+function opsRate(id){const o=opsS(),s=o.st[id],d=OSTG.find(q=>q.id===id);if(s.bu&&Date.now()<s.bu)return Math.round(d.b*(1+(s.lv-2)*.35)*(1+s.w*.25)*opsCard(id)*opsBoost()*.5);return Math.round(d.b*(1+(s.lv-1)*.35)*(1+s.w*.25)*opsCard(id)*opsBoost())}
+function opsFlow(){const r=OSTG.map(s=>opsRate(s.id)),mn=Math.min(...r),bi=r.indexOf(mn);const o=opsS(),val=14*(1+(S.stage||0)*.15)*ODIST[o.dist].m;return {r,mn,bi,val,inc:Math.round(mn*val)}}
+function opsWMax(lv){return 2+lv*2}
+function opsHireC(i,w){return Math.round(300*Math.pow(1.38,w)*(1+i*.3))}
+function opsLvC(i,lv){return Math.round(1000*Math.pow(2.1,lv-1)*(1+i*.4))}
+function opsBT(lv){return Math.round(Math.min(3600,30*Math.pow(lv,1.6)))}
+function opsTick(){if(!S||!started)return;const o=opsS(),now=Date.now(),dt=Math.min(60,(now-o.t)/1000);o.t=now;if(dt<=0)return;
+ for(const s of OSTG){const q=o.st[s.id];if(q.bu&&now>=q.bu){q.bu=0;q.lv++;toast(`${s.e} ${s.n} Lv.${q.lv} 공사 완료!`,'ok')}}
+ const f=opsFlow(),g=f.inc*dt/3600;o.acc=(o.acc||0)+g;if(o.acc>=Math.max(1,f.inc/360)){const v=Math.floor(o.acc);o.acc-=v;earn(v);o.tot+=v}
+ o.bp+=opsRate('intr')*dt/3600*(100/(60+o.boss*45));if(o.bp>=100){o.bp=0;const B=OBOSS[o.boss%OBOSS.length],rw=Math.round(f.val*400*(1+o.boss*.5)),gm=10+o.boss*2;earn(rw);S.gems=(S.gems||0)+gm;o.boss++;
+  if(!RT.modal)openModal(`<h3 class="dh">🚨 보스 검거!</h3><div style="font-size:54px;text-align:center">${B.e}</div><p style="text-align:center"><b>${B.n}</b> 일당을 일망타진했습니다!</p><p class="big ok" style="text-align:center">예산 +${fmt(rw)} · 💎+${gm}</p><div class="row"><button class="btn pri" data-a="mclose">확인</button></div>`);else toast(`🚨 보스 ${B.n} 검거! 예산 +${fmt(rw)} 💎+${gm}`,'ok')}
+ if(RT.opsOpen&&!$('modal').hidden&&$('opsLive'))opsLive()}
+function opsOffline(sec,cap){const o=opsS(),h=Math.min(cap,sec/3600),f=opsFlow();o.t=Date.now();const g=Math.round(f.inc/opsBoost()*h*.6);if(g>0){earn(g);o.tot+=g}return g}
+function opsLive(){const el=$('opsLive');if(!el)return;const f=opsFlow(),o=opsS();el.innerHTML=`시간당 수익 <b class="ok">${fmt(f.inc)}</b> · 처리량 ${f.mn}건/시 · 관할 ${ODIST[o.dist].n} ×${ODIST[o.dist].m}${opsBoost()>1?` · <b style="color:#ffb020">⚡ 2배 부스트 ${Math.ceil((o.boostU-Date.now())/60000)}분</b>`:''}`}
+function opsModal(tab){const o=opsS();tab=tab||RT.opsTab||'pipe';RT.opsTab=tab;RT.opsOpen=1;const f=opsFlow(),now=Date.now();
+ const tabs=`<div class="row" style="justify-content:center;gap:4px">${[['pipe','🏭 처리 라인'],['dist','🗺 관할'],['card','🃏 특급 요원'],['boss','🎯 보스']].map(([k,n])=>`<button class="btn ${tab===k?'pri':''}" data-a="opstab" data-v="${k}" style="padding:5px 7px;font-size:13px">${n}</button>`).join('')}</div>`;
+ let body='';
+ if(tab==='pipe'){body=`<p class="mut">신고 접수부터 조사까지 사건이 차례로 흘러가요. 가장 느린 부서(🔴 병목)가 전체 처리량을 결정하니 병목부터 키우세요.</p>
+  <div style="display:flex;flex-direction:column;gap:6px">${OSTG.map((s,i)=>{const q=o.st[s.id],r=f.r[i],bott=i===f.bi,wm=opsWMax(q.lv),bld=q.bu&&now<q.bu,rem=bld?Math.ceil((q.bu-now)/1000):0,pct=Math.round(r/Math.max(...f.r)*100);
+   return `<div class="opt" style="padding:8px;${bott?'border-color:#ff5a4a;box-shadow:0 0 0 2px rgba(255,90,74,.35)':''}"><div style="display:flex;justify-content:space-between;align-items:center"><b>${s.e} ${s.n} Lv.${q.lv}${bott?' 🔴 병목':''}</b><span>${r}건/시</span></div>
+   <div style="height:7px;background:#0c1430;border-radius:4px;margin:5px 0"><div style="height:100%;width:${pct}%;background:${bott?'#ff5a4a':'linear-gradient(90deg,#3ad07a,#8ff0b0)'};border-radius:4px"></div></div>
+   <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center"><small class="mut">${s.w} ${q.w}/${wm}</small><span style="flex:1"></span>
+   <button class="btn" data-a="opshire" data-v="${s.id}" style="padding:4px 8px;font-size:13px" ${q.w>=wm?'disabled':''}>👤 고용 ${q.w>=wm?'(최대)':fmt(opsHireC(i,q.w))}</button>
+   ${bld?`<button class="btn" data-a="opsrush" data-v="${s.id}" style="padding:4px 8px;font-size:13px">🏗 ${Math.floor(rem/60)}:${String(rem%60).padStart(2,'0')} · 💎${Math.max(1,Math.ceil(rem/120))}</button>`:`<button class="btn pri" data-a="opslv" data-v="${s.id}" style="padding:4px 8px;font-size:13px">⬆ 확장 ${fmt(opsLvC(i,q.lv))}</button>`}</div></div>`}).join('<div style="text-align:center;color:#5a6a9a;line-height:6px">▼</div>')}</div>
+  <div class="row" style="justify-content:center"><button class="btn" data-a="opsboost">⚡ 30분 2배 ${now>=o.freeB?'(무료)':'💎10'}</button></div>`}
+ else if(tab==='dist'){body=`<p class="mut">관할 구역을 넓힐수록 사건 1건의 가치가 올라가요. 현재 사건 가치 ${fmt(f.val)}.</p><div class="lst">${ODIST.map((d,i)=>`<div class="opt" style="display:flex;justify-content:space-between;align-items:center;${i<=o.dist?'':'opacity:.8'}"><span><b>${i<=o.dist?'✅':i===o.dist+1?'🔓':'🔒'} ${d.n}</b><br><small>사건 가치 ×${d.m}</small></span>${i===o.dist+1?`<button class="btn pri" data-a="opsdist">편입 ${fmt(d.c)}</button>`:''}</div>`).join('')}</div>`}
+ else if(tab==='card'){const own=OCARD.filter(c=>o.cards[c.id]).length;body=`<p class="mut">특급 요원 카드는 담당 부서의 처리 속도를 올려요 (일반 +10% · 희귀 +20% · 전설 +40%, 중복 획득 시 레벨업). 보유 ${own}/${OCARD.length}</p>
+  <div class="row" style="justify-content:center"><button class="btn pri" data-a="opspack">🃏 요원 모집 💎30</button><button class="btn" data-a="opspack10">10회 모집 💎270</button></div>
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px">${OCARD.map(c=>{const lv=o.cards[c.id]||0,st=OSTG.find(q=>q.id===c.st);return `<div class="card" style="padding:6px;border:2px solid ${lv?ORC[c.r]:'#2a3560'};${lv?'':'opacity:.4'}"><b style="color:${ORC[c.r]}">${c.r==='L'?'★★★':c.r==='R'?'★★':'★'}</b> <small>${lv?'Lv.'+lv:'미보유'}</small><div style="font-size:13px">${lv?c.n:'???'}</div><small class="mut">${st.e} ${st.n} +${Math.round(ORB[c.r]*(1+(Math.max(1,lv)-1)*.5)*100)}%</small></div>`}).join('')}</div>`}
+ else{const B=OBOSS[o.boss%OBOSS.length];body=`<p class="mut">조사실에서 받아낸 자백이 쌓이면 배후의 거물이 드러나요. 조사실 처리량이 높을수록 빨리 추적해요.</p>
+  <div class="card" style="text-align:center;padding:12px"><div style="font-size:50px">${B.e}</div><b>${B.n}</b><div style="height:12px;background:#0c1430;border-radius:6px;margin:8px 0"><div style="height:100%;width:${o.bp.toFixed(1)}%;background:linear-gradient(90deg,#ff5a4a,#ffb020);border-radius:6px"></div></div><small>추적 진행 ${o.bp.toFixed(1)}% · 검거한 보스 ${o.boss}명</small></div>`}
+ openModal(`<h3 class="dh">🏢 치안 본부 운영</h3><div id="opsLive" class="mut" style="font-size:14px"></div>${tabs}${body}<div class="row" style="justify-content:center"><button class="btn" data-a="mclose">닫기</button></div>`);opsLive()}
+function opsAct(a,v){const o=opsS(),now=Date.now();
+ if(a==='opstab')return opsModal(v);
+ if(a==='opshire'){const i=OSTG.findIndex(q=>q.id===v),q=o.st[v];if(q.w>=opsWMax(q.lv))return;const c=opsHireC(i,q.w);if(S.budget<c){toast('예산이 부족해요','warn');return}S.budget-=c;q.w++;toast(`👤 ${OSTG[i].w} 고용 (${q.w}명)`,'ok')}
+ if(a==='opslv'){const i=OSTG.findIndex(q=>q.id===v),q=o.st[v];if(q.bu)return;const c=opsLvC(i,q.lv);if(S.budget<c){toast('예산이 부족해요','warn');return}S.budget-=c;q.bu=now+opsBT(q.lv)*1000;toast(`🏗 ${OSTG[i].n} 확장 공사 시작 (공사 중 처리량 절반)`,'ok')}
+ if(a==='opsrush'){const q=o.st[v];if(!q.bu)return;const rem=Math.max(0,(q.bu-now)/1000),c=Math.max(1,Math.ceil(rem/120));if((S.gems||0)<c){toast('💎 보석이 부족해요','warn');return}S.gems-=c;q.bu=now;opsTick()}
+ if(a==='opsboost'){if(now>=o.freeB){o.freeB=now+4*3600000}else{if((S.gems||0)<10){toast('💎 보석이 부족해요','warn');return}S.gems-=10}o.boostU=Math.max(now,o.boostU)+1800000;toast('⚡ 30분 동안 처리량 2배!','ok')}
+ if(a==='opsdist'){const d=ODIST[o.dist+1];if(!d)return;if(S.budget<d.c){toast('예산이 부족해요','warn');return}S.budget-=d.c;o.dist++;toast(`🗺 ${d.n} 관할 편입! 사건 가치 ×${d.m}`,'ok')}
+ if(a==='opspack'||a==='opspack10'){const n=a==='opspack'?1:10,c=n===1?30:270;if((S.gems||0)<c){toast('💎 보석이 부족해요','warn');return}S.gems-=c;const got=[];
+  for(let k=0;k<n;k++){const x=Math.random(),r=(k===9&&!got.some(g=>g.r!=='C'))?'R':x<.08?'L':x<.36?'R':'C',pool=OCARD.filter(q=>q.r===r),cd=pool[Math.random()*pool.length|0];o.cards[cd.id]=(o.cards[cd.id]||0)+1;got.push(cd)}
+  save();hud();openModal(`<h3 class="dh">🃏 요원 모집 결과</h3><div style="display:grid;grid-template-columns:repeat(${n===1?1:2},1fr);gap:5px">${got.map(cd=>`<div class="card" style="padding:8px;border:2px solid ${ORC[cd.r]};text-align:center;animation:mpop .3s"><b style="color:${ORC[cd.r]}">${cd.r==='L'?'★★★ 전설':cd.r==='R'?'★★ 희귀':'★ 일반'}</b><div>${cd.n}</div><small class="mut">Lv.${o.cards[cd.id]}</small></div>`).join('')}</div><div class="row"><button class="btn pri" data-a="opstab" data-v="card">확인</button></div>`);return}
+ save();hud();opsModal()}
+setInterval(()=>{try{opsTick()}catch(e){}},1000);
 function offline(){
  const sec=(Date.now()-(S.last||Date.now()))/1000;if(sec<120)return;
  const cap=8+(S.vault||0)*4,hrs=Math.min(cap,sec/3600),g=Math.round(hrs*(40+S.stage*20+S.sat*.4)*(1+(S.vault||0)*.15));RT.offG=g;
- S.off.forEach(o=>{if(!o.busy){o.fatigue=Math.max(0,o.fatigue-hrs*10)}});earn(g);let mg=0;try{if(S.dig){digSync();mg=digMusCollect(false)}}catch(e){}
- openModal(`<h3 class="dh">돌아오셨군요!</h3><p>자리를 비운 ${hrs>=1?Math.floor(hrs)+'시간':Math.round(sec/60)+'분'} 동안 경찰서가 조용히 운영되었습니다.</p><p class="big ok">예산 +${fmt(g)}</p>${mg?`<p class="ok">🏛 전시관 관람 수익 +${fmt(mg)}</p>`:''}<p class="mut">직원들의 피로도 회복되었어요. (금고 Lv.${S.vault||0} · 최대 ${cap}시간까지 보상)</p><div class="row"><button class="btn" data-a="offx2">💎5 두 배로 받기</button><button class="btn pri" data-a="mclose">출근!</button></div>`);
+ S.off.forEach(o=>{if(!o.busy){o.fatigue=Math.max(0,o.fatigue-hrs*10)}});earn(g);let mg=0;try{if(S.dig){digSync();mg=digMusCollect(false)}}catch(e){}let og=0;try{og=opsOffline(sec,cap)}catch(e){}
+ openModal(`<h3 class="dh">돌아오셨군요!</h3><p>자리를 비운 ${hrs>=1?Math.floor(hrs)+'시간':Math.round(sec/60)+'분'} 동안 경찰서가 조용히 운영되었습니다.</p><p class="big ok">예산 +${fmt(g)}</p>${mg?`<p class="ok">🏛 전시관 관람 수익 +${fmt(mg)}</p>`:''}${og?`<p class="ok">🏢 본부 사건 처리 수익 +${fmt(og)}</p>`:''}<p class="mut">직원들의 피로도 회복되었어요. (금고 Lv.${S.vault||0} · 최대 ${cap}시간까지 보상)</p><div class="row"><button class="btn" data-a="offx2">💎5 두 배로 받기</button><button class="btn pri" data-a="mclose">출근!</button></div>`);
 }
 function start2(){
  $('title').hidden=true;audioInit();started=true;
