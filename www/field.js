@@ -10,7 +10,7 @@ function earnF(k,n){n=Math.round(n||0);if(!n)return;M.earn(n);if(n<0)return;FS.r
  if(k!=='dirty'&&window.SND)M.sfx('cash')}
 const S=()=>M.S();const OLC=new WeakMap();
 const IW=i=>i.dw||i.width,IH=i=>i.dh||i.height,MS=(...a)=>outl(M.sprite(...a));
-const TS=16,BP=28,NB=11,BW=BP*TS,CT=NB*BP+10,EXT=36,MT=CT+EXT,MPX=MT*TS,CPX=CT*TS;
+const CSCALE=1.4,TS=16,BP=28,NB=11,BW=BP*TS,CT=NB*BP+10,EXT=36,MT=CT+EXT,MPX=MT*TS,CPX=CT*TS;
 const RG=(()=>{try{const r=JSON.parse(localStorage.getItem('mumu_region')||'null');return r&&window.KR&&KR[r.sido]&&KR[r.sido][r.sgg]?r:null}catch(e){return null}})();
 const COASTG=['\uC548\uC0B0\uC2DC','\uC2DC\uD765\uC2DC','\uD654\uC131\uC2DC','\uD3C9\uD0DD\uC2DC','\uAE40\uD3EC\uC2DC','\uAC15\uB989\uC2DC','\uB3D9\uD574\uC2DC','\uC0BC\uCC99\uC2DC','\uC18D\uCD08\uC2DC','\uACE0\uC131\uAD70','\uC591\uC591\uAD70','\uB2F9\uC9C4\uC2DC','\uC11C\uC0B0\uC2DC','\uD0DC\uC548\uAD70','\uBCF4\uB839\uC2DC','\uC11C\uCC9C\uAD70','\uD64D\uC131\uAD70','\uAD70\uC0B0\uC2DC','\uBD80\uC548\uAD70','\uACE0\uCC3D\uAD70','\uAE40\uC81C\uC2DC','\uBAA9\uD3EC\uC2DC','\uC5EC\uC218\uC2DC','\uC21C\uCC9C\uC2DC','\uAD11\uC591\uC2DC','\uACE0\uD765\uAD70','\uBCF4\uC131\uAD70','\uC7A5\uD765\uAD70','\uAC15\uC9C4\uAD70','\uD574\uB0A8\uAD70','\uC644\uB3C4\uAD70','\uC9C4\uB3C4\uAD70','\uC2E0\uC548\uAD70','\uBB34\uC548\uAD70','\uC601\uAD11\uAD70','\uD568\uD3C9\uAD70','\uD3EC\uD56D\uC2DC','\uACBD\uC8FC\uC2DC','\uC601\uB355\uAD70','\uC6B8\uC9C4\uAD70','\uC6B8\uB989\uAD70','\uCC3D\uC6D0\uC2DC','\uD1B5\uC601\uC2DC','\uC0AC\uCC9C\uC2DC','\uAC70\uC81C\uC2DC','\uB0A8\uD574\uAD70','\uD558\uB3D9\uAD70'];
 const COAST=!RG||['\uBD80\uC0B0\uAD11\uC5ED\uC2DC','\uC778\uCC9C\uAD11\uC5ED\uC2DC','\uC6B8\uC0B0\uAD11\uC5ED\uC2DC','\uC81C\uC8FC\uD2B9\uBCC4\uC790\uCE58\uB3C4'].includes(RG.sido)||COASTG.some(g=>RG.sgg.startsWith(g));
@@ -1496,7 +1496,7 @@ function newCall(force){
  let x,y;
  if(id==='accident'||id==='control'){x=bx*BW+rnd(176,330);y=by*BW+(Math.random()<.5?24:72)}
  else{const p={bx,by,t:rnd(0,960),sp:1,ox:0,oy:0};ringPos(p);x=p.x;y=p.y}
- const call={id:++FS.cid,type:id,x,y,dist:dd,left:T.t*1.4,max:T.t*1.4,props:[]};
+ const call={id:++FS.cid,type:id,x,y,dist:dd,left:T.t*1.4*CSCALE,max:T.t*1.4*CSCALE,props:[]};
  if(id==='accident'){const east=(y-by*BW)>48,a=mkCar({x:x-12,y:y+(east?-1:1),ang:east?Math.PI/2+.25:-Math.PI/2-.25,state:'wreck'}),b=mkCar({x:x+12,y:y+(east?5:-5),ang:east?Math.PI/2-.7:-Math.PI/2+.7,state:'wreck'});FS.cars.push(a,b);call.props.push(a,b);
   const Y0=by*BW,dy2=east?Y0+184:Y0-8,da=genDriver(dd,a),db=genDriver(dd,b),pa=spawnPed('rep',x-16,dy2),pb=spawnPed('rep',x+18,dy2);pa.col=da.look.u;pa.hair=da.look.h;pb.col=db.look.u;pb.hair=db.look.h;call.props.push(pa,pb);
   const fault=Math.random()<.2?2:ri(0,1),cause=pick(['안전거리 미확보','진로 변경 방법 위반','전방 주시 태만']);
@@ -2384,6 +2384,7 @@ for(const k of Object.keys(PUB)){const D=INMAP[k];D.ux=null;D.uy=null;widenMap(D
   const reach=()=>{const v=new Uint8Array(W*H),q=[...ent];ent.forEach(([x,y])=>v[y*W+x]=1);while(q.length){const [x,y]=q.pop();for(const [a,b2] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b2;if(nx<0||ny<0||nx>=W||ny>=H||v[ny*W+nx]||!walk(m[ny][nx]))continue;v[ny*W+nx]=1;q.push([nx,ny])}}
    let n=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=m[y][x];if(hs[c]||c==='U'){let ok=0;for(const [a,b2] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b2;if(nx>=0&&ny>=0&&nx<W&&ny<H&&v[ny*W+nx])ok=1}n+=ok}}return n};
   const base=reach(),orig=m.map(r=>r.slice()),st={c:0,w:0,rooms:0};
+  const SOLx='#bktSscdevfglFQWpRonuZBMAhLkJGYNKqVxrUmHj',RV=new Uint8Array(W*H);{const q=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=m[y][x];if(c==='X'||c==='U'){RV[y*W+x]=1;q.push([x,y])}}while(q.length){const [x,y]=q.pop();for(const [a,b2] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b2;if(nx<0||ny<0||nx>=W||ny>=H||RV[ny*W+nx]||SOLx.includes(m[ny][nx]))continue;RV[ny*W+nx]=1;q.push([nx,ny])}}}
   const nearKey=(x,y,r)=>{for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const c=at(x+i,y+j);if(c==='D'||c==='X'||c==='+'||c==='U'||hs[c])return true}return false};
   // room id via flood fill on non-wall
   const rid=new Int32Array(W*H).fill(-1);let rooms=[];
@@ -2396,17 +2397,39 @@ for(const k of Object.keys(PUB)){const D=INMAP[k];D.ux=null;D.uy=null;widenMap(D
    const dom=Object.entries(R.cnt).filter(([c])=>!'bocGHU+'.includes(c)||k!=='prison').sort((a,b2)=>b2[1]-a[1]).map(e=>e[0]).filter(c=>!hs[c]&&'dthfqSsbZrVKNlnFgemj'.includes(c));
    const fc=dom[0]||pubF||DEF[k]||'t',pair='dtqSZrKNhsf'.includes(fc);
    // clusters on a grid with 2-tile aisles
-   for(const [x,y] of R.cells){if((x-x0)%4!==1||(y-y0)%4!==1)continue;let ok=true;for(let j=-1;j<=2&&ok;j++)for(let i=-1;i<=2;i++){if(at(x+i,y+j)!=='.'){ok=false;break}}if(!ok||nearKey(x,y,2))continue;
+   for(const [x,y] of R.cells){if(!RV[y*W+x])continue;if((x-x0)%4!==1||(y-y0)%4!==1)continue;let ok=true;for(let j=-1;j<=2&&ok;j++)for(let i=-1;i<=2;i++){if(at(x+i,y+j)!=='.'){ok=false;break}}if(!ok||nearKey(x,y,2))continue;
     m[y][x]=fc;if(pair){m[y][x+1]=fc;if('dtqSZrKN'.includes(fc)&&rn()<.7){m[y+1][x]=fc;m[y+1][x+1]=fc}}st.c++}
    // islands: planters, water coolers, columns in big open spaces
-   for(const [x,y] of R.cells){if((x-x0)%4!==3||(y-y0)%4!==3)continue;let ok=true;for(let j=-1;j<=1&&ok;j++)for(let i=-1;i<=1;i++){if(at(x+i,y+j)!=='.'){ok=false;break}}if(!ok||nearKey(x,y,2)||rn()>.55)continue;const c='ppQv'[(rn()*4)|0];if(hs[c])continue;m[y][x]=c;st.i=(st.i||0)+1}
+   for(const [x,y] of R.cells){if(!RV[y*W+x])continue;if((x-x0)%4!==3||(y-y0)%4!==3)continue;let ok=true;for(let j=-1;j<=1&&ok;j++)for(let i=-1;i<=1;i++){if(at(x+i,y+j)!=='.'){ok=false;break}}if(!ok||nearKey(x,y,2)||rn()>.55)continue;const c='ppQv'[(rn()*4)|0];if(hs[c])continue;m[y][x]=c;st.i=(st.i||0)+1}
    // wall props
    const wp=WALLP[k]||(D.pub?'pvQ':'pQ');
-   for(const [x,y] of R.cells){if(m[y][x]!=='.'||nearKey(x,y,2)||rn()>.3)continue;const wN=at(x,y-1)==='#',wW=at(x-1,y)==='#',wE=at(x+1,y)==='#';if(!(wN||wW||wE))continue;let free=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(at(x+i,y+j)==='.')free++;if(free<5)continue;
+   for(const [x,y] of R.cells){if(!RV[y*W+x])continue;if(m[y][x]!=='.'||nearKey(x,y,2)||rn()>.3)continue;const wN=at(x,y-1)==='#',wW=at(x-1,y)==='#',wE=at(x+1,y)==='#';if(!(wN||wW||wE))continue;let free=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(at(x+i,y+j)==='.')free++;if(free<5)continue;
     const c=wp[(rn()*wp.length)|0];if(hs[c])continue;m[y][x]=c;st.w++}}
   if(reach()<base){for(let y=0;y<H;y++)m[y]=orig[y];st.rev=1}(window.__fill=window.__fill||{})[k]=[st.c,st.w,rooms.length,rooms.filter(r=>r.cells.length>=30).length];
   D.m=m.map(r=>r.join(''))}
 })();
+/* repair: clear blocked entrances and carve aisles so every floor area and hotspot is reachable */
+(function(){const SOL='#bktSscdevfglFQWpRonuZBMAhLkJGYNKqVxrUmHj',DIR=[[1,0],[-1,0],[0,1],[0,-1]];
+ for(const k of Object.keys(INMAP)){const D=INMAP[k];if(!D||!D.m)continue;const m=D.m.map(r=>[...r]),H=m.length,W=m[0].length,hs=D.hs||{},ok=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+  const fixed=c=>c==='#'||c==='X'||c==='D'||c==='U'||c==='+'||!!hs[c];
+  // collapse duplicated cell-bar rows (keep the row facing the corridor)
+  if(hs.c)for(let y=0;y<H-1;y++)for(let x=0;x<W;x++){const c=m[y][x],d=m[y+1][x];if((c==='c'||c==='+')&&(d==='c'||d==='+'))m[y][x]='.'}
+  // entrances: clear a 3x2 vestibule inside each X / stairs
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=m[y][x];if(c!=='X'&&c!=='U')continue;for(const [a,b] of DIR){const nx=x+a,ny=y+b;if(!ok(nx,ny)||m[ny][nx]==='#')continue;for(let d=0;d<2;d++)for(let s=-1;s<=1;s++){const px=x+a*(1+d)+(b?s:0),py=y+b*(1+d)+(a?s:0);if(ok(px,py)&&!fixed(m[py][px])&&SOL.includes(m[py][px]))m[py][px]='.'}}}
+  for(let it=0;it<40;it++){const st=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=m[y][x];if(c==='X')st.push([x,y]);if(c==='U')for(const [a,b] of DIR){const nx=x+a,ny=y+b;if(ok(nx,ny)&&!SOL.includes(m[ny][nx]))st.push([nx,ny])}}if(!st.length)break;
+   const v=new Uint8Array(W*H),q=[...st];st.forEach(([x,y])=>v[y*W+x]=1);while(q.length){const [x,y]=q.pop();for(const [a,b] of DIR){const nx=x+a,ny=y+b;if(!ok(nx,ny)||v[ny*W+nx]||SOL.includes(m[ny][nx]))continue;v[ny*W+nx]=1;q.push([nx,ny])}}
+   const need=(x,y)=>{if(v[y*W+x])return false;const c=m[y][x];if(c==='#')return false;if(!SOL.includes(c))return true;if(hs[c]){for(const [a,b] of DIR){const nx=x+a,ny=y+b;if(ok(nx,ny)&&v[ny*W+nx])return false}const same=[];return !anyReach(c)}return false};
+   const reachHS={};for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=m[y][x];if(!hs[c])continue;let r=!SOL.includes(c)&&v[y*W+x];for(const [a,b] of DIR){const nx=x+a,ny=y+b;if(ok(nx,ny)&&v[ny*W+nx])r=1}if(r)reachHS[c]=1}
+   function anyReach(c){return !!reachHS[c]}
+   // BFS from reachable set through furniture (not walls/hotspots) to nearest needy cell
+   const prev=new Int32Array(W*H).fill(-2),Q=[];for(let i=0;i<W*H;i++)if(v[i]){prev[i]=-1;Q.push(i)}let hit=-1;
+   for(let h=0;h<Q.length&&hit<0;h++){const i=Q[h],x=i%W,y=(i/W)|0;for(const [a,b] of DIR){const nx=x+a,ny=y+b;if(!ok(nx,ny))continue;const j=ny*W+nx;if(prev[j]!==-2)continue;const c=m[ny][nx];if(c==='#'||c==='D'&&false)continue;if(need(nx,ny)){prev[j]=i;hit=j;break}if(fixed(c))continue;prev[j]=i;Q.push(j)}}
+   if(hit<0)break;let j=prev[hit];while(j>=0&&!v[j]){const x=j%W,y=(j/W)|0;if(SOL.includes(m[y][x])&&!fixed(m[y][x]))m[y][x]='.';j=prev[j]}}
+  // furnish sealed holding cells (bed + toilet) if empty
+  if(hs.c){const st=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(m[y][x]==='X'||m[y][x]==='U')st.push([x,y]);const v=new Uint8Array(W*H),q=[...st];st.forEach(([x,y])=>v[y*W+x]=1);while(q.length){const [x,y]=q.pop();for(const [a,b] of DIR){const nx=x+a,ny=y+b;if(!ok(nx,ny)||v[ny*W+nx]||SOL.includes(m[ny][nx]))continue;v[ny*W+nx]=1;q.push([nx,ny])}}
+   const seen=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(v[y*W+x]||seen[y*W+x]||m[y][x]!=='.')continue;const cells=[],qq=[[x,y]];seen[y*W+x]=1;let has=false;while(qq.length){const [cx,cy]=qq.pop();cells.push([cx,cy]);for(const [a,b] of DIR){const nx=cx+a,ny=cy+b;if(!ok(nx,ny)||seen[ny*W+nx]||v[ny*W+nx])continue;const c=m[ny][nx];if(c==='b'||c==='o')has=true;if(c!=='.')continue;seen[ny*W+nx]=1;qq.push([nx,ny])}}
+    if(has||cells.length<6)continue;let my=Math.min(...cells.map(c=>c[1]));if(ok(cells[0][0],my-1)&&cells.some(c=>c[1]===my&&ok(c[0],my-1)&&(m[my-1][c[0]]==='c'||m[my-1][c[0]]==='+')))my=Math.max(...cells.map(c=>c[1]));const row=cells.filter(c=>c[1]===my).sort((a,b)=>a[0]-b[0]);if(row.length>=3){m[my][row[0][0]]='b';m[my][row[0][0]+1]='b';m[my][row[row.length-1][0]]='o'}}}
+  D.m=m.map(r=>r.join(''))}})();
 const PUBK={bank:'bank',hosp:'hosp',school:'school',comm:'conv',dept:'dept',night:'night',home:'apt',subway:'subway',rail:'rail',airport:'air',fire:'fire',tour:'tour',ind:'ware',phosp:'phosp'};
 const TALK={t_bank:[['창구 직원: "고액 현금 인출하시는 어르신이 계시면 바로 연락드릴게요."','창구 직원: "요즘 대출 사기 전화가 많대요."'],2],t_atm:[['어르신: "아들이 사고 났다고 돈 보내래서…" → 보이스피싱 확인, 송금 중단! 피해 예방','ATM 앞 고액 이체 어르신 — 사기 전화 확인 후 112 연계'],6],t_vault:[['비상벨 작동 정상, 청원경찰 근무 확인','금고실 CCTV 사각지대 1곳 보완 권고'],3],
  t_er:[['응급실 간호사: "취객이 난동 부리면 바로 비상벨 누를게요."','응급실 폭력 대응 매뉴얼 공유'],2],t_pat:[['교통사고 피해자 진술 청취 — 가해 차량 번호 일부 확인','환자: "도와주셔서 감사합니다."'],3],t_doc:[['의사: "폭행 피해 진단서 발급해 드릴게요."','의사: "부상 정도는 전치 2주입니다."'],2],
@@ -3469,7 +3492,7 @@ function update(dt){
  FS.chatT=(FS.chatT??12)-dt;if(FS.chatT<=0){FS.chatT=rnd(22,48);const c=(RL()===UIL&&CTRY()==='kr')?M.chatter():null;if(c){FS.msg.unshift(c[0]);FS.msg=FS.msg.slice(0,8);ftoast('무전: '+c[0])}else if(!c){const q=pick(['상황실에서 전 순찰차, 관내 이상 무. 순찰 강화 바람.','무무 3호, 신호위반 차량 계도 후 순찰 재개.','상황실, 무무 5호 현장 종결, 복귀 중.','무무 7호, 주취자 1명 귀가 조치 완료.','상황실에서 전 순찰차, 미귀가자 인상착의 전파. 발견 시 보고 바람.']);radio(q,'good')}}
  // calls
  FS.callT-=dt;if(FS.callT<=0){FS.callT=rnd(35,70);if(FS.calls.length<3)newCall()}
- for(const c of FS.calls){if(c.type==='bolo'){if(c.car){c.x=c.car.x;c.y=c.car.y}continue}if(c.cv&&!c.esc&&!c.arr&&c.left<c.max*.45){c.esc=1;radio('상황실에서 무무 1호, 재신고. '+CASEV[c.type].esc,'bad','무무 1호, 거의 다 왔다.')}if(c.cv&&!c.arr&&Math.hypot(c.x-PL.x,c.y-PL.y)<60){c.arr=1;c.arrT=c.max-c.left}if(c.scene&&!c.scene.arrived&&Math.hypot(c.x-PL.x,c.y-PL.y)<160){c.scene.arrived=1;me('교통사고 현장 도착. 2차 사고 방지 조치 중.')}if((!c.scene||!c.scene.arrived)&&!(c.maj&&c.maj.arr))c.left-=dt*2;if(c.left<=0){radio(`${M.CT[c.type].n} 신고 시간 초과 — 다른 순찰차가 인계`,'bad');FS.score-=5;const dd=s.dist.find(z=>z.id===c.dist);if(dd)dd.sat=clamp(dd.sat-2,0,100);s.stats.expired++;s.today.expired++;c.story=undefined;c.dead=1}}
+ for(const c of FS.calls){if(c.type==='bolo'){if(c.car){c.x=c.car.x;c.y=c.car.y}continue}if(c.cv&&!c.esc&&!c.arr&&c.left<c.max*.45){c.esc=1;radio('상황실에서 무무 1호, 재신고. '+CASEV[c.type].esc,'bad','무무 1호, 거의 다 왔다.')}if(c.cv&&!c.arr&&Math.hypot(c.x-PL.x,c.y-PL.y)<60){c.arr=1;c.arrT=c.max-c.left}if(c.scene&&!c.scene.arrived&&Math.hypot(c.x-PL.x,c.y-PL.y)<160){c.scene.arrived=1;me('교통사고 현장 도착. 2차 사고 방지 조치 중.')}if((!c.scene||!c.scene.arrived)&&!(c.maj&&c.maj.arr))c.left-=dt*1.6;if(c.left<=0){radio(`${M.CT[c.type].n} 신고 시간 초과 — 다른 순찰차가 인계`,'bad');FS.score-=5;const dd=s.dist.find(z=>z.id===c.dist);if(dd)dd.sat=clamp(dd.sat-2,0,100);s.stats.expired++;s.today.expired++;c.story=undefined;c.dead=1}}
  for(const c of FS.calls.filter(c=>c.dead))finishCall(c);
  // custody
  if(FS.custody&&inStation(PL.x,PL.y)){const cu=FS.custody;FS.custody=null;FS.target=FS.calls.find(c=>c.type!=='bolo')||null;earnF('tax',300);M.addXP(40);FS.score+=15;me('피의자 인계 완료. 순찰 복귀.');s.stats.solved++;s.today.solved++;M.sfx('fanfare');
