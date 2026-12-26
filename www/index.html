@@ -99,7 +99,7 @@ button{border:0;background:none;cursor:pointer;padding:0}
 .toast.good{border-color:var(--g)}.toast.bad{border-color:var(--r)}.toast.warn{border-color:var(--y)}
 @keyframes tin{from{transform:translateY(10px);opacity:0}}
 
-#hq3{position:fixed;inset:0;z-index:15;background:#9ccbee}#hq3c{position:absolute;inset:0}#hq3bar{position:absolute;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px;align-items:center;font-family:'Do Hyeon';font-size:17px;color:#fff}#hq3hdr{background:rgba(16,24,60,.85);border:2px solid #f5c518;border-radius:12px;padding:6px 12px}
+#hq3{position:absolute;inset:0;background:#9ccbee}#hq3c{position:absolute;inset:0}#hq3bar{position:absolute;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px;align-items:center;font-family:'Do Hyeon';font-size:17px;color:#fff}#hq3hdr{background:rgba(16,24,60,.85);border:2px solid #f5c518;border-radius:12px;padding:6px 12px}
 .cpop{position:fixed;transform:translateX(-50%);z-index:40;pointer-events:none;font-family:'Do Hyeon';font-size:20px;color:#ffe066;text-shadow:0 2px 0 #6a4a00,0 0 8px rgba(255,200,40,.6);animation:cpop 1.3s ease-out forwards}
 .cpop::before{content:'🪙 '}
 @keyframes cpop{0%{opacity:0;transform:translate(-50%,6px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}30%{transform:translate(-50%,-4px) scale(1)}100%{opacity:0;transform:translate(-50%,-34px)}}
@@ -109,9 +109,10 @@ button{border:0;background:none;cursor:pointer;padding:0}
 #mc.pop{animation:mpop .22s cubic-bezier(.3,1.5,.6,1)}
 @keyframes mpop{from{transform:scale(.86);opacity:.2}to{transform:scale(1);opacity:1}}
 .opt{transition:transform .08s,filter .08s}.opt:active{transform:scale(.97);filter:brightness(1.15)}
+#side{display:grid!important;grid-template-columns:repeat(2,50px);gap:5px!important;direction:rtl}#side button{direction:ltr;width:50px!important;min-height:44px!important;font-size:13px!important;line-height:1.15}
 #side button{transition:transform .08s}#side button:active{transform:scale(.92)}
 </style>
-<div id="hq3" hidden><div id="hq3c"></div><div id="hq3bar"><span id="hq3hdr"></span><span style="flex:1"></span><button class="btn" data-a="ops" style="min-height:36px;padding:4px 12px">🏢</button><button class="btn red" data-a="hq3close" style="min-height:36px;padding:4px 14px">✕</button></div></div>
+<div id="hq3" hidden><div id="hq3c"></div></div>
 <section id="alerts"><button class="altog" data-a="altoggle">신고 <b id="alN">0</b></button><div id="alL"></div></section>
 <nav id="side">
 <button data-a="shop" style="background:#5a2a7a;border-color:#c07aff">💎<br>상점</button>
@@ -187,7 +188,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 .opt{text-align:left;background:var(--pn2);border:2px solid var(--ln);border-radius:8px;padding:10px 12px;min-height:46px}
 .opt small{display:block;color:var(--mut);font-size:13px}
 .say{display:flex;gap:12px;align-items:flex-end}
-.say .bub{background:#f3f5fb;color:#141a33;border-radius:10px;padding:10px 12px;flex:1;font-size:16px}
+.say .bub{pointer-events:none;background:#f3f5fb;color:#141a33;border-radius:10px;padding:10px 12px;flex:1;font-size:16px}
 .say .who{font-family:'Do Hyeon';font-size:16px;color:var(--y)}
 .big{font-family:'Do Hyeon';font-size:32px;line-height:1}
 .ok{color:var(--g)}.ng{color:var(--r)}
@@ -271,7 +272,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'1.68.0',date:'2026-12-27',time:'01:30',build:'081'};
+const VER={v:'1.69.0',date:'2026-12-27',time:'02:40',build:'082'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1218,7 +1219,7 @@ function act(a,ds){
  case 'shop':shopModal();break;
 case 'dig':digModal();break;
 case 'ops':opsModal();break;
-case 'hq3':RT.hq3=1;import('./hq3d.js').then(m=>{window.HQM=m;m.openHQ({S:()=>S,ops:opsS,flow:opsFlow,rate:opsRate,OSTG,hdr:()=>{const f=opsFlow();return `🏢 ${fmt(f.inc)}/h · 💎 ${S.gems||0}`},dept:id=>{RT.opsTab='pipe';opsModal('pipe')}})}).catch(e=>{RT.hq3=0;toast('3D: '+e.message,'warn')});break;
+case 'hq3':if(RT.hq3){RT.hq3=0;window.HQM&&HQM.closeHQ();try{localStorage.setItem('mumu_view','2d')}catch(e){}hq3Btn();break}try{localStorage.setItem('mumu_view','3d')}catch(e){}RT.hq3=1;hq3Btn();import('./hq3d.js').then(m=>{window.HQM=m;m.openHQ({S:()=>S,ops:opsS,flow:opsFlow,rate:opsRate,OSTG,hdr:()=>{const f=opsFlow();return `🏢 ${fmt(f.inc)}/h · 💎 ${S.gems||0}`},dept:id=>{RT.opsTab='pipe';opsModal('pipe')}})}).catch(e=>{RT.hq3=0;hq3Btn();if(!ds.auto)toast('3D: '+e.message,'warn')});break;
 case 'hq3close':RT.hq3=0;window.HQM&&HQM.closeHQ();break;case 'opstab':case 'opshire':case 'opslv':case 'opsrush':case 'opsboost':case 'opsdist':case 'opspack':case 'opspack10':opsAct(a,ds.v);break;
 case 'digtab':case 'digsite':case 'digtool':case 'dignew':case 'digen':case 'diglab':case 'digrush':case 'diglabup':case 'digmus':case 'digdq':case 'digdqall':digAct(a,ds.v);break;
 case 'offx2':if((S.gems||0)<5){toast('💎 보석이 부족해요','warn')}else if(RT.offG){S.gems-=5;earn(RT.offG);toast(`💰 두 배 보상! 예산 +${fmt(RT.offG)}`,'ok');RT.offG=0;save();hud();closeModal()}break;
@@ -1236,8 +1237,8 @@ case 'vault':{const lv=S.vault||0,cost=Math.round(2000*Math.pow(2.2,lv));if(lv>=
  case 'stats':statsModal();break;
  case 'stage':{const n=STAGES[S.stage+1];openModal(`<h3 class="dh">경찰서 평가</h3><p class="big">${STAGES[S.stage][0]}</p><p>평가 점수 ${fmt(S.xp)}${n?` / 다음 단계 ${n[0]}까지 ${fmt(n[1])}`:' · 최고 단계'}</p>${n?`<div class="bar"><span style="width:${S.xp/n[1]*100}%;background:var(--y)"></span></div>`:''}<p class="mut">사건 해결, 시설 건설·업그레이드, 연구, 스토리로 평가 점수가 쌓입니다. 체포 실적이 아니라 시민 만족과 치안이 핵심입니다.</p><div class="lst">${STAGES.map((s,i)=>`<div class="pick"><span style="flex:1">${i+1}. ${s[0]}</span><span class="tag">${i<=S.stage?'달성':fmt(s[1])}</span></div>`).join('')}</div><div class="row"><button class="btn" data-a="mclose">닫기</button></div>`);break}
  case 'speed':S.set.speed=[1,2,3,0][([1,2,3,0].indexOf(S.set.speed)+1)%4];hud();break;
- case 'zin':zoomAt(Z*1.25,W/2,H/2);break;
- case 'zout':zoomAt(Z/1.25,W/2,H/2);break;
+ case 'zin':if(RT.hq3&&window.HQM){HQM.zoom(.8);break}zoomAt(Z*1.25,W/2,H/2);break;
+ case 'zout':if(RT.hq3&&window.HQM){HQM.zoom(1.25);break}zoomAt(Z/1.25,W/2,H/2);break;
  case 'altoggle':RT.alOpen=!RT.alOpen;RT.alKey='';alerts();break;
  case 'mumu':mumuModal();break;
  case 'pat':if(S.mumu.cdP<=0){S.mumu.cdP=90;S.mumu.pats++;S.off.forEach(o=>{o.morale=clamp(o.morale+6,0,100);o.happy=4});sfx('bark');toast('무무: 왈! 모두 기운이 났어요','good');badges();mumuModal()}break;
@@ -1441,6 +1442,7 @@ function opsAct(a,v){const o=opsS(),now=Date.now();
   save();hud();openModal(`<h3 class="dh">🃏 요원 모집 결과</h3><div style="display:grid;grid-template-columns:repeat(${n===1?1:2},1fr);gap:5px">${got.map(cd=>`<div class="card" style="padding:8px;border:2px solid ${ORC[cd.r]};text-align:center;animation:mpop .3s"><b style="color:${ORC[cd.r]}">${cd.r==='L'?'★★★ 전설':cd.r==='R'?'★★ 희귀':'★ 일반'}</b><div>${cd.n}</div><small class="mut">Lv.${o.cards[cd.id]}</small></div>`).join('')}</div><div class="row"><button class="btn pri" data-a="opstab" data-v="card">확인</button></div>`);return}
  save();hud();opsModal()}
 setInterval(()=>{try{opsTick()}catch(e){}},1000);
+function hq3Btn(){const b=document.querySelector('#side [data-a=hq3]');if(b)b.innerHTML=RT.hq3?'🗺<br>2D':'🏙<br>3D'}
 function offline(){
  const sec=(Date.now()-(S.last||Date.now()))/1000;if(sec<120)return;
  const cap=8+(S.vault||0)*4,hrs=Math.min(cap,sec/3600),g=Math.round(hrs*(40+S.stage*20+S.sat*.4)*(1+(S.vault||0)*.15));RT.offG=g;
@@ -1451,6 +1453,7 @@ function start2(){
  $('title').hidden=true;audioInit();started=true;
  if(pending){S=pending;pending=null;S.off.forEach(o=>{if(o.state!=='out')goPost(o)});centerCam();setVol();offline()}else{newGame();setVol()}
  hud();alerts();badges();setTimeout(()=>{try{dailyGem()}catch(e){}},2500);
+ try{if(localStorage.getItem('mumu_view')!=='2d'&&location.protocol!=='file:')setTimeout(()=>{if(!RT.hq3)act('hq3',{auto:1})},300)}catch(e){}
 }
 function boot(data){
  resize();
