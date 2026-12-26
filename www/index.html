@@ -99,6 +99,7 @@ button{border:0;background:none;cursor:pointer;padding:0}
 .toast.good{border-color:var(--g)}.toast.bad{border-color:var(--r)}.toast.warn{border-color:var(--y)}
 @keyframes tin{from{transform:translateY(10px);opacity:0}}
 
+#hq3{position:fixed;inset:0;z-index:15;background:#9ccbee}#hq3c{position:absolute;inset:0}#hq3bar{position:absolute;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px;align-items:center;font-family:'Do Hyeon';font-size:17px;color:#fff}#hq3hdr{background:rgba(16,24,60,.85);border:2px solid #f5c518;border-radius:12px;padding:6px 12px}
 .cpop{position:fixed;transform:translateX(-50%);z-index:40;pointer-events:none;font-family:'Do Hyeon';font-size:20px;color:#ffe066;text-shadow:0 2px 0 #6a4a00,0 0 8px rgba(255,200,40,.6);animation:cpop 1.3s ease-out forwards}
 .cpop::before{content:'🪙 '}
 @keyframes cpop{0%{opacity:0;transform:translate(-50%,6px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}30%{transform:translate(-50%,-4px) scale(1)}100%{opacity:0;transform:translate(-50%,-34px)}}
@@ -110,12 +111,14 @@ button{border:0;background:none;cursor:pointer;padding:0}
 .opt{transition:transform .08s,filter .08s}.opt:active{transform:scale(.97);filter:brightness(1.15)}
 #side button{transition:transform .08s}#side button:active{transform:scale(.92)}
 </style>
+<div id="hq3" hidden><div id="hq3c"></div><div id="hq3bar"><span id="hq3hdr"></span><span style="flex:1"></span><button class="btn" data-a="ops" style="min-height:36px;padding:4px 12px">🏢</button><button class="btn red" data-a="hq3close" style="min-height:36px;padding:4px 14px">✕</button></div></div>
 <section id="alerts"><button class="altog" data-a="altoggle">신고 <b id="alN">0</b></button><div id="alL"></div></section>
 <nav id="side">
 <button data-a="shop" style="background:#5a2a7a;border-color:#c07aff">💎<br>상점</button>
 <button data-a="quests">퀘스트<s id="bdQ"></s></button>
 <button data-a="ach">업적<s id="bdA"></s></button>
 <button data-a="events">이벤트<s id="bdE"></s></button>
+<button data-a="hq3" style="background:linear-gradient(180deg,#3a7ad8,#1d3a8a);border-color:#8ac0ff">🏙<br>3D</button>
 <button data-a="ops" style="background:#1d5a4a;border-color:#4ad8a0">🏢<br>운영</button>
 <button data-a="dig" style="background:#5a4a2a;border-color:#d8b060">🔍<br>감식</button>
 <button data-a="stats">통계</button>
@@ -268,7 +271,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'1.67.0',date:'2026-12-27',time:'00:40',build:'080'};
+const VER={v:'1.68.0',date:'2026-12-27',time:'01:30',build:'081'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -705,6 +708,7 @@ function mgmtPost(bw,bh,T,night){
  const k=bw+'x'+bh;if(MVK!==k){MVK=k;MVG=document.createElement('canvas');MVG.width=bw;MVG.height=bh;const z=MVG.getContext('2d'),g=z.createRadialGradient(bw/2,bh/2,Math.min(bw,bh)*.38,bw/2,bh/2,Math.hypot(bw,bh)*.6);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(4,8,24,.38)');z.fillStyle=g;z.fillRect(0,0,bw,bh)}
  b.drawImage(MVG,0,0)}
 function render(){
+ if(RT.hq3)return;
  const T=RT.t,bw=Math.ceil(W/Z),bh=Math.ceil(H/Z),HW=Math.ceil(W*DPR),HH=Math.ceil(H*DPR);
  if(buf.width!==HW||buf.height!==HH){buf.width=HW;buf.height=HH}b.setTransform(Z*DPR,0,0,Z*DPR,0,0);b.imageSmoothingEnabled=false;
  cx=Math.round(camX);cy=Math.round(camY);
@@ -1213,7 +1217,9 @@ function act(a,ds){
  case 'quests':listModal('q');break;
  case 'shop':shopModal();break;
 case 'dig':digModal();break;
-case 'ops':opsModal();break;case 'opstab':case 'opshire':case 'opslv':case 'opsrush':case 'opsboost':case 'opsdist':case 'opspack':case 'opspack10':opsAct(a,ds.v);break;
+case 'ops':opsModal();break;
+case 'hq3':RT.hq3=1;import('./hq3d.js').then(m=>{window.HQM=m;m.openHQ({S:()=>S,ops:opsS,flow:opsFlow,rate:opsRate,OSTG,hdr:()=>{const f=opsFlow();return `🏢 ${fmt(f.inc)}/h · 💎 ${S.gems||0}`},dept:id=>{RT.opsTab='pipe';opsModal('pipe')}})}).catch(e=>{RT.hq3=0;toast('3D: '+e.message,'warn')});break;
+case 'hq3close':RT.hq3=0;window.HQM&&HQM.closeHQ();break;case 'opstab':case 'opshire':case 'opslv':case 'opsrush':case 'opsboost':case 'opsdist':case 'opspack':case 'opspack10':opsAct(a,ds.v);break;
 case 'digtab':case 'digsite':case 'digtool':case 'dignew':case 'digen':case 'diglab':case 'digrush':case 'diglabup':case 'digmus':case 'digdq':case 'digdqall':digAct(a,ds.v);break;
 case 'offx2':if((S.gems||0)<5){toast('💎 보석이 부족해요','warn')}else if(RT.offG){S.gems-=5;earn(RT.offG);toast(`💰 두 배 보상! 예산 +${fmt(RT.offG)}`,'ok');RT.offG=0;save();hud();closeModal()}break;
 case 'vault':{const lv=S.vault||0,cost=Math.round(2000*Math.pow(2.2,lv));if(lv>=6)break;if(S.budget<cost){toast('예산이 부족해요','warn')}else{S.budget-=cost;S.vault=lv+1;save();hud();toast(`🏦 금고 Lv.${lv+1} — 자리 비움 보상 최대 ${8+(lv+1)*4}시간`,'ok');shopModal()}}break;
