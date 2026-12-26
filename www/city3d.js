@@ -1,5 +1,6 @@
 // MUMU 3D City — renders the live field simulation (roads, buildings, traffic, pedestrians, player) in 3D with three.js
 import * as THREE from './three.module.min.js';
+import {makeCop,animCop} from './cop3d.js';
 
 let F=null,on=false,ren,scene,cam,raf=0,clock,host,cvs,hemi,sun,ground,gCan,gTex,gO={x:-1e9,y:-1e9},bld=new Map(),facTex=null,roofMats=new Map();
 let carBody,carCab,carBar,carWin,pedBody,pedHead,pedLeg,plGrp,plCar,IM={},trees=null,lamps=null,beacon=null,navArrow=null,tgtLabel=null,tgtTxt='';const MAXC=90,MAXP=160,GS=2048;
@@ -31,10 +32,7 @@ function initPools(){
  mk('rider',new THREE.CylinderGeometry(2.2,2.4,7,8),std(0x2a2d36),40);mk('helmet',new THREE.SphereGeometry(2.4,10,8),std(0xffffff),40);
  pedBody=IMk(new THREE.CylinderGeometry(2.6,2.9,8,8),std(0xffffff),MAXP);pedHead=IMk(new THREE.SphereGeometry(2.4,10,8),std(0xf0c8a0),MAXP);pedLeg=IMk(box(4.6,5,2.4),std(0x2a2d36),MAXP);
  for(const m of [pedBody,pedHead,pedLeg]){m.castShadow=true;m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m)}
- plGrp=new THREE.Group();const nb=new THREE.MeshStandardMaterial({color:0x23336e,roughness:.6});const b=new THREE.Mesh(new THREE.CylinderGeometry(3,3.2,9,10),nb);b.position.y=8;const lg=new THREE.Mesh(box(5,5,2.6),new THREE.MeshStandardMaterial({color:0x1c2650}));lg.position.y=2.5;
- const hd=new THREE.Mesh(new THREE.SphereGeometry(2.6,12,10),new THREE.MeshStandardMaterial({color:0xf0c8a0}));hd.position.y=15;const cp=new THREE.Mesh(box(5.6,1.6,5.6),new THREE.MeshStandardMaterial({color:JOS?0x111111:0x1a2350}));cp.position.y=17.4;
- const vest=new THREE.Mesh(new THREE.CylinderGeometry(3.15,3.3,4,10),new THREE.MeshStandardMaterial({color:JOS?0x2b2f3a:0xc8e04a}));vest.position.y=10;const ring=new THREE.Mesh(new THREE.RingGeometry(6,7.5,24),new THREE.MeshBasicMaterial({color:0xffd23a,transparent:true,opacity:.8}));ring.rotation.x=-Math.PI/2;ring.position.y=.6;
- for(const m of [b,lg,hd,cp,vest]){m.castShadow=true;plGrp.add(m)}plGrp.add(ring);scene.add(plGrp)}
+ plGrp=new THREE.Group();const cop=makeCop({role:'patrol',joseon:JOS});cop.scale.setScalar(7.4);plGrp.add(cop);plGrp.userData.cop=cop;const ring=new THREE.Mesh(new THREE.RingGeometry(7,8.6,28),new THREE.MeshBasicMaterial({color:0xffd23a,transparent:true,opacity:.8}));ring.rotation.x=-Math.PI/2;ring.position.y=.6;plGrp.add(ring);scene.add(plGrp)}
 function groundUpdate(px,py){const G=F._G(),MP=G.width;if(Math.abs(px-(gO.x+GS/2))<520&&Math.abs(py-(gO.y+GS/2))<520&&gTex)return;
  gO.x=Math.max(0,Math.min(MP-GS,Math.round(px-GS/2)));gO.y=Math.max(0,Math.min(MP-GS,Math.round(py-GS/2)));
  const g=gCan.getContext('2d');g.fillStyle='#3d6b48';g.fillRect(0,0,GS,GS);g.drawImage(G,gO.x,gO.y,GS,GS,0,0,GS,GS);gTex.needsUpdate=true;ground.position.set(gO.x+GS/2,0,gO.y+GS/2);buildProps();buildWater()}
@@ -214,7 +212,7 @@ function gqTick(dt){const G=window.GQ;if(!G)return;fpsAcc+=dt;fpsN++;if(fpsAcc>=
 let camP=new THREE.Vector3(),camL=new THREE.Vector3(),first=true;
 function frame(){raf=requestAnimationFrame(frame);if(!on)return;if(host.hidden)return;const FS=F.FS,PL=F.PL,T=FS.t||0;if(F.inside&&F.inside()){try{drawInterior(PL,T)}catch(e){console.error(e)}return}
  const GQq=gqApply(ren,[sun,iLight]);gqTick(clock?clock.getDelta():1/60);QR=GQq.rad;QP=GQq.peds;const tx=PL.car?PL.car.x:PL.x,ty=PL.car?PL.car.y:PL.y;groundUpdate(tx,ty);syncBld(tx,ty);syncCars(tx,ty,T);syncPeds(tx,ty,T);syncTarget(tx,ty,T);syncDog();syncBoats(tx,ty,T);const WXS=syncWeather(tx,ty,1/60);if(wTex){wTex.offset.x=(T*.012)%1;wTex.offset.y=(T*.007)%1}if(((T*10)|0)%3===0)syncSignals();if(lamps){const nt=F.night?F.night():0;lamps.h.material.color.set(nt>.15?(JOS?0xff9a4a:0xfff0c0):(JOS?0xa83a2a:0x9a9a8a))}
- plGrp.visible=!PL.car&&!PL.boat;plGrp.position.set(PL.x,0,PL.y);plGrp.rotation.y=-(PL.ang||0);
+ plGrp.visible=!PL.car&&!PL.boat;{const lx=plGrp.position.x,lz=plGrp.position.z,mv=Math.hypot(PL.x-lx,PL.y-lz)>.15;plGrp.position.set(PL.x,0,PL.y);plGrp.rotation.y=Math.PI-(PL.ang||0);const cu=plGrp.userData.cop;if(cu){cu.userData.ph+=mv?.32:0;animCop(cu,cu.userData.ph,mv)}}
  const fz=F.fz?F.fz():1,sp=PL.car?Math.hypot(PL.car.vx||0,PL.car.vy||0):0,dist=(PL.car?330+Math.min(180,sp*.5):270)/fz;
  const want=new THREE.Vector3(tx,dist*1.05,ty+dist*.78),look=new THREE.Vector3(tx,0,ty-dist*.05);if(first){camP.copy(want);camL.copy(look);first=false}camP.lerp(want,.1);camL.lerp(look,.14);cam.position.copy(camP);cam.lookAt(camL);
  sun.position.set(tx+180,320,ty+120);sun.target.position.set(tx,0,ty);sun.target.updateMatrixWorld();
