@@ -3168,6 +3168,23 @@ function wxPanel(){const w=WX();FS.proc={kind:'result'};show(`<h3 class="dh">기
  <p class="mut">비·눈: 미끄러짐·사고 신고 증가 · 안개: 시야 감소 · 뇌우: 낙뢰 정전 → 신호기 고장 · 태풍·호우: 재난 신고 · 폭염: 온열질환 신고</p><div class="lst">${opt('close','닫기')}</div>`)}
 /* ---------- 구치소 일과 시뮬레이션 ---------- */
 function jailHour(){return (S().min||480)/60}
+function sunVec(){const h=jailHour();if(h<5.8||h>19.2)return null;const t=(h-6)/13,az=Math.PI*(t),el=Math.sin(Math.PI*clamp(t,0,1));const len=1/(Math.max(.12,el)+.28);return {dx:-Math.cos(az)*len,dy:-.55*len*Math.max(.25,1-el*.6),a:clamp(.26*Math.min(1,el*3+.2),.05,.26)}}
+function hull(P){P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];for(const p of P){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(let i=P.length-1;i>=0;i--){const p=P[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}up.pop();lo.pop();return lo.concat(up)}
+function drawBldShadows(vis,night){const sv=sunVec();const cloudy=/\uBE44|\uB208|\uD750\uB9BC|\uC548\uAC1C|\uD0DC\uD48D/.test(S().weather||'');
+ b.save();
+ if(sv&&!cloudy){b.fillStyle=`rgba(18,22,44,${(sv.a*(1-night)).toFixed(3)})`;b.beginPath();
+  for(const o of vis){const L=(JOS?(o.kind==='police'?3.2:1.7):Math.min(o.H,14))*7,dx=sv.dx*L,dy=sv.dy*L,x0=o.x-vx0,y0=o.y-vy0,x1=x0+o.w,y1=y0+o.h;
+   const h=hull([[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0+dx,y0+dy],[x1+dx,y0+dy],[x1+dx,y1+dy],[x0+dx,y1+dy]]);b.moveTo(h[0][0],h[0][1]);for(let i=1;i<h.length;i++)b.lineTo(h[i][0],h[i][1]);b.closePath()}
+  b.fill()}
+ for(let k=1;k<=4;k++){b.strokeStyle=`rgba(10,12,24,${(.07*(1-night*.5)).toFixed(3)})`;b.lineWidth=2;for(const o of vis)b.strokeRect(Math.round(o.x-vx0)-k*1.5,Math.round(o.y-vy0)-k*1.5,o.w+k*3,o.h+k*3)}
+ b.restore()}
+let VGc=null,VGk='';
+function drawGrade(bw,bh,night){const h=jailHour();let col=null,a=0;
+ if(h>=5&&h<7.5){col='255,150,110';a=.16*(1-Math.abs(h-6.2)/1.3)}else if(h>=16&&h<19.5){col='255,160,70';a=.2*(1-Math.abs(h-18)/2)}else if(h>=10&&h<15){col='200,225,255';a=.05}
+ if(col&&a>0){b.save();b.globalCompositeOperation='soft-light';b.fillStyle=`rgba(${col},${Math.max(0,a).toFixed(3)})`;b.fillRect(0,0,bw,bh);b.restore()}
+ const key=bw+'x'+bh;if(VGk!==key){VGk=key;VGc=document.createElement('canvas');VGc.width=bw;VGc.height=bh;const z=VGc.getContext('2d'),g=z.createRadialGradient(bw/2,bh/2,Math.min(bw,bh)*.35,bw/2,bh/2,Math.hypot(bw,bh)*.62);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(4,6,20,.42)');z.fillStyle=g;z.fillRect(0,0,bw,bh)}
+ b.drawImage(VGc,0,0)}
+
 function jailOpen(){const h=jailHour();return h>=6&&h<21}
 function jailAct(){const h=jailHour();return h<6||h>=21?'sleep':(h<7||(h>=12&&h<13)||(h>=18&&h<19))?'meal':(h<9)?'roll':(h<12||(h>=13&&h<15))?'work':(h<18)?'yard':'free'}
 const JACT={sleep:'취침',meal:'식사',roll:'점호·청소',work:'작업·직업훈련',yard:'운동 시간',free:'자유 시간'};
@@ -3882,6 +3899,7 @@ function render(){
  const K=.016;
  const vis=BLD.filter(o=>o.x<vx0+bw+160&&o.x+o.w>vx0-160&&o.y<vy0+bh+160&&o.y+o.h>vy0-160).sort((a,c)=>a.H-c.H);
  const night=M.dark();
+ drawBldShadows(vis,night);
  for(const o of vis){if(JOS){drawHanok(o,night);continue}const k=1+o.H*K*1.0,P=(x,y)=>[Math.round(camX+(x-camX)*k-vx0),Math.round(camY+(y-camY)*k-vy0)],Q=(x,y)=>[Math.round(x-vx0),Math.round(y-vy0)];
   const x0=o.x,y0=o.y,x1=o.x+o.w,y1=o.y+o.h;
   const b0=Q(x0,y0),b1=Q(x1,y0),b2=Q(x1,y1),b3=Q(x0,y1),r0=P(x0,y0),r1=P(x1,y0),r2=P(x1,y1),r3=P(x0,y1);
@@ -3941,6 +3959,7 @@ function render(){
   if(k==='황사'){b.fillStyle='rgba(205,170,95,.26)';b.fillRect(0,0,bw,bh)}
   if(k==='폭염'){b.fillStyle='rgba(255,180,80,.08)';b.fillRect(0,0,bw,bh);b.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<8;i++){const y=((i*53+T*12)%bh)|0;b.fillRect(0,y,bw,1)}}
   if(w.bolt){const X=w.bolt.x-vx0,Y=w.bolt.y-vy0;b.strokeStyle=`rgba(230,240,255,${w.bolt.t*2.5})`;b.lineWidth=2;b.beginPath();let x=X+rnd(-20,20),y=Y-260;b.moveTo(x,y);while(y<Y){x+=rnd(-14,14);y+=rnd(14,30);b.lineTo(x,Math.min(y,Y))}b.stroke()}}
+ drawGrade(bw,bh,night);
  drawDis(b,vx0,vy0,bw,bh);drawMiss(b,vx0,vy0,bw,bh);drawBikeRiders();drawBrawl();drawCoins();drawHot();drawCCTV();drawFlex();drawLook();drawCiv();drawDuty();drawCps();
  // night lights
  if(night>0){lx.globalCompositeOperation='source-over';lx.clearRect(0,0,bw,bh);lx.fillStyle=`rgba(4,8,30,${Math.min(.82,night*1.6)})`;lx.fillRect(0,0,bw,bh);lx.globalCompositeOperation='destination-out';
