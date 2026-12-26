@@ -47,7 +47,29 @@ function buildProps(){if(!trees){const tg=new THREE.CylinderGeometry(1.4,1.8,9,6
   tmp.position.set(x,15*sc,z);tmp.scale.set(sc,sc*1.1,sc);tmp.updateMatrix();trees.f.setMatrixAt(n,tmp.matrix);col.setHSL(.28+((h>>4)%10)/100,.45,.34+((h>>6)%10)/100);trees.f.setColorAt(n,col);n++}
  trees.t.count=trees.f.count=n;trees.t.instanceMatrix.needsUpdate=trees.f.instanceMatrix.needsUpdate=true;if(trees.f.instanceColor)trees.f.instanceColor.needsUpdate=true;
  let m=0;for(const l of F.LAMPS||[]){if(m>=500)break;if(l[0]<gO.x||l[1]<gO.y||l[0]>gO.x+GS||l[1]>gO.y+GS)continue;tmp.position.set(l[0],15,l[1]);tmp.rotation.set(0,0,0);tmp.scale.set(1,1,1);tmp.updateMatrix();lamps.p.setMatrixAt(m,tmp.matrix);tmp.position.set(l[0],30.5,l[1]);tmp.updateMatrix();lamps.h.setMatrixAt(m,tmp.matrix);m++}
- lamps.p.count=lamps.h.count=m;lamps.p.instanceMatrix.needsUpdate=lamps.h.instanceMatrix.needsUpdate=true}
+ lamps.p.count=lamps.h.count=m;lamps.p.instanceMatrix.needsUpdate=lamps.h.instanceMatrix.needsUpdate=true;buildStreet()}
+let SP=null,sigList=[];
+function buildStreet(){const std=c=>new THREE.MeshStandardMaterial({color:c,roughness:.7});
+ if(!SP){const mk=(geo,mat,n)=>{const m=IMk(geo,mat,n);m.castShadow=true;m.count=0;scene.add(m);return m};
+  SP={pole:mk(new THREE.CylinderGeometry(.6,.7,24,6),std(0x3a3f4a),400),head:mk(new THREE.BoxGeometry(3,8,3),std(0x16181e),400),lamp:mk(new THREE.BoxGeometry(2.2,2.2,3.4),new THREE.MeshBasicMaterial({color:0xffffff}),400),
+   roof:mk(new THREE.BoxGeometry(26,1.2,9),std(0x2a62c9),60),glass:mk(new THREE.BoxGeometry(24,10,.6),new THREE.MeshStandardMaterial({color:0x9ad0ff,transparent:true,opacity:.45,roughness:.1}),60),post:mk(new THREE.BoxGeometry(1,12,1),std(0xb8bcc4),240),
+   bench:mk(new THREE.BoxGeometry(12,1.2,4),std(0x8a5a34),400),leg:mk(new THREE.BoxGeometry(11,3,1),std(0x3a3f4a),400),hyd:mk(new THREE.CylinderGeometry(1.6,1.8,5,8),std(0xd03030),300),
+   sign:mk(new THREE.BoxGeometry(8,4,.6),std(0x2a50a8),200),tot:mk(new THREE.CylinderGeometry(2.2,2.6,20,8),std(0x8a6038),120),well:mk(new THREE.CylinderGeometry(6,6.4,4,12,1,true),std(0x8a8478),80)}}
+ const put2=(m,i,x,y,z,ry,sx=1,sy=1,sz=1,c)=>{tmp.position.set(x,y,z);tmp.rotation.set(0,ry,0);tmp.scale.set(sx,sy,sz);tmp.updateMatrix();m.setMatrixAt(i,tmp.matrix);if(c!==undefined){col.set(c);m.setColorAt(i,col)}};
+ const inR=(x,y)=>x>=gO.x&&y>=gO.y&&x<=gO.x+GS&&y<=gO.y+GS;const BW=F.BW,NB=F.NB;let np=0,nh=0,nr=0,ng=0,npo=0,nb=0,nl=0,ny=0,ns=0,nt=0,nw=0;sigList=[];
+ if(!JOS){for(let i=0;i<=NB;i++)for(let j=0;j<=NB;j++){const X0=i*BW,Y0=j*BW;for(const [x,y,v] of [[X0-5,Y0-5,1],[X0+169,Y0+169,1],[X0+169,Y0-5,0],[X0-5,Y0+169,0]]){if(!inR(x,y)||np>=400)continue;put2(SP.pole,np,x,12,y,0);put2(SP.head,np,x,26,y,v?0:Math.PI/2);put2(SP.lamp,np,x,26,y,v?0:Math.PI/2,1,1,1,'#333');sigList.push([np,i,j,!!v,x,y]);np++}
+   if(ns<200&&inR(X0+190,Y0+190)){put2(SP.post,npo++,X0+192,6,Y0+192,0,.6,1.6,.6);put2(SP.sign,ns++,X0+192,19,Y0+192,Math.PI/4,1,1,1,['#2a50a8','#2a8a4a','#d8a020'][(i+j)%3])}}
+  for(const st of F.BSTOPS||[]){if(nr>=60||!inR(st.sx,st.sy))continue;const ry=st.axis==='v'?Math.PI/2:0,ox=st.axis==='v'?(st.dir===0||st.dir===3?6:-6):0,oy=st.axis==='v'?0:(st.dir===0||st.dir===3?6:-6);
+   put2(SP.roof,nr,st.sx,13,st.sy,ry);put2(SP.glass,ng++,st.sx+ox*.6,6.5,st.sy+oy*.6,ry);for(const k of [-1,1]){const dx=st.axis==='v'?0:k*11.5,dy=st.axis==='v'?k*11.5:0;put2(SP.post,npo++,st.sx+dx,6,st.sy+dy,0)}put2(SP.bench,nb++,st.sx+ox*.2,3.2,st.sy+oy*.2,ry);put2(SP.leg,nl++,st.sx+ox*.2,1.5,st.sy+oy*.2,ry);nr++}}
+ const TT=F.TT,ti=F.ti,TS=F.TS||16,MT=F.MT;const x0=Math.max(0,gO.x/TS|0),y0=Math.max(0,gO.y/TS|0),x1=Math.min(MT-1,(gO.x+GS)/TS|0),y1=Math.min(MT-1,(gO.y+GS)/TS|0);
+ for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const t=TT[ti(tx,ty)],h=((tx*2654435761)^(ty*40503))>>>0,x=tx*TS+8,z=ty*TS+8;
+  if((t===2||t===4)&&h%100<3&&nb<400){put2(SP.bench,nb++,x,3.2,z,(h>>8)%2?0:Math.PI/2,1,1,1,JOS?'#7a5432':'#8a5a34');put2(SP.leg,nl++,x,1.5,z,(h>>8)%2?0:Math.PI/2)}
+  else if(t===1&&h%1000<9&&ny<300&&!JOS)put2(SP.hyd,ny++,x+((h>>4)%8)-4,2.5,z,0);
+  else if(JOS&&t===1&&h%1000<6&&nt<120){put2(SP.tot,nt++,x,10,z,(h%6),1,1,1,(h>>3)%2?'#8a6038':'#9a3a2a')}
+  else if(JOS&&(t===6||t===3)&&h%1000<10&&nw<80)put2(SP.well,nw++,x,2,z,0)}
+ const fin=(m,n)=>{m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true};
+ fin(SP.pole,np);fin(SP.head,np);fin(SP.lamp,np);fin(SP.roof,nr);fin(SP.glass,ng);fin(SP.post,npo);fin(SP.bench,nb);fin(SP.leg,nl);fin(SP.hyd,ny);fin(SP.sign,ns);fin(SP.tot,nt);fin(SP.well,nw)}
+function syncSignals(){if(!SP||!sigList.length||!F.sig)return;const C={g:'#3cf07a',y:'#ffcc33',r:'#ff4040'},Y={g:22.6,y:26,r:29.4};for(const [k,i,j,v,x,z] of sigList){const s=F.sig(i,j,v);tmp.position.set(x,Y[s],z);tmp.rotation.set(0,v?0:Math.PI/2,0);tmp.scale.set(1,1,1);tmp.updateMatrix();SP.lamp.setMatrixAt(k,tmp.matrix);col.set(C[s]);SP.lamp.setColorAt(k,col)}SP.lamp.instanceMatrix.needsUpdate=true;if(SP.lamp.instanceColor)SP.lamp.instanceColor.needsUpdate=true}
 function txtSprite(text,bg){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.font='bold 56px "Do Hyeon",sans-serif';const w=Math.min(500,g.measureText(text).width+60);g.fillStyle=bg||'rgba(16,24,60,.9)';g.beginPath();g.roundRect((512-w)/2,14,w,100,40);g.fill();g.strokeStyle='#f5c518';g.lineWidth=6;g.stroke();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,66);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.renderOrder=20;s.scale.set(96,24,1);return s}
 function syncTarget(tx,ty,T){const t=F.target?F.target():null;if(!beacon){beacon=new THREE.Group();const beam=new THREE.Mesh(new THREE.CylinderGeometry(9,9,260,16,1,true),new THREE.MeshBasicMaterial({color:0xffd23a,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));beam.position.y=130;beacon.add(beam);
@@ -126,7 +148,7 @@ let dog=null;function syncDog(){if(!dog){dog=new THREE.Group();const w=new THREE
  const on=F.mumuOn&&F.mumuOn()&&!F.PL.car;dog.visible=!!on;if(!on)return;const MU=F.MU;dog.position.set(MU.x,0,MU.y);dog.rotation.y=-(MU.ang||0);const tl=dog.getObjectByName('tail');tl.rotation.y=Math.sin((F.FS.t||0)*14)*.6}
 let camP=new THREE.Vector3(),camL=new THREE.Vector3(),first=true;
 function frame(){raf=requestAnimationFrame(frame);if(!on)return;if(host.hidden)return;const FS=F.FS,PL=F.PL,T=FS.t||0;if(F.inside&&F.inside()){try{drawInterior(PL,T)}catch(e){console.error(e)}return}
- const tx=PL.car?PL.car.x:PL.x,ty=PL.car?PL.car.y:PL.y;groundUpdate(tx,ty);syncBld(tx,ty);syncCars(tx,ty,T);syncPeds(tx,ty,T);syncTarget(tx,ty,T);syncDog();if(lamps){const nt=F.night?F.night():0;lamps.h.material.color.set(nt>.15?(JOS?0xff9a4a:0xfff0c0):(JOS?0xa83a2a:0x9a9a8a))}
+ const tx=PL.car?PL.car.x:PL.x,ty=PL.car?PL.car.y:PL.y;groundUpdate(tx,ty);syncBld(tx,ty);syncCars(tx,ty,T);syncPeds(tx,ty,T);syncTarget(tx,ty,T);syncDog();if(((T*10)|0)%3===0)syncSignals();if(lamps){const nt=F.night?F.night():0;lamps.h.material.color.set(nt>.15?(JOS?0xff9a4a:0xfff0c0):(JOS?0xa83a2a:0x9a9a8a))}
  plGrp.visible=!PL.car&&!PL.boat;plGrp.position.set(PL.x,0,PL.y);plGrp.rotation.y=-(PL.ang||0);
  const fz=F.fz?F.fz():1,sp=PL.car?Math.hypot(PL.car.vx||0,PL.car.vy||0):0,dist=(PL.car?330+Math.min(180,sp*.5):270)/fz;
  const want=new THREE.Vector3(tx,dist*1.05,ty+dist*.78),look=new THREE.Vector3(tx,0,ty-dist*.05);if(first){camP.copy(want);camL.copy(look);first=false}camP.lerp(want,.1);camL.lerp(look,.14);cam.position.copy(camP);cam.lookAt(camL);
