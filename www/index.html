@@ -105,6 +105,7 @@ button{border:0;background:none;cursor:pointer;padding:0}
 <button data-a="quests">퀘스트<s id="bdQ"></s></button>
 <button data-a="ach">업적<s id="bdA"></s></button>
 <button data-a="events">이벤트<s id="bdE"></s></button>
+<button data-a="dig" style="background:#5a4a2a;border-color:#d8b060">🔍<br>감식</button>
 <button data-a="stats">통계</button>
 <button data-a="mumu">무무</button>
 <button data-a="field" style="background:#7a1c1c;border-color:var(--r)">현장<br>출동</button>
@@ -255,7 +256,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'1.63.0',date:'2026-12-26',time:'19:10',build:'076'};
+const VER={v:'1.64.0',date:'2026-12-26',time:'22:30',build:'077'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -985,6 +986,7 @@ function gem(n,why){S.gems=(S.gems||0)+n;if(n>0)toast(`💎 보석 +${n}${why?' 
 function dailyGem(){const d=new Date().toISOString().slice(0,10);if(S.daily!==d){S.daily=d;gem(20,'오늘의 출석 보상')}}
 function shopModal(){S.items=S.items||{};openModal(`<h3 class="dh">💎 경찰청 상점</h3><p class="mut">보유 보석 <b style="color:#d9a6ff">💎 ${S.gems||0}</b> · 출석·사건 해결·판결·마피아 소탕으로 보석을 모을 수 있어요</p>
  <div class="lst">${SHOP.map(it=>{const own=it.once&&S.items[it.id];return `<button class="opt" data-a="buy" data-v="${it.id}" ${own?'disabled':''}><b>${it.i} ${it.n} ${own?'(보유 중)':`— 💎 ${it.c}`}</b><small>${it.d}</small></button>`}).join('')}</div>
+ <h3 class="dh" style="margin-top:12px">🏦 금고 (자리 비움 보상)</h3>${(()=>{const lv=S.vault||0,cost=Math.round(2000*Math.pow(2.2,lv));return `<div class="lst"><button class="opt" data-a="vault" ${lv>=6?'disabled':''}><b>🏦 금고 Lv.${lv} → ${lv>=6?'최대':'Lv.'+(lv+1)} ${lv>=6?'':'— 예산 '+fmt(cost)}</b><small>자리를 비운 동안 최대 ${8+lv*4}시간 · 수익 +${lv*15}%${lv<6?` → ${8+(lv+1)*4}시간 · +${(lv+1)*15}%`:''}</small></button></div>`})()}
  <h3 class="dh" style="margin-top:12px">💳 보석 충전</h3><p class="mut">현금 결제는 구글 플레이 결제 연동 후 열립니다.</p>
  <div class="lst">${PAID.map(p=>`<button class="opt" data-a="paid" style="opacity:.55"><b>${p[0]} — ${p[1]}</b><small>준비 중</small></button>`).join('')}</div>
  <div class="lst"><button class="opt" data-a="mclose"><b>닫기</b></button></div>`)}
@@ -1180,6 +1182,10 @@ function act(a,ds){
  case 'research':{const r=RES.find(x=>x.id===id);if(!r||S.res[id]||r.st>S.stage)break;if(spend(r.c)){S.res[id]=true;sfx('coin');toast(`연구 완료: ${r.n}`,'good');addXP(40);fillSheet()}break}
  case 'quests':listModal('q');break;
  case 'shop':shopModal();break;
+case 'dig':digModal();break;case 'digtool':digSync().tool=ds.v;digModal();break;case 'dignew':S.dig.board=digBoard();save();digModal();break;case 'digalb':digAlbum();break;
+case 'digen':if((S.gems||0)<5){toast('💎 보석이 부족해요','warn')}else{S.gems-=5;digSync().en=DIGMAX;save();hud();digModal()}break;
+case 'offx2':if((S.gems||0)<5){toast('💎 보석이 부족해요','warn')}else if(RT.offG){S.gems-=5;earn(RT.offG);toast(`💰 두 배 보상! 예산 +${fmt(RT.offG)}`,'ok');RT.offG=0;save();hud();closeModal()}break;
+case 'vault':{const lv=S.vault||0,cost=Math.round(2000*Math.pow(2.2,lv));if(lv>=6)break;if(S.budget<cost){toast('예산이 부족해요','warn')}else{S.budget-=cost;S.vault=lv+1;save();hud();toast(`🏦 금고 Lv.${lv+1} — 자리 비움 보상 최대 ${8+(lv+1)*4}시간`,'ok');shopModal()}}break;
  case 'buy':shopBuy(ds.v);break;
  case 'paid':toast('💳 현금 결제는 구글 플레이 결제 연동 후 열립니다 — 지금은 게임 안에서 보석을 모아 주세요','warn');break;
  case 'ach':listModal('a');break;
@@ -1259,11 +1265,51 @@ function newGame(){
 }
 function centerCam(){Z=W<600?2.8:3.4;const p=[(10-10)*16,(10.5+10)*8];camX=p[0]-W/2/Z;camY=p[1]-H/2/Z}
 let started=false,pending=null;
+/* ===== 현장 감식 미니게임 + 금고(오프라인 수익) ===== */
+const DIGI=[{id:'shell',n:'탄피',e:'🔸',w:1,h:1,v:60,r:10},{id:'key',n:'열쇠',e:'🔑',w:1,h:1,v:80,r:9},{id:'usb',n:'USB',e:'💾',w:1,h:1,v:120,r:7},{id:'phone',n:'휴대폰',e:'📱',w:1,h:2,v:180,r:7},{id:'knife',n:'흉기',e:'🔪',w:1,h:3,v:260,r:5},{id:'wallet',n:'지갑',e:'👛',w:2,h:2,v:220,r:6},{id:'ledger',n:'비밀 장부',e:'📒',w:2,h:2,v:400,r:3},{id:'gold',n:'금괴',e:'🪙',w:2,h:1,v:500,r:2},{id:'gun',n:'권총',e:'🔫',w:2,h:2,v:700,r:1}];
+const DIGMAX=30,DIGREG=300000;
+function digSync(){S.dig=S.dig||{en:DIGMAX,last:Date.now(),found:{},n:0,tool:'b',set:0};const d=S.dig,now=Date.now(),add=Math.floor((now-d.last)/DIGREG);if(add>0){d.en=Math.min(DIGMAX,d.en+add);d.last+=add*DIGREG}if(d.en>=DIGMAX)d.last=now;if(!d.board)d.board=digBoard();return d}
+function digBoard(){const C=7,R=9,g={C,R,d:[],cell:[],it:[]};for(let i=0;i<C*R;i++){g.d.push(1+(Math.random()*3|0));g.cell.push(-1)}
+ const n=3+(Math.random()*2|0),tot=DIGI.reduce((a,t)=>a+t.r,0);
+ for(let k=0;k<n;k++){let x=Math.random()*tot,t=DIGI[0];for(const q of DIGI){x-=q.r;if(x<=0){t=q;break}}
+  for(let a=0;a<40;a++){const rot=Math.random()<.5,w=rot?t.h:t.w,h=rot?t.w:t.h,cx=Math.random()*(C-w+1)|0,cy=Math.random()*(R-h+1)|0;let ok=true;
+   for(let yy=0;yy<h&&ok;yy++)for(let xx=0;xx<w;xx++)if(g.cell[(cy+yy)*C+cx+xx]>=0){ok=false;break}
+   if(!ok)continue;const id=g.it.length;g.it.push({t:t.id,x:cx,y:cy,w,h,dmg:0,got:0});for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)g.cell[(cy+yy)*C+cx+xx]=id;break}}
+ return g}
+function digModal(){const d=digSync();const g=d.board,left=g.it.filter(i=>!i.got).length,mins=d.en>=DIGMAX?0:Math.ceil((DIGREG-(Date.now()-d.last))/60000);
+ openModal(`<h3 class="dh">🔍 현장 감식</h3><p class="mut">흙과 잔해를 걷어내 숨은 증거를 찾으세요. 붓은 1칸, 망치는 넓게 파지만 드러난 증거를 망가뜨릴 수 있어요.</p>
+ <div class="row" style="justify-content:space-between;align-items:center"><b>⚡ ${d.en}/${DIGMAX}${mins?` <span class="mut">(+1까지 ${mins}분)</span>`:''}</b><span class="mut">남은 증거 ${left}개</span></div>
+ <canvas id="digC" width="280" height="360" style="display:block;margin:6px auto;border-radius:8px;touch-action:none;max-width:100%"></canvas>
+ <div class="row" style="justify-content:center"><button class="btn ${d.tool==='b'?'pri':''}" data-a="digtool" data-v="b">🖌 붓 (⚡1)</button><button class="btn ${d.tool==='h'?'pri':''}" data-a="digtool" data-v="h">🔨 망치 (⚡2)</button></div>
+ <div class="row" style="justify-content:center">${left?'':'<button class="btn pri" data-a="dignew">🚓 새 현장으로</button>'}<button class="btn" data-a="digen">💎5 ⚡ 충전</button><button class="btn" data-a="digalb">📁 증거 도감</button><button class="btn" data-a="mclose">닫기</button></div>`);
+ digDraw();const c=$('digC');c.onpointerdown=ev=>{const r=c.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*280/40|0,y=(ev.clientY-r.top)/r.height*360/40|0;digHit(x,y)}}
+function digDraw(){const c=$('digC');if(!c)return;const z=c.getContext('2d'),g=S.dig.board,SZ=40;z.clearRect(0,0,280,360);
+ for(let y=0;y<g.R;y++)for(let x=0;x<g.C;x++){const i=y*g.C+x,dp=g.d[i],it=g.cell[i];
+  z.fillStyle=it>=0?'#6a5a48':'#7a6a56';z.fillRect(x*SZ,y*SZ,SZ,SZ);
+  if(it>=0&&dp===0){const o=g.it[it];z.fillStyle=o.got?'#3a6a4a':o.dmg?'#8a5a3a':'#c8b890';z.fillRect(x*SZ+2,y*SZ+2,SZ-4,SZ-4)}
+  if(dp>0){z.fillStyle=['','#a8875e','#8a6a44','#5e4a34'][dp];z.fillRect(x*SZ+1,y*SZ+1,SZ-2,SZ-2);z.fillStyle='rgba(0,0,0,.12)';for(let k=0;k<5;k++)z.fillRect(x*SZ+((x*7+y*3+k*11)%34)+2,y*SZ+((x*5+y*9+k*7)%34)+2,3,2);if(dp===3){z.fillStyle='#8a8478';z.fillRect(x*SZ+8,y*SZ+10,10,7);z.fillRect(x*SZ+22,y*SZ+24,8,6)}}}
+ for(const o of g.it){let open=true;for(let yy=0;yy<o.h;yy++)for(let xx=0;xx<o.w;xx++)if(g.d[(o.y+yy)*g.C+o.x+xx]>0)open=false;if(!open)continue;const t=DIGI.find(q=>q.id===o.t);
+  z.font=`${Math.min(o.w,o.h)*26}px sans-serif`;z.textAlign='center';z.textBaseline='middle';z.fillText(t.e,(o.x+o.w/2)*SZ,(o.y+o.h/2)*SZ+2);
+  z.strokeStyle=o.got?'#7aff9a':'#ffe08a';z.lineWidth=2;z.strokeRect(o.x*SZ+2,o.y*SZ+2,o.w*SZ-4,o.h*SZ-4)}
+ z.strokeStyle='rgba(0,0,0,.25)';z.lineWidth=1;for(let x=0;x<=g.C;x++){z.beginPath();z.moveTo(x*SZ,0);z.lineTo(x*SZ,360);z.stroke()}for(let y=0;y<=g.R;y++){z.beginPath();z.moveTo(0,y*SZ);z.lineTo(280,y*SZ);z.stroke()}}
+function digHit(x,y){const d=digSync(),g=d.board;if(x<0||y<0||x>=g.C||y>=g.R)return;const cost=d.tool==='h'?2:1;if(d.en<cost){toast('⚡ 감식 체력이 부족해요. 잠시 후 다시 오세요','warn');return}
+ const hit=(xx,yy,dm)=>{if(xx<0||yy<0||xx>=g.C||yy>=g.R)return;const i=yy*g.C+xx;if(g.d[i]>0)g.d[i]=Math.max(0,g.d[i]-dm);else if(d.tool==='h'&&g.cell[i]>=0){const o=g.it[g.cell[i]];if(!o.got)o.dmg++}};
+ const i0=y*g.C+x;if(d.tool==='b'&&g.d[i0]===0)return;if(d.en>=DIGMAX)d.last=Date.now();d.en-=cost;
+ if(d.tool==='h'){hit(x,y,2);hit(x+1,y,1);hit(x-1,y,1);hit(x,y+1,1);hit(x,y-1,1);try{MUMU.sfx&&MUMU.sfx('thud')}catch(e){}}else{hit(x,y,1);try{MUMU.sfx&&MUMU.sfx('click')}catch(e){}}
+ for(const o of g.it){if(o.got)continue;let open=true;for(let yy=0;yy<o.h;yy++)for(let xx=0;xx<o.w;xx++)if(g.d[(o.y+yy)*g.C+o.x+xx]>0)open=false;if(!open)continue;
+  o.got=1;const t=DIGI.find(q=>q.id===o.t),q=o.dmg?Math.max(.3,1-o.dmg*.25):1,v=Math.round(t.v*q*(1+S.stage*.25));earn(v);d.found[t.id]=(d.found[t.id]||0)+1;d.n++;
+  let gm=0;if(t.r<=3||Math.random()<.12){gm=t.r<=1?5:t.r<=3?3:1;S.gems=(S.gems||0)+gm}
+  toast(`${t.e} ${t.n} 확보! ${o.dmg?'(일부 훼손) ':''}예산 +${fmt(v)}${gm?` · 💎+${gm}`:''}`,'ok');
+  if(!d.set&&DIGI.every(q=>d.found[q.id])){d.set=1;S.gems=(S.gems||0)+30;toast('📁 증거 도감 완성! 💎+30','ok')}}
+ save();hud();digModal()}
+function digAlbum(){const d=digSync();openModal(`<h3 class="dh">📁 증거 도감</h3><p class="mut">모든 증거를 한 번씩 찾으면 💎30 보상${d.set?' (받음)':''}. 지금까지 ${d.n}개 확보.</p>
+ <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${DIGI.map(t=>`<div class="card" style="text-align:center;padding:6px;${d.found[t.id]?'':'opacity:.4'}"><div style="font-size:26px">${d.found[t.id]?t.e:'❔'}</div><b>${t.n}</b><div class="mut">×${d.found[t.id]||0}</div></div>`).join('')}</div>
+ <div class="row"><button class="btn pri" data-a="dig">돌아가기</button></div>`)}
 function offline(){
  const sec=(Date.now()-(S.last||Date.now()))/1000;if(sec<120)return;
- const hrs=Math.min(8,sec/3600),g=Math.round(hrs*(40+S.stage*20+S.sat*.4));
+ const cap=8+(S.vault||0)*4,hrs=Math.min(cap,sec/3600),g=Math.round(hrs*(40+S.stage*20+S.sat*.4)*(1+(S.vault||0)*.15));RT.offG=g;
  S.off.forEach(o=>{if(!o.busy){o.fatigue=Math.max(0,o.fatigue-hrs*10)}});earn(g);
- openModal(`<h3 class="dh">돌아오셨군요!</h3><p>자리를 비운 ${hrs>=1?Math.floor(hrs)+'시간':Math.round(sec/60)+'분'} 동안 경찰서가 조용히 운영되었습니다.</p><p class="big ok">예산 +${fmt(g)}</p><p class="mut">직원들의 피로도 회복되었어요. (최대 8시간까지 보상)</p><div class="row"><button class="btn pri" data-a="mclose">출근!</button></div>`);
+ openModal(`<h3 class="dh">돌아오셨군요!</h3><p>자리를 비운 ${hrs>=1?Math.floor(hrs)+'시간':Math.round(sec/60)+'분'} 동안 경찰서가 조용히 운영되었습니다.</p><p class="big ok">예산 +${fmt(g)}</p><p class="mut">직원들의 피로도 회복되었어요. (금고 Lv.${S.vault||0} · 최대 ${cap}시간까지 보상)</p><div class="row"><button class="btn" data-a="offx2">💎5 두 배로 받기</button><button class="btn pri" data-a="mclose">출근!</button></div>`);
 }
 function start2(){
  $('title').hidden=true;audioInit();started=true;
