@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>무무 경찰청 스토리</title>
-<script>window.JOS=(function(){try{return localStorage.getItem("mumu_era")==="joseon"}catch(e){return false}})();</script>
+<script>window.GQ={get(){try{return localStorage.getItem("mumu_gq")||"auto"}catch(e){return "auto"}},set(v){try{localStorage.setItem("mumu_gq",v)}catch(e){}this.lv=v==="auto"?(this.lv||"high"):v;this.ver=(this.ver||0)+1},lv:null,ver:0,fps:60};window.GQ.lv=window.GQ.get()==="auto"?"high":window.GQ.get();window.JOS=(function(){try{return localStorage.getItem("mumu_era")==="joseon"}catch(e){return false}})();</script>
 <meta name="claude:search" content="픽셀 아트 경찰 게임. 아이소메트릭 경찰서 경영(시설 건설, 경찰관 채용·승진, 사건 출동)과 GTA2처럼 위에서 내려다보는 도시를 순찰차로 자유롭게 달리는 현장 근무 모드가 있습니다. 원하는 도로에 음주단속 지점을 세워 감지·입 헹굼·호흡 측정·처분까지 실제 절차대로 단속하고, 검문, 도주 차량 추격과 체포·호송을 합니다. 흰 강아지 마스코트 무무가 함께합니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
@@ -272,7 +272,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'1.77.0',date:'2026-12-27',time:'07:50',build:'090'};
+const VER={v:'1.78.0',date:'2026-12-27',time:'08:50',build:'091'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1092,6 +1092,7 @@ function fillSheet(){
  <label class="cd">배경음악 <input type="range" min="0" max="1" step=".05" id="vM" value="${S.set.music}"></label>
  <label class="cd">효과음 <input type="range" min="0" max="1" step=".05" id="vS" value="${S.set.sfx}"></label>
  <label class="cd">환경음 (도시·사무실·빗소리) <input type="range" min="0" max="1" step=".05" id="vB" value="${S.set.amb??.5}"></label>
+ <div class="row"><b>3D 그래픽</b>${["auto","low","mid","high"].map(k=>`<button class="btn ${GQ.get()===k?"pri":""}" data-a="gq" data-v="${k}">${{auto:"자동",low:"낮음",mid:"보통",high:"높음"}[k]}</button>`).join("")}<span class="mut" id="gqInfo">현재 ${{low:"낮음",mid:"보통",high:"높음"}[GQ.lv]||GQ.lv} · ${Math.round(GQ.fps)}fps</span></div>
  <div class="row"><b>언어 · Language</b><a class="btn ${LANG==='ko'?'pri':''}" href="index.html" data-a="golang">한국어</a><a class="btn ${LANG==='en'?'pri':''}" href="en.html" data-a="golang">English</a></div>
  <label class="pick"><input type="checkbox" id="vT" ${S.set.tts!==false?'checked':''}> 무전 교신을 음성으로 읽기 (꺼도 무전기 잡음·효과음은 나요)</label>
  <div class="row"><button class="btn" data-a="sndtest" data-n="siren">사이렌 듣기</button><button class="btn" data-a="radiotest">무전 교신</button><button class="btn" data-a="sndtest" data-n="bark">무무 소리</button><button class="btn" data-a="sndtest" data-n="fanfare">승진 팡파르</button><button class="btn" data-a="sndtest" data-n="radio">무전</button></div>
@@ -1219,6 +1220,7 @@ function act(a,ds){
  case 'shop':shopModal();break;
 case 'dig':digModal();break;
 case 'ops':opsModal();break;
+case 'gq':GQ.set(ds.v);toast(`🎨 3D 그래픽: ${{auto:'자동',low:'낮음',mid:'보통',high:'높음'}[ds.v]}`,'ok');sheet('set');break;
 case 'hq3':if(RT.hq3){RT.hq3=0;window.HQM&&HQM.closeHQ();try{localStorage.setItem('mumu_view','2d')}catch(e){}hq3Btn();break}try{localStorage.setItem('mumu_view','3d')}catch(e){}RT.hq3=1;hq3Btn();import('./hq3d.js').then(m=>{window.HQM=m;m.openHQ({S:()=>S,ops:opsS,flow:opsFlow,rate:opsRate,OSTG,hdr:()=>{const f=opsFlow();return `🏢 ${fmt(f.inc)}/h · 💎 ${S.gems||0}`},dept:id=>{RT.opsTab='pipe';opsModal('pipe')}})}).catch(e=>{RT.hq3=0;hq3Btn();if(!ds.auto)toast('3D: '+e.message,'warn')});break;
 case 'hq3close':RT.hq3=0;window.HQM&&HQM.closeHQ();break;case 'opstab':case 'opshire':case 'opslv':case 'opsrush':case 'opsboost':case 'opsdist':case 'opspack':case 'opspack10':opsAct(a,ds.v);break;
 case 'digtab':case 'digsite':case 'digtool':case 'dignew':case 'digen':case 'diglab':case 'digrush':case 'diglabup':case 'digmus':case 'digdq':case 'digdqall':digAct(a,ds.v);break;

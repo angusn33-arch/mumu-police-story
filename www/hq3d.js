@@ -117,6 +117,13 @@ function step(dt){t+=dt;const f=api.flow();
  if((t|0)!==((t-dt)|0)){for(const r of RL){const q=api.ops().st[r.id];if(r.lab&&r._r!==api.rate(r.id)+'_'+q.lv){r._r=api.rate(r.id)+'_'+q.lv;root.remove(r.lab);const d=api.OSTG.find(s=>s.id===r.id);r.lab=label(`${d.e} ${d.n}`,`Lv.${q.lv} · ${api.rate(r.id)}/h`,f.bi===RL.indexOf(r)?'#ff5a4a':'#f5c518');r.lab.position.set(r.x,4.4,r.z);root.add(r.lab)}}
   const hdr=ui.querySelector('#hq3hdr');if(hdr)hdr.textContent=api.hdr()}
  const S=api.S(),h=(S.min||480)/60,night=h>=20||h<5.5?1:h>=18?(h-18)/2:h<7?(7-h)/1.5:0;R.sun.intensity=2.6*(1-night*.8);R.hemi.intensity=1.1*(1-night*.55);for(const l of R.lamps)l.intensity=night*30;if(R.panels)for(const p of R.panels)p.material.emissiveIntensity=.3+night*1.4;if(R.flag)R.flag.rotation.y=Math.sin(t*2)*.12;scene.background.setHSL(.58,.55,.72-night*.55)}
+
+const GQP={low:{pr:1,sh:0,rad:700,peds:70},mid:{pr:1.5,sh:1024,rad:950,peds:120},high:{pr:2,sh:2048,rad:1100,peds:160}};let gqVer=-1,gqLv='',fpsAcc=0,fpsN=0,fpsT=0,upT=0;
+function gqApply(ren,lights){const G=window.GQ;if(!G)return GQP.high;const lv=G.lv||'high';if(G.ver===gqVer&&lv===gqLv)return GQP[lv];gqVer=G.ver;gqLv=lv;const q=GQP[lv]||GQP.high;
+ ren.setPixelRatio(Math.min(q.pr,devicePixelRatio||1));ren.shadowMap.enabled=!!q.sh;for(const l of lights){if(!l)continue;l.castShadow=!!q.sh;if(q.sh&&l.shadow.mapSize.x!==q.sh){l.shadow.mapSize.set(q.sh,q.sh);if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}}}
+ ren.shadowMap.needsUpdate=true;scene.traverse(o=>{if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)m.needsUpdate=true}});return q}
+function gqTick(dt){const G=window.GQ;if(!G)return;fpsAcc+=dt;fpsN++;if(fpsAcc>=3){const fps=fpsN/fpsAcc;G.fps=fps;fpsAcc=0;fpsN=0;if(G.get()!=='auto')return;const order=['low','mid','high'],i=order.indexOf(G.lv||'high');
+ if(fps<38&&i>0){G.lv=order[i-1];G.ver++;upT=0}else if(fps>56&&i<2){upT+=3;if(upT>=15){G.lv=order[i+1];G.ver++;upT=0}}else upT=0}}
 let drag=null,pinch=0,camT={x:0,z:4,dist:58,az:.72};
 function camApply(){const hd=camT.dist*.83;cam.position.set(camT.x+Math.sin(camT.az)*hd,camT.dist*.78,camT.z+Math.cos(camT.az)*hd);cam.lookAt(camT.x,0,camT.z)}
 function pick(ev){const r=ren.domElement.getBoundingClientRect(),v=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);const rc=new THREE.Raycaster();rc.setFromCamera(v,cam);const pl=new THREE.Plane(new THREE.Vector3(0,1,0),0),p=new THREE.Vector3();rc.ray.intersectPlane(pl,p);if(!p)return;
@@ -128,7 +135,7 @@ function bindInput(el){const pts=new Map();let moved=0;
   p.x=e.clientX;p.y=e.clientY;if(pts.size===2){moved=99;const a=[...pts.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);camT.dist=Math.max(22,Math.min(110,camT.dist*pinch/d));pinch=d;camApply()}});
  const up=e=>{if(pts.size===1&&moved<8)pick(e);pts.delete(e.pointerId)};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
  el.addEventListener('wheel',e=>{e.preventDefault();camT.dist=Math.max(22,Math.min(110,camT.dist*(e.deltaY>0?1.1:.9)));camApply()},{passive:false})}
-let FE=null;function loop(){raf=requestAnimationFrame(loop);const dt=Math.min(.05,clock.getDelta());FE=FE||document.getElementById('field');if(FE&&!FE.hidden&&FE.style.display!=='none'&&FE.offsetWidth>0)return;if(ui.clientWidth<2)return;try{step(dt)}catch(e){console.error(e)}ren.render(scene,cam)}
+let FE=null;function loop(){raf=requestAnimationFrame(loop);const dt=Math.min(.05,clock.getDelta());gqApply(ren,[R.sun]);gqTick(dt);FE=FE||document.getElementById('field');if(FE&&!FE.hidden&&FE.style.display!=='none'&&FE.offsetWidth>0)return;if(ui.clientWidth<2)return;try{step(dt)}catch(e){console.error(e)}ren.render(scene,cam)}
 function resize(){if(!ren)return;const w=ui.clientWidth,h=ui.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 export function openHQ(a){api=a;ui=document.getElementById('hq3');ui.hidden=false;
  if(!R){R={};scene=new THREE.Scene();scene.background=new THREE.Color(0x9ccbee);scene.fog=new THREE.Fog(0x9ccbee,90,190);

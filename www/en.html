@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>MUMU Police Story</title>
-<script>window.JOS=(function(){try{return localStorage.getItem("mumu_era")==="joseon"}catch(e){return false}})();</script>
+<script>window.GQ={get(){try{return localStorage.getItem("mumu_gq")||"auto"}catch(e){return "auto"}},set(v){try{localStorage.setItem("mumu_gq",v)}catch(e){}this.lv=v==="auto"?(this.lv||"high"):v;this.ver=(this.ver||0)+1},lv:null,ver:0,fps:60};window.GQ.lv=window.GQ.get()==="auto"?"high":window.GQ.get();window.JOS=(function(){try{return localStorage.getItem("mumu_era")==="joseon"}catch(e){return false}})();</script>
 <meta name="claude:search" content="Pixel-art police game. Run an isometric police station (build facilities, hire and promote officers, dispatch to cases) and drive a patrol car freely through a top-down GTA2-style city on field duty. Set up DUI checkpoints on any road and follow the real procedure from screening to mouth rinse, breath test and penalty; make traffic stops, chase fleeing cars, arrest and transport suspects. Mumu the white puppy mascot comes along.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
@@ -272,7 +272,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'1.77.0',date:'2026-12-27',time:'07:50',build:'090'};
+const VER={v:'1.78.0',date:'2026-12-27',time:'08:50',build:'091'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1092,6 +1092,7 @@ function fillSheet(){
  <label class="cd">Music <input type="range" min="0" max="1" step=".05" id="vM" value="${S.set.music}"></label>
  <label class="cd">Sound effects <input type="range" min="0" max="1" step=".05" id="vS" value="${S.set.sfx}"></label>
  <label class="cd">Ambience (city, office, rain) <input type="range" min="0" max="1" step=".05" id="vB" value="${S.set.amb??.5}"></label>
+ <div class="row"><b>3D graphics</b>${["auto","low","mid","high"].map(k=>`<button class="btn ${GQ.get()===k?"pri":""}" data-a="gq" data-v="${k}">${{auto:"Auto",low:"Low",mid:"Medium",high:"High"}[k]}</button>`).join("")}<span class="mut" id="gqInfo">Current: ${{low:"Low",mid:"Medium",high:"High"}[GQ.lv]||GQ.lv} · ${Math.round(GQ.fps)}fps</span></div>
  <div class="row"><b>Language · 언어</b><a class="btn ${LANG==='ko'?'pri':''}" href="index.html" data-a="golang">한국어</a><a class="btn ${LANG==='en'?'pri':''}" href="en.html" data-a="golang">English</a></div>
  <label class="pick"><input type="checkbox" id="vT" ${S.set.tts!==false?'checked':''}> Read radio chatter aloud (radio static and effects still play when off)</label>
  <div class="row"><button class="btn" data-a="sndtest" data-n="siren">Play siren</button><button class="btn" data-a="radiotest">Radio chatter</button><button class="btn" data-a="sndtest" data-n="bark">Mumu bark</button><button class="btn" data-a="sndtest" data-n="fanfare">Promotion fanfare</button><button class="btn" data-a="sndtest" data-n="radio">Radio</button></div>
@@ -1219,6 +1220,7 @@ function act(a,ds){
  case 'shop':shopModal();break;
 case 'dig':digModal();break;
 case 'ops':opsModal();break;
+case 'gq':GQ.set(ds.v);toast(`🎨 3D graphics: ${{auto:'Auto',low:'Low',mid:'Medium',high:'High'}[ds.v]}`,'ok');sheet('set');break;
 case 'hq3':if(RT.hq3){RT.hq3=0;window.HQM&&HQM.closeHQ();try{localStorage.setItem('mumu_view','2d')}catch(e){}hq3Btn();break}try{localStorage.setItem('mumu_view','3d')}catch(e){}RT.hq3=1;hq3Btn();import('./hq3d.js').then(m=>{window.HQM=m;m.openHQ({S:()=>S,ops:opsS,flow:opsFlow,rate:opsRate,OSTG,hdr:()=>{const f=opsFlow();return `🏢 ${fmt(f.inc)}/h · 💎 ${S.gems||0}`},dept:id=>{RT.opsTab='pipe';opsModal('pipe')}})}).catch(e=>{RT.hq3=0;hq3Btn();if(!ds.auto)toast('3D: '+e.message,'warn')});break;
 case 'hq3close':RT.hq3=0;window.HQM&&HQM.closeHQ();break;case 'opstab':case 'opshire':case 'opslv':case 'opsrush':case 'opsboost':case 'opsdist':case 'opspack':case 'opspack10':opsAct(a,ds.v);break;
 case 'digtab':case 'digsite':case 'digtool':case 'dignew':case 'digen':case 'diglab':case 'digrush':case 'diglabup':case 'digmus':case 'digdq':case 'digdqall':digAct(a,ds.v);break;

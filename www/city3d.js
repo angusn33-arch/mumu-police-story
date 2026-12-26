@@ -137,8 +137,8 @@ function syncTarget(tx,ty,T){const t=F.target?F.target():null;if(!beacon){beacon
  const red=t.sus;beacon.visible=true;beacon.position.set(t.x,0,t.y);const cone=beacon.getObjectByName('cone');cone.position.y=(red?30:44)+Math.sin(T*4)*4;cone.rotation.y=T*2;cone.material.color.set(red?0xff3a3a:0xffd23a);beacon.children[0].material.color.set(red?0xff3a3a:0xffd23a);beacon.children[0].visible=!red;const ring=beacon.getObjectByName('ring');ring.scale.setScalar(1+.15*Math.sin(T*5));ring.material.color.set(red?0xff3a3a:0xffd23a);
  const dx=t.x-tx,dz=t.y-ty,d=Math.hypot(dx,dz);navArrow.visible=d>80;navArrow.position.set(tx+dx/d*34,3,ty+dz/d*34);navArrow.rotation.y=Math.atan2(dx,dz);
  if(t.label){if(tgtTxt!==t.label){tgtTxt=t.label;if(tgtLabel)scene.remove(tgtLabel);tgtLabel=txtSprite(t.label)}tgtLabel.visible=true;tgtLabel.position.set(t.x,70,t.y)}else if(tgtLabel)tgtLabel.visible=false}
-function syncBld(px,py){const R2=1100*1100;for(const o of F.BLD){const cx=o.x+o.w/2,cy=o.y+o.h/2,d=(cx-px)**2+(cy-py)**2,has=bld.get(o);
-  if(d<R2){if(!has)bld.set(o,makeBld(o))}else if(has&&d>1300*1300){scene.remove(has);has.traverse(m=>{if(m.geometry)m.geometry.dispose()});bld.delete(o)}}}
+let QR=1100,QP=160;function syncBld(px,py){const R2=QR*QR;for(const o of F.BLD){const cx=o.x+o.w/2,cy=o.y+o.h/2,d=(cx-px)**2+(cy-py)**2,has=bld.get(o);
+  if(d<R2){if(!has)bld.set(o,makeBld(o))}else if(has&&d>(QR+200)*(QR+200)){scene.remove(has);has.traverse(m=>{if(m.geometry)m.geometry.dispose()});bld.delete(o)}}}
 function hide(m,n){m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
 function put(m,i,x,y,z,ry,sx,sy,sz,c){tmp.position.set(x,y,z);tmp.rotation.set(0,ry,0);tmp.scale.set(sx,sy,sz);tmp.updateMatrix();m.setMatrixAt(i,tmp.matrix);if(c!==undefined){col.set(c);m.setColorAt(i,col)}}
 function syncCars(px,py,T){const FS=F.FS;let n=0,w=0,bw=0,tb=0,st=0,tx=0,li=0,ri=0;const list=FS.cars.slice();if(F.PL.car&&!list.includes(F.PL.car))list.push(F.PL.car);const night=F.night?F.night():0;
@@ -164,7 +164,7 @@ function syncCars(px,py,T){const FS=F.FS;let n=0,w=0,bw=0,tb=0,st=0,tx=0,li=0,ri
   n++}
  for(const m of [carBody,carCab,carWin,carBar])hide(m,n);hide(IM.wheel,w);hide(IM.busWin,bw);hide(IM.truckBox,tb);hide(IM.stripe,st);hide(IM.taxi,tx);hide(IM.light,li);hide(IM.tail,li);hide(IM.rider,ri);hide(IM.helmet,ri)}
 function syncPeds(px,py,T){const FS=F.FS;let n=0;
- for(const p of FS.peds){if(n>=MAXP)break;if(p.gone||p.inB)continue;if(Math.abs(p.x-px)>620||Math.abs(p.y-py)>620)continue;const down=p.down>0||p.state==='caught'&&p.down,a=-(p.ang||0),sc=p.kind==='child'?.72:1;
+ for(const p of FS.peds){if(n>=Math.min(MAXP,QP))break;if(p.gone||p.inB)continue;if(Math.abs(p.x-px)>620||Math.abs(p.y-py)>620)continue;const down=p.down>0||p.state==='caught'&&p.down,a=-(p.ang||0),sc=p.kind==='child'?.72:1;
   const walk=!p.fixed&&!p.pause?Math.sin((p.ph||0)*2):0;
   if(down){tmp.position.set(p.x,2.6,p.y);tmp.rotation.set(Math.PI/2,a,0);tmp.scale.set(sc,sc,sc)}else{tmp.position.set(p.x,(5+4)*sc+Math.abs(walk)*.5,p.y);tmp.rotation.set(0,a,0);tmp.scale.set(sc,sc,sc)}tmp.updateMatrix();pedBody.setMatrixAt(n,tmp.matrix);
   col.set(JOS?(p.kind==='ped'?'#efeadc':'#d8c8a0'):(p.col||'#5a8ad0'));if(p.kind==='thief'||p.kind==='crim')col.set('#ff8a2a');pedBody.setColorAt(n,col);
@@ -204,9 +204,16 @@ let dog=null;function syncDog(){if(!dog){dog=new THREE.Group();const w=new THREE
   for(const p of [-2,2])for(const q of [-3,3]){const l=new THREE.Mesh(new THREE.BoxGeometry(1.6,3,1.6),w);l.position.set(p,1.5,q);dog.add(l)}
   for(const m of [b,h,e1,e2,ns,tl,cl]){m.castShadow=true;dog.add(m)}scene.add(dog)}
  const on=F.mumuOn&&F.mumuOn()&&!F.PL.car;dog.visible=!!on;if(!on)return;const MU=F.MU;dog.position.set(MU.x,0,MU.y);dog.rotation.y=-(MU.ang||0);const tl=dog.getObjectByName('tail');tl.rotation.y=Math.sin((F.FS.t||0)*14)*.6}
+
+const GQP={low:{pr:1,sh:0,rad:700,peds:70},mid:{pr:1.5,sh:1024,rad:950,peds:120},high:{pr:2,sh:2048,rad:1100,peds:160}};let gqVer=-1,gqLv='',fpsAcc=0,fpsN=0,fpsT=0,upT=0;
+function gqApply(ren,lights){const G=window.GQ;if(!G)return GQP.high;const lv=G.lv||'high';if(G.ver===gqVer&&lv===gqLv)return GQP[lv];gqVer=G.ver;gqLv=lv;const q=GQP[lv]||GQP.high;
+ ren.setPixelRatio(Math.min(q.pr,devicePixelRatio||1));ren.shadowMap.enabled=!!q.sh;for(const l of lights){if(!l)continue;l.castShadow=!!q.sh;if(q.sh&&l.shadow.mapSize.x!==q.sh){l.shadow.mapSize.set(q.sh,q.sh);if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}}}
+ ren.shadowMap.needsUpdate=true;scene.traverse(o=>{if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)m.needsUpdate=true}});return q}
+function gqTick(dt){const G=window.GQ;if(!G)return;fpsAcc+=dt;fpsN++;if(fpsAcc>=3){const fps=fpsN/fpsAcc;G.fps=fps;fpsAcc=0;fpsN=0;if(G.get()!=='auto')return;const order=['low','mid','high'],i=order.indexOf(G.lv||'high');
+ if(fps<38&&i>0){G.lv=order[i-1];G.ver++;upT=0}else if(fps>56&&i<2){upT+=3;if(upT>=15){G.lv=order[i+1];G.ver++;upT=0}}else upT=0}}
 let camP=new THREE.Vector3(),camL=new THREE.Vector3(),first=true;
 function frame(){raf=requestAnimationFrame(frame);if(!on)return;if(host.hidden)return;const FS=F.FS,PL=F.PL,T=FS.t||0;if(F.inside&&F.inside()){try{drawInterior(PL,T)}catch(e){console.error(e)}return}
- const tx=PL.car?PL.car.x:PL.x,ty=PL.car?PL.car.y:PL.y;groundUpdate(tx,ty);syncBld(tx,ty);syncCars(tx,ty,T);syncPeds(tx,ty,T);syncTarget(tx,ty,T);syncDog();syncBoats(tx,ty,T);const WXS=syncWeather(tx,ty,1/60);if(wTex){wTex.offset.x=(T*.012)%1;wTex.offset.y=(T*.007)%1}if(((T*10)|0)%3===0)syncSignals();if(lamps){const nt=F.night?F.night():0;lamps.h.material.color.set(nt>.15?(JOS?0xff9a4a:0xfff0c0):(JOS?0xa83a2a:0x9a9a8a))}
+ const GQq=gqApply(ren,[sun,iLight]);gqTick(clock?clock.getDelta():1/60);QR=GQq.rad;QP=GQq.peds;const tx=PL.car?PL.car.x:PL.x,ty=PL.car?PL.car.y:PL.y;groundUpdate(tx,ty);syncBld(tx,ty);syncCars(tx,ty,T);syncPeds(tx,ty,T);syncTarget(tx,ty,T);syncDog();syncBoats(tx,ty,T);const WXS=syncWeather(tx,ty,1/60);if(wTex){wTex.offset.x=(T*.012)%1;wTex.offset.y=(T*.007)%1}if(((T*10)|0)%3===0)syncSignals();if(lamps){const nt=F.night?F.night():0;lamps.h.material.color.set(nt>.15?(JOS?0xff9a4a:0xfff0c0):(JOS?0xa83a2a:0x9a9a8a))}
  plGrp.visible=!PL.car&&!PL.boat;plGrp.position.set(PL.x,0,PL.y);plGrp.rotation.y=-(PL.ang||0);
  const fz=F.fz?F.fz():1,sp=PL.car?Math.hypot(PL.car.vx||0,PL.car.vy||0):0,dist=(PL.car?330+Math.min(180,sp*.5):270)/fz;
  const want=new THREE.Vector3(tx,dist*1.05,ty+dist*.78),look=new THREE.Vector3(tx,0,ty-dist*.05);if(first){camP.copy(want);camL.copy(look);first=false}camP.lerp(want,.1);camL.lerp(look,.14);cam.position.copy(camP);cam.lookAt(camL);
