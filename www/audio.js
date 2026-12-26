@@ -2,6 +2,7 @@
 {
 let AC=null,master,comp,busM,busS,busA,revIn,noiseBuf,brownBuf;
 const vol={m:.5,s:.7,a:.5};
+const JOS=!!window.JOS;let gongT=null,hoofN=0;
 const now=()=>AC.currentTime;
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 function G(v,to){const x=AC.createGain();x.gain.value=v;if(to)x.connect(to);return x}
@@ -55,6 +56,7 @@ const TR={
   bass:[0,_,_,0,_,_,0,_,0,_,_,0,_,_,0,_],k:'x.....x...x.....',s:'........x.......',h:'..x...x...x...x.',pad:1,sw:.06},
  title:{bpm:96,key:65,scale:[0,2,4,5,7,9,11],prog:[[0,'M'],[7,'M'],[9,'m'],[5,'M']],lead:'x-x-x---x.x.x---',lead2:'x.x.x.x.x-----..',ins:'lead',
   bass:[0,_,_,_,7,_,_,_,0,_,_,_,7,_,_,_],k:'x.......x.......',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.',arp:[0,_,1,_,2,_,3,_,2,_,1,_,0,_,1,_],pad:1,sw:.05}};
+if(JOS)for(const k in TR){const r=TR[k];r.scale=[0,2,5,7,9];if(r.ins==='lead')r.ins='pluck';r.h=r.h.split('').map((c,i)=>i%4?'.':c).join('');r.sw=Math.max(r.sw||0,.12)}
 function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const MC={};
 function snap(tr,m){const r=((m-tr.key)%12+12)%12;let best=tr.scale[0],bd=99;for(const s of tr.scale){const d=Math.abs(s-r);if(d<bd){bd=d;best=s}}return m-r+best}
@@ -169,8 +171,10 @@ function loops(){
 }
 let amb={mode:'off',night:false,weather:'맑음'},ambT=2;
 function setT(p,v,k){p.setTargetAtTime(v,now(),k||.15)}
-function siren(on,mode){if(!AC)return;setT(L.sirG.gain,on?.13:0,.08);setT(L.lfo.frequency,mode==='yelp'?3.4:.42,.2);setT(L.lfoG.gain,mode==='yelp'?300:380,.2)}
-function engine(spd,thr,on){if(!AC)return;const v=Math.abs(spd||0),gear=Math.min(4,Math.floor(v/58)),rpm=on?(42+(v-gear*58)*1.15+gear*9+thr*14):0;
+function gong(big){if(!AC)return;const t=now(),g=G(0,busS);for(const [f,a,d] of [[146.8,1,2.6],[221.5,.55,1.9],[307,.35,1.3],[412,.22,.9],[587,.12,.5]]){const gg=G(0,g),o=O('sine',f*(big?1:1.5),t,t+d+.1,gg);o.frequency.exponentialRampToValueAtTime(f*(big?.985:1.48),t+d);gg.gain.setValueAtTime(.0001,t);gg.gain.linearRampToValueAtTime(a*.22,t+.008);gg.gain.exponentialRampToValueAtTime(.0001,t+d)}const n=G(0,g);N(t,.05,F('bandpass',1800,1.2,n));perc(n,t,.06,.05);send(g,.5)}
+function hoof(v){if(!AC)return;const t=now(),g=G(0,busS);N(t,.05,F('bandpass',900+Math.random()*500,3,g));perc(g,t,.09,.045);const g2=G(0,busS),o=O('sine',120,t,t+.08,g2);o.frequency.exponentialRampToValueAtTime(60,t+.07);perc(g2,t,.12,.07)}
+function siren(on,mode){if(!AC)return;if(JOS){setT(L.sirG.gain,0,.05);if(on&&!gongT){gong(1);gongT=setInterval(()=>gong(mode!=='yelp'),mode==='yelp'?650:1500)}else if(!on&&gongT){clearInterval(gongT);gongT=null}return}setT(L.sirG.gain,on?.13:0,.08);setT(L.lfo.frequency,mode==='yelp'?3.4:.42,.2);setT(L.lfoG.gain,mode==='yelp'?300:380,.2)}
+function engine(spd,thr,on){if(!AC)return;if(JOS){setT(L.engG.gain,0,.1);const v=Math.abs(spd||0);if(on&&v>6){const per=Math.max(.11,.42-v/420),tt=now();if(!hoofN||tt>=hoofN){hoof(v);hoofN=tt+per*(hoofN&&((tt*10|0)%2)?.55:1)}}else hoofN=0;return}const v=Math.abs(spd||0),gear=Math.min(4,Math.floor(v/58)),rpm=on?(42+(v-gear*58)*1.15+gear*9+thr*14):0;
  setT(L.e1.frequency,Math.max(30,rpm),.06);setT(L.e2.frequency,Math.max(15,rpm/2),.06);setT(L.engLP.frequency,260+v*3+thr*500,.08);setT(L.engG.gain,on?.05+thr*.05+v/240*.03:0,.1)}
 function skid(a){if(!AC)return;setT(L.skG.gain,Math.max(0,Math.min(1,a))*.09,.05)}
 function setAmb(mode,night,weather){amb={mode,night:!!night,weather:weather||'맑음'};if(!AC)return;
