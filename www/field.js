@@ -3152,10 +3152,10 @@ const WXN={'봄':{'맑음':['구름조금','황사'],'구름조금':['맑음','�
  '겨울':{'맑음':['구름조금','흐림'],'구름조금':['맑음','흐림'],'흐림':['눈','구름조금'],'눈':['폭설','흐림','눈'],'폭설':['눈'],'안개':['맑음'],'비':['눈','흐림']}};
 const WXDESC={'맑음':'맑음','구름조금':'구름 조금','흐림':'흐림','비':'비','폭우':'호우 경보 — 시간당 50mm 이상','뇌우':'뇌우 — 낙뢰·돌풍 주의','태풍':'태풍 경보 — 강풍·폭우','눈':'눈','폭설':'대설 경보 — 노면 결빙','안개':'짙은 안개 — 가시거리 100m 미만','황사':'황사·미세먼지 매우 나쁨','폭염':'폭염 경보 — 체감 35℃ 이상'};
 function XMAS(){const d=new Date(),m=d.getMonth()+1,dd=d.getDate();return (m===12&&dd>=15)||(m===1&&dd<=5)}
-function SEAS(){const s=S();return ['봄','여름','가을','겨울'][((s.day-1)/7|0)%4]}
+function SEAS(){const s=S();return ['봄','여름','가을','겨울'][window.SEAI?window.SEAI():((s.day-1)/7|0)%4]}
 function WX(){const s=S();if(!FS.wx||FS.wx.day!==s.day&&WXB[FS.wx.k]!==s.weather)FS.wx={k:s.weather,t:rnd(150,260),day:s.day,wet:FS.wx?FS.wx.wet:0,snow:FS.wx?FS.wx.snow:0,wind:rnd(-.4,.4),cl:[]};return FS.wx}
-function wxTemp(){const s=S(),k=WX().k,base={'봄':14,'여름':29,'가을':15,'겨울':-2}[SEAS()],h=s.min/60,di=Math.cos((h-15)/24*Math.PI*2)*5;return Math.round(base+di+(k==='폭염'?7:0)+(['비','폭우','뇌우','태풍','흐림'].includes(k)?-3:0)+(k==='폭설'?-4:0))}
-function wxUpdate(dt){const w=WX(),s=S(),k=w.k,rainy=['비','폭우','뇌우','태풍'].includes(k),snowy=k==='눈'||k==='폭설';
+function wxTemp(){if(window.REAL&&REAL.on()&&REAL.ok&&REAL.temp!=null)return REAL.temp;const s=S(),k=WX().k,base={'봄':14,'여름':29,'가을':15,'겨울':-2}[SEAS()],h=s.min/60,di=Math.cos((h-15)/24*Math.PI*2)*5;return Math.round(base+di+(k==='폭염'?7:0)+(['비','폭우','뇌우','태풍','흐림'].includes(k)?-3:0)+(k==='폭설'?-4:0))}
+function wxUpdate(dt){{const w0=WX();if(window.REAL&&REAL.on()&&REAL.ok&&REAL.wx&&w0.k!==REAL.wx){w0.k=REAL.wx;S().weather=REAL.base;w0.t=99999}else if(window.REAL&&REAL.on()&&REAL.ok)w0.t=Math.max(w0.t,9999)}const w=WX(),s=S(),k=w.k,rainy=['비','폭우','뇌우','태풍'].includes(k),snowy=k==='눈'||k==='폭설';
  w.wet=clamp(w.wet+(rainy?dt/40:-dt/120),0,1);w.snow=clamp(w.snow+(snowy?dt/(k==='폭설'?40:90):-dt/400),0,1);
  w.t-=dt;if(w.t<=0){w.t=rnd(160,300);const nx=(WXN[SEAS()][k]||['맑음']);const n=pick(nx);if(n!==k){w.k=n;s.weather=WXB[n];w.wind=n==='태풍'?rnd(1.2,1.8)*(Math.random()<.5?-1:1):rnd(-.4,.4);
    radio(`기상청 ${['폭우','뇌우','태풍','폭설','폭염','안개','황사'].includes(n)?'특보':'예보'}: ${WXDESC[n]}.${n==='폭우'||n==='태풍'?' 저지대·하천 순찰 강화 바람.':n==='폭설'?' 제설차 출동, 감속 운행.':n==='폭염'?' 온열질환자 신고 증가 예상.':''}`,['폭우','뇌우','태풍','폭설','폭염'].includes(n)?'warn':'good','무무 1호 수신.')}}
@@ -3709,7 +3709,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
  crewUpdate(dt,A);
  if(A.chat&&FS.t>(FS.autoChat||25)&&(FS.squad.length||FS.supO.length)){FS.autoChat=FS.t+rnd(70,130);const o=pick(allOfc().length?allOfc():FS.squad);if(o&&!FS.proc)radio(pick([`${o.name}, 도보 순찰 이상 무. 계속 동행 중.`,`${o.name}, 골목 쪽 확인 완료. 특이사항 없음.`,`${o.name}, 주민 1명 길 안내 후 복귀.`,`${o.name}, 불법 주정차 2대 계도 조치.`,`${o.name}, 방범 취약지 확인. 이상 무.`]),'good')}}
 function update(dt){
- const s=S();s.min+=dt*2;if(s.min>=1440){s.min-=1440;s.pendingDays=(s.pendingDays||0)+1}
+ const s=S();if(window.REAL&&REAL.on()){const rm=REAL.min();if(rm<s.min-720)s.pendingDays=(s.pendingDays||0)+1;s.min=rm;REAL.fetch()}else{s.min+=dt*2;if(s.min>=1440){s.min-=1440;s.pendingDays=(s.pendingDays||0)+1}}
  FS.t+=dt;
  let [ix,iy]=input();
  if(FS.inside){inUpdate(dt,ix,iy);if(window.SND){SND.engine(0,0,false);SND.skid(0)}return}

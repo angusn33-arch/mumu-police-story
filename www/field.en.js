@@ -3152,10 +3152,10 @@ const WXN={'Spring':{'Clear':['Partly cloudy','Yellow dust'],'Partly cloudy':['C
  'Winter':{'Clear':['Partly cloudy','Cloudy'],'Partly cloudy':['Clear','Cloudy'],'Cloudy':['Snow','Partly cloudy'],'Snow':['Heavy snow','Cloudy','Snow'],'Heavy snow':['Snow'],'Fog':['Clear'],'Rain':['Snow','Cloudy']}};
 const WXDESC={'Clear':'Clear','Partly cloudy':'Partly cloudy','Cloudy':'Cloudy','Rain':'Rain','Downpour':'Heavy rain warning — 50 mm+ per hour','Thunderstorm':'Thunderstorm — lightning and gusts','Typhoon':'Typhoon warning — gales and downpours','Snow':'Snow','Heavy snow':'Heavy snow warning — icy roads','Fog':'Dense fog — visibility under 100 m','Yellow dust':'Yellow dust — air quality very poor','Heat wave':'Heat wave warning — feels like 35°C+'};
 function XMAS(){const d=new Date(),m=d.getMonth()+1,dd=d.getDate();return (m===12&&dd>=15)||(m===1&&dd<=5)}
-function SEAS(){const s=S();return ['Spring','Summer','Autumn','Winter'][((s.day-1)/7|0)%4]}
+function SEAS(){const s=S();return ['Spring','Summer','Autumn','Winter'][window.SEAI?window.SEAI():((s.day-1)/7|0)%4]}
 function WX(){const s=S();if(!FS.wx||FS.wx.day!==s.day&&WXB[FS.wx.k]!==s.weather)FS.wx={k:s.weather,t:rnd(150,260),day:s.day,wet:FS.wx?FS.wx.wet:0,snow:FS.wx?FS.wx.snow:0,wind:rnd(-.4,.4),cl:[]};return FS.wx}
-function wxTemp(){const s=S(),k=WX().k,base={'Spring':14,'Summer':29,'Autumn':15,'Winter':-2}[SEAS()],h=s.min/60,di=Math.cos((h-15)/24*Math.PI*2)*5;return Math.round(base+di+(k==='Heat wave'?7:0)+(['Rain','Downpour','Thunderstorm','Typhoon','Cloudy'].includes(k)?-3:0)+(k==='Heavy snow'?-4:0))}
-function wxUpdate(dt){const w=WX(),s=S(),k=w.k,rainy=['Rain','Downpour','Thunderstorm','Typhoon'].includes(k),snowy=k==='Snow'||k==='Heavy snow';
+function wxTemp(){if(window.REAL&&REAL.on()&&REAL.ok&&REAL.temp!=null)return REAL.temp;const s=S(),k=WX().k,base={'Spring':14,'Summer':29,'Autumn':15,'Winter':-2}[SEAS()],h=s.min/60,di=Math.cos((h-15)/24*Math.PI*2)*5;return Math.round(base+di+(k==='Heat wave'?7:0)+(['Rain','Downpour','Thunderstorm','Typhoon','Cloudy'].includes(k)?-3:0)+(k==='Heavy snow'?-4:0))}
+function wxUpdate(dt){{const w0=WX();if(window.REAL&&REAL.on()&&REAL.ok&&REAL.wx&&w0.k!==REAL.wx){w0.k=REAL.wx;S().weather=REAL.base;w0.t=99999}else if(window.REAL&&REAL.on()&&REAL.ok)w0.t=Math.max(w0.t,9999)}const w=WX(),s=S(),k=w.k,rainy=['Rain','Downpour','Thunderstorm','Typhoon'].includes(k),snowy=k==='Snow'||k==='Heavy snow';
  w.wet=clamp(w.wet+(rainy?dt/40:-dt/120),0,1);w.snow=clamp(w.snow+(snowy?dt/(k==='Heavy snow'?40:90):-dt/400),0,1);
  w.t-=dt;if(w.t<=0){w.t=rnd(160,300);const nx=(WXN[SEAS()][k]||['Clear']);const n=pick(nx);if(n!==k){w.k=n;s.weather=WXB[n];w.wind=n==='Typhoon'?rnd(1.2,1.8)*(Math.random()<.5?-1:1):rnd(-.4,.4);
    radio(`KMA ${['Downpour','Thunderstorm','Typhoon','Heavy snow','Heat wave','Fog','Yellow dust'].includes(n)?'warning':'forecast'}: ${WXDESC[n]}.${n==='Downpour'||n==='Typhoon'?' Step up patrols in low-lying and riverside areas.':n==='Heavy snow'?' Snowplows out, drive slowly.':n==='Heat wave'?' Expect more heatstroke calls.':''}`,['Downpour','Thunderstorm','Typhoon','Heavy snow','Heat wave'].includes(n)?'warn':'good','Mumu 1 copies.')}}
@@ -3709,7 +3709,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
  crewUpdate(dt,A);
  if(A.chat&&FS.t>(FS.autoChat||25)&&(FS.squad.length||FS.supO.length)){FS.autoChat=FS.t+rnd(70,130);const o=pick(allOfc().length?allOfc():FS.squad);if(o&&!FS.proc)radio(pick([`${o.name}, foot patrol all clear. Staying with you.`,`${o.name}, alley checked. Nothing to report.`,`${o.name}, gave a resident directions, back with you.`,`${o.name}, warned two illegally parked cars.`,`${o.name}, checked the crime hot spot. All clear.`]),'good')}}
 function update(dt){
- const s=S();s.min+=dt*2;if(s.min>=1440){s.min-=1440;s.pendingDays=(s.pendingDays||0)+1}
+ const s=S();if(window.REAL&&REAL.on()){const rm=REAL.min();if(rm<s.min-720)s.pendingDays=(s.pendingDays||0)+1;s.min=rm;REAL.fetch()}else{s.min+=dt*2;if(s.min>=1440){s.min-=1440;s.pendingDays=(s.pendingDays||0)+1}}
  FS.t+=dt;
  let [ix,iy]=input();
  if(FS.inside){inUpdate(dt,ix,iy);if(window.SND){SND.engine(0,0,false);SND.skid(0)}return}

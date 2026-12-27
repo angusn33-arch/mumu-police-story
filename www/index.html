@@ -4,7 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>무무 경찰청 스토리</title>
-<script>window.GQ={get(){try{return localStorage.getItem("mumu_gq")||"auto"}catch(e){return "auto"}},set(v){try{localStorage.setItem("mumu_gq",v)}catch(e){}this.lv=v==="auto"?(this.lv||"high"):v;this.ver=(this.ver||0)+1},lv:null,ver:0,fps:60};window.GQ.lv=window.GQ.get()==="auto"?"high":window.GQ.get();window.JOS=(function(){try{return localStorage.getItem("mumu_era")==="joseon"}catch(e){return false}})();</script>
+<script>window.GQ={get(){try{return localStorage.getItem("mumu_gq")||"auto"}catch(e){return "auto"}},set(v){try{localStorage.setItem("mumu_gq",v)}catch(e){}this.lv=v==="auto"?(this.lv||"high"):v;this.ver=(this.ver||0)+1},lv:null,ver:0,fps:60};window.GQ.lv=window.GQ.get()==="auto"?"high":window.GQ.get();window.JOS=(function(){try{return localStorage.getItem("mumu_era")==="joseon"}catch(e){return false}})();
+window.REAL=(function(){const R={wx:null,base:null,temp:null,ok:false,last:0,lat:37.5665,lon:126.978,place:'서울'};
+ R.on=function(){if(window.JOS)return false;try{return localStorage.getItem('mumu_real')!=='0'}catch(e){return true}};
+ R.set=function(v){try{localStorage.setItem('mumu_real',v?'1':'0')}catch(e){}};
+ R.min=function(){const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60};
+ R.sea=function(){const m=new Date().getMonth()+1;return m>=3&&m<=5?0:m>=6&&m<=8?1:m>=9&&m<=11?2:3};
+ const MAP=c=>c===0?'맑음':c<=2?'구름조금':c===3?'흐림':(c===45||c===48)?'안개':(c===65||c===67||c===82)?'폭우':(c>=51&&c<=67)||(c>=80&&c<=82)?'비':(c===75||c===86)?'폭설':(c>=71&&c<=77)||(c>=85&&c<=86)?'눈':c>=95?'뇌우':'흐림';
+ const BASE={'맑음':'맑음','구름조금':'맑음','흐림':'흐림','안개':'안개','비':'비','폭우':'비','뇌우':'비','눈':'눈','폭설':'눈'};
+ R.fetch=function(force){if(!R.on())return;const now=Date.now();if(!force&&now-R.last<20*60000)return;R.last=now;
+  fetch('https://api.open-meteo.com/v1/forecast?latitude='+R.lat+'&longitude='+R.lon+'&current=temperature_2m,weather_code&timezone=auto').then(r=>r.json()).then(j=>{const c=j&&j.current;if(!c)return;R.wx=MAP(c.weather_code|0);R.base=BASE[R.wx]||'맑음';R.temp=Math.round(c.temperature_2m);R.ok=true}).catch(()=>{R.last=now-17*60000})};
+ return R})();
+window.SEAI=function(){try{if(window.REAL&&REAL.on())return REAL.sea()}catch(e){}const s=window.__S&&window.__S();return s?((s.day-1)/7|0)%4:0};
+</script>
 <meta name="claude:search" content="픽셀 아트 경찰 게임. 아이소메트릭 경찰서 경영(시설 건설, 경찰관 채용·승진, 사건 출동)과 GTA2처럼 위에서 내려다보는 도시를 순찰차로 자유롭게 달리는 현장 근무 모드가 있습니다. 원하는 도로에 음주단속 지점을 세워 감지·입 헹굼·호흡 측정·처분까지 실제 절차대로 단속하고, 검문, 도주 차량 추격과 체포·호송을 합니다. 흰 강아지 마스코트 무무가 함께합니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
@@ -272,7 +284,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'1.89.0',date:'2026-12-27',time:'17:50',build:'103'};
+const VER={v:'1.90.0',date:'2026-12-27',time:'18:10',build:'104'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -438,7 +450,7 @@ const NEWS=[
 ['학교 안전교육','학교 주변 만족도 +4',()=>{distOf('school').sat+=4}]];
 
 /* ================= STATE ================= */
-let S=null;const RT={t:0,modal:false,cars:[],cits:[],mumu:{x:9.5,y:12.5,path:[],dir:1,view:'f',pose:'idle',ph:0,wait:2},tab:null,story:null,hudT:0,saveT:0,citT:3,alKey:'',alOpen:true,sel:null,parts:[],flash:{}};
+let S=null;window.__S=()=>S;const RT={t:0,modal:false,cars:[],cits:[],mumu:{x:9.5,y:12.5,path:[],dir:1,view:'f',pose:'idle',ph:0,wait:2},tab:null,story:null,hudT:0,saveT:0,citT:3,alKey:'',alOpen:true,sel:null,parts:[],flash:{}};
 const distOf=id=>S.dist.find(d=>d.id===id);
 const offById=id=>S.off.find(o=>o.id===id);
 function newState(){
@@ -870,8 +882,9 @@ function animCars(dt){
 
 /* ================= SIM ================= */
 function sim(dt){
- const gm=dt*6,ph=S.min/60|0;S.min+=gm;
- if(S.min>=1440){S.min-=1440;endDay()}
+ const gm=dt*6,ph=S.min/60|0;
+ if(window.REAL&&REAL.on()){const rm=REAL.min();if(rm<S.min-720){S.min=rm;endDay()}else S.min=rm;REAL.fetch();if(REAL.ok&&S.weather!==REAL.base)S.weather=REAL.base}
+ else{S.min+=gm;if(S.min>=1440){S.min-=1440;endDay()}}
  const h=S.min/60|0;if(h!==ph)hourly(h);
  S.spawnCD-=gm;if(S.spawnCD<=0)trySpawn();
  for(const c of S.cases)stepCase(c,gm);
@@ -993,7 +1006,7 @@ function endDay(){
  <div class="bars"><span>정부 지원</span><b class="ok">+${fmt(grant)}</b><span></span><span>직원 급여</span><b class="ng">−${fmt(sal)}</b><span></span><span>시설 운영비</span><b class="ng">−${fmt(upk)}</b><span></span><span>하루 수입 합계</span><b>${fmt(td.inc)}</b><span></span><span>하루 지출 합계</span><b>${fmt(td.exp)}</b><span></span></div>
  <p class="mut">시민 만족도 ${Math.round(S.sat)} · 치안 지수 ${Math.round(S.safety)}</p>`;
  S.day++;S.today={solved:0,failed:0,expired:0,inc:0,exp:0};
- const season=SEASON[((S.day-1)/7|0)%4];S.weather=pick(WX[season]);
+ const season=SEASON[window.SEAI()];S.weather=(window.REAL&&REAL.on()&&REAL.ok)?REAL.base:pick(WX[season]);
  S.dist.forEach(d=>d.patrol=0);S.cands=[];
  let news='';
  if(Math.random()<.6){const n=pick(NEWS);n[2]();S.news.unshift(`${S.day}일차 · ${n[0]}: ${n[1]}`);news=`<div class="clue"><b>오늘의 소식 · ${n[0]}</b><br>${n[1]}</div>`}
@@ -1039,7 +1052,7 @@ function hud(){
  $('hStg').textContent=STAGES[S.stage][0];
  $('hSat').textContent=Math.round(S.sat);$('bSat').style.width=S.sat+'%';
  $('hSaf').textContent=Math.round(S.safety);$('bSaf').style.width=S.safety+'%';
- const h=S.min/60|0,m=S.min%60|0;$('hClk').textContent=`${S.day}일차 ${SEASON[((S.day-1)/7|0)%4]} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${S.weather}`;
+ const h=S.min/60|0,m=S.min%60|0;$('hClk').textContent=`${S.day}일차 ${SEASON[window.SEAI()]} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${S.weather}`;
  $('hSpd').textContent=S.set.speed?'x'+S.set.speed:'정지';
  const nt=S.min>=1200||S.min<360;if(window.SND){SND.track(S.cases.some(c=>c.phase==='go'||c.phase==='scene')?'chase':nt?'night':'station');SND.amb('station',nt,S.weather)}
 }
@@ -1092,7 +1105,7 @@ function fillSheet(){
  <label class="cd">배경음악 <input type="range" min="0" max="1" step=".05" id="vM" value="${S.set.music}"></label>
  <label class="cd">효과음 <input type="range" min="0" max="1" step=".05" id="vS" value="${S.set.sfx}"></label>
  <label class="cd">환경음 (도시·사무실·빗소리) <input type="range" min="0" max="1" step=".05" id="vB" value="${S.set.amb??.5}"></label>
- <div class="row"><b>3D 그래픽</b>${["auto","low","mid","high"].map(k=>`<button class="btn ${GQ.get()===k?"pri":""}" data-a="gq" data-v="${k}">${{auto:"자동",low:"낮음",mid:"보통",high:"높음"}[k]}</button>`).join("")}<span class="mut" id="gqInfo">현재 ${{low:"낮음",mid:"보통",high:"높음"}[GQ.lv]||GQ.lv} · ${Math.round(GQ.fps)}fps</span></div>
+ ${window.JOS?"":`<div class="row"><b>실제 시간·날씨</b><button class="btn ${REAL.on()?"pri":""}" data-a="real" data-v="1">켜기</button><button class="btn ${REAL.on()?"":"pri"}" data-a="real" data-v="0">끄기</button><span class="mut">${REAL.ok?REAL.place+" "+REAL.wx+" "+REAL.temp+"°":"기기 시계 기준"}</span></div>`}<div class="row"><b>3D 그래픽</b>${["auto","low","mid","high"].map(k=>`<button class="btn ${GQ.get()===k?"pri":""}" data-a="gq" data-v="${k}">${{auto:"자동",low:"낮음",mid:"보통",high:"높음"}[k]}</button>`).join("")}<span class="mut" id="gqInfo">현재 ${{low:"낮음",mid:"보통",high:"높음"}[GQ.lv]||GQ.lv} · ${Math.round(GQ.fps)}fps</span></div>
  <div class="row"><b>언어 · Language</b><a class="btn ${LANG==='ko'?'pri':''}" href="index.html" data-a="golang">한국어</a><a class="btn ${LANG==='en'?'pri':''}" href="en.html" data-a="golang">English</a></div>
  <label class="pick"><input type="checkbox" id="vT" ${S.set.tts!==false?'checked':''}> 무전 교신을 음성으로 읽기 (꺼도 무전기 잡음·효과음은 나요)</label>
  <div class="row"><button class="btn" data-a="sndtest" data-n="siren">사이렌 듣기</button><button class="btn" data-a="radiotest">무전 교신</button><button class="btn" data-a="sndtest" data-n="bark">무무 소리</button><button class="btn" data-a="sndtest" data-n="fanfare">승진 팡파르</button><button class="btn" data-a="sndtest" data-n="radio">무전</button></div>
@@ -1220,6 +1233,7 @@ function act(a,ds){
  case 'shop':shopModal();break;
 case 'dig':digModal();break;
 case 'ops':opsModal();break;
+case 'real':REAL.set(ds.v==='1');if(ds.v==='1'){REAL.fetch(true);toast('🕒 실제 시간·날씨 연동 켜짐','ok')}else toast('🕒 게임 시간으로 진행','ok');sheet('set');break;
 case 'gq':GQ.set(ds.v);toast(`🎨 3D 그래픽: ${{auto:'자동',low:'낮음',mid:'보통',high:'높음'}[ds.v]}`,'ok');sheet('set');break;
 case 'hq3':if(RT.hq3){RT.hq3=0;window.HQM&&HQM.closeHQ();try{localStorage.setItem('mumu_view','2d')}catch(e){}hq3Btn();break}try{localStorage.setItem('mumu_view','3d')}catch(e){}RT.hq3=1;hq3Btn();import('./hq3d.js').then(m=>{window.HQM=m;m.openHQ({S:()=>S,ops:opsS,flow:opsFlow,rate:opsRate,OSTG,hdr:()=>{const f=opsFlow();return `🏢 ${fmt(f.inc)}/h · 💎 ${S.gems||0}`},dept:id=>{RT.opsTab='pipe';opsModal('pipe')}})}).catch(e=>{RT.hq3=0;hq3Btn();if(!ds.auto)toast('3D: '+e.message,'warn')});break;
 case 'hq3close':RT.hq3=0;window.HQM&&HQM.closeHQ();break;case 'opstab':case 'opshire':case 'opslv':case 'opsrush':case 'opsboost':case 'opsdist':case 'opspack':case 'opspack10':opsAct(a,ds.v);break;

@@ -2506,5 +2506,12 @@
 "낮음": "Low",
 "높음": "High",
 "보통": "Medium",
-"🎨 3D 그래픽:": "🎨 3D graphics:"
+"🎨 3D 그래픽:": "🎨 3D graphics:",
+"기기 시계 기준": "Device clock",
+"끄기": "Off",
+"서울": "Seoul",
+"실제 시간·날씨": "Real time & weather",
+"켜기": "On",
+"🕒 게임 시간으로 진행": "🕒 Using game time",
+"🕒 실제 시간·날씨 연동 켜짐": "🕒 Real time & weather on"
 }
