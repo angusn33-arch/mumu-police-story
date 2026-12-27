@@ -49,8 +49,10 @@ function mergeKids(grp){const by=new Map();for(const m of [...grp.children]){if(
 export function makeCop(opts={}){const g=new THREE.Group(),role=opts.role||'patrol',jos=!!opts.joseon;
  const NAVY=jos?0x2b2f3a:role==='swat'?0x1a1c20:0x1f2a48,PANT=jos?0x2b2f3a:role==='swat'?0x1a1c20:0x1a2340,SKIN=0xf0c8a0;
  // legs with hip pivots
- const mkLeg=x=>{const pv=new THREE.Group();pv.position.set(x,.92,0);g.add(pv);B(pv,.3,.5,.32,PANT,0,-.25,0);B(pv,.28,.4,.3,PANT,0,-.66,0);
-  B(pv,.32,.16,.44,0x101010,0,-.9,.05,{roughness:.35,metalness:.2});B(pv,.33,.04,.45,0x2a2a2a,0,-.98,.05);return pv};
+ const CAP=(par,r,l,c,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,l,4,12),mat(c,o));m.position.set(x,y,z);m.castShadow=true;par.add(m);return m};
+ const mkLeg=x=>{const pv=new THREE.Group();pv.position.set(x,.92,0);g.add(pv);CAP(pv,.155,.26,PANT,0,-.22,0);const kn=new THREE.Group();kn.position.y=-.46;pv.add(kn);pv.userData.k=kn;
+  CAP(kn,.14,.24,PANT,0,-.2,0);CAP(kn,.142,.0,PANT,0,0,0);
+  B(kn,.3,.16,.42,0x101010,0,-.44,.05,{roughness:.35,metalness:.2});B(kn,.31,.04,.44,0x2a2a2a,0,-.52,.05);B(kn,.24,.12,.06,0x101010,0,-.36,.22,{roughness:.3,metalness:.3});return pv};
  const legL=mkLeg(-.17),legR=mkLeg(.17);
  // torso
  const torso=new THREE.Group();torso.position.y=.92;g.add(torso);
@@ -88,10 +90,11 @@ export function makeCop(opts={}){const g=new THREE.Group(),role=opts.role||'patr
  B(torso,.1,.14,.08,0x1a1a1a,-.32,.86,.18);B(torso,.22,.04,.28,NAVY,-.38,.9,0);B(torso,.22,.04,.28,NAVY,.38,.9,0);
  B(torso,.12,.03,.1,0xd8a828,-.38,.925,0,{metalness:.7,roughness:.3});B(torso,.12,.03,.1,0xd8a828,.38,.925,0,{metalness:.7,roughness:.3});
  // arms with shoulder pivots
- const mkArm=s=>{const pv=new THREE.Group();pv.position.set(s*.52,1.78,0);g.add(pv);B(pv,.22,.42,.26,NAVY,0,-.2,0);B(pv,.2,.36,.24,NAVY,0,-.56,0);
-  B(pv,.06,.2,.2,0xd8202a,s*.11,-.18,0);B(pv,.02,.12,.12,0xffffff,s*.12,-.12,0);
-  B(pv,.18,.16,.2,role==='swat'?0x111111:role==='traffic'?0xf4f4f4:SKIN,0,-.8,0);for(let f=0;f<4;f++)B(pv,.035,.08,.05,role==='swat'?0x111111:role==='traffic'?0xf4f4f4:SKIN,-.06+f*.04,-.92,.05);
-  if(role==='traffic'&&s>0){C(pv,.04,.04,.12,0x111111,0,-.95,.08,8);C(pv,.05,.05,.5,0xff6a1a,0,-.95,.38,10,{emissive:0xff5a10,emissiveIntensity:1.2}).rotation.x=Math.PI/2}
+ const mkArm=s=>{const pv=new THREE.Group();pv.position.set(s*.52,1.78,0);g.add(pv);CAP(pv,.12,.22,NAVY,0,-.19,0);const el=new THREE.Group();el.position.y=-.4;el.rotation.x=-.18;pv.add(el);pv.userData.e=el;
+  CAP(el,.105,.2,NAVY,0,-.16,0);CAP(el,.11,0,NAVY,0,0,0);B(el,.2,.05,.2,NAVY,0,-.32,0);
+  B(pv,.06,.2,.2,0xd8202a,s*.125,-.18,0);B(pv,.02,.12,.12,0xffffff,s*.135,-.12,0);
+  const HC=role==='swat'?0x111111:role==='traffic'?0xf4f4f4:SKIN;B(el,.16,.15,.19,HC,0,-.42,0);for(let f=0;f<4;f++){B(el,.035,.075,.045,HC,-.055+f*.037,-.53,.05);B(el,.032,.05,.04,HC,-.055+f*.037,-.6,.07)}B(el,.04,.09,.05,HC,s*-.09,-.44,.08);
+  if(role==='traffic'&&s>0){C(el,.04,.04,.12,0x111111,0,-.55,.08,8);C(el,.05,.05,.5,0xff6a1a,0,-.55,.38,10,{emissive:0xff5a10,emissiveIntensity:1.2}).rotation.x=Math.PI/2}
   return pv};
  const armL=mkArm(-1),armR=mkArm(1);
  // neck/head
@@ -109,7 +112,7 @@ export function makeCop(opts={}){const g=new THREE.Group(),role=opts.role||'patr
  else{C(g,.33,.31,.24,role==='traffic'?0xffffff:0x1d2a55,0,2.38,0,16);C(g,.34,.34,.05,0x111111,0,2.27,0,16);B(g,.5,.04,.26,0x0c0c0c,0,2.27,.3,{roughness:.3,metalness:.3});
   const cb=new THREE.Mesh(new THREE.PlaneGeometry(.18,.18),bm);cb.position.set(0,2.4,.325);g.add(cb);B(g,.66,.04,.04,0xd8a828,0,2.3,.32,{metalness:.7,roughness:.3})}
  if(role==='chief'){B(torso,.84,.88,.48,0x1d2a55,0,.45,0);B(torso,.5,.5,.02,0xffffff,0,.62,.245);B(torso,.1,.4,.03,0xd02030,0,.55,.255);for(let k=0;k<4;k++)B(torso,.05,.05,.02,0xd8a828,-.2,.42+k*.1,.26)}
- for(const q of [g,torso,legL,legR,armL,armR])mergeKids(q);
+ for(const q of [g,torso,legL,legR,armL,armR,legL.userData.k,legR.userData.k,armL.userData.e,armR.userData.e])mergeKids(q);
  g.userData={legL,legR,armL,armR,torso,ph:Math.random()*6};return g}
 // standard walk animation for makeCop() figures
-export function animCop(g,ph,moving){const u=g.userData,a=moving?Math.sin(ph)*.55:0;u.legL.rotation.x=a;u.legR.rotation.x=-a;u.armL.rotation.x=-a*.8;u.armR.rotation.x=a*.8;u.torso.position.y=.92+(moving?Math.abs(Math.sin(ph))*.03:0)}
+export function animCop(g,ph,moving){const u=g.userData,a=moving?Math.sin(ph)*.55:0;u.legL.rotation.x=a;u.legR.rotation.x=-a;u.armL.rotation.x=-a*.8;u.armR.rotation.x=a*.8;const kb=v=>moving?.08+Math.max(0,v)*1.3:0;u.legL.userData.k.rotation.x=kb(a);u.legR.userData.k.rotation.x=kb(-a);u.armL.userData.e.rotation.x=-.18-(moving?Math.max(0,a)*.7:0);u.armR.userData.e.rotation.x=-.18-(moving?Math.max(0,-a)*.7:0);u.torso.position.y=.92+(moving?Math.abs(Math.sin(ph))*.03:0)}
