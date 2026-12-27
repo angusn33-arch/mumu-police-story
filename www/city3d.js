@@ -4,6 +4,25 @@ import {makeCop,animCop,faceTex} from './cop3d.js';
 // rounded box: all edges bevelled (r), optional z squash so instance z-scale restores proportions
 function rbox(w,h,d,r,zs){r=Math.min(r,w/2-.01,h/2-.01,d/2-.01);const sh=new THREE.Shape(),x=-w/2+r,y=-h/2+r,W=w-2*r,H=h-2*r;sh.moveTo(x,y-r);sh.lineTo(x+W,y-r);sh.quadraticCurveTo(x+W+r,y-r,x+W+r,y);sh.lineTo(x+W+r,y+H);sh.quadraticCurveTo(x+W+r,y+H+r,x+W,y+H+r);sh.lineTo(x,y+H+r);sh.quadraticCurveTo(x-r,y+H+r,x-r,y+H);sh.lineTo(x-r,y);sh.quadraticCurveTo(x-r,y-r,x,y-r);
  const g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(.01,d-2*r),bevelEnabled:true,bevelThickness:r,bevelSize:r*.999,bevelSegments:3,curveSegments:3});g.translate(0,0,-(d-2*r)/2);g.computeVertexNormals();if(zs)g.scale(1,1,zs);return g}
+
+const GU={uWet:{value:0},uSnow:{value:0}};
+function groundMat(tex){const m=new THREE.MeshStandardMaterial({map:tex,roughness:.95});if(JOS)return m;
+ m.onBeforeCompile=sh=>{sh.uniforms.uWet=GU.uWet;sh.uniforms.uSnow=GU.uSnow;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vWP;uniform float uWet;uniform float uSnow;float gIsRoad=0.;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}`)
+  .replace('#include <map_fragment>',`#include <map_fragment>
+{vec3 c=diffuseColor.rgb;float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=mx-mn,lum=dot(c,vec3(.3,.59,.11));vec2 w=vWP.xz;
+ if(sat<.06&&lum<.2){gIsRoad=1.;float g=.86+.22*h21(floor(w*2.2))+.10*(vn(w*.08)-.5);c*=g;}
+ else if(sat<.07&&lum<.75){float row=floor(w.y/4.);float bx=fract((w.x+row*4.)/8.),by=fract(w.y/4.);float mortar=max(step(.93,bx),step(.88,by));c*=(.93+.12*h21(vec2(floor((w.x+row*4.)/8.),row)))*(1.-.22*mortar);}
+ else if(c.g>c.r&&c.g>c.b&&sat>.08){c*=.85+.3*vn(w*.35)+.08*h21(floor(w*3.));}
+ c*=1.-uWet*.28*(gIsRoad>.5?1.:.6);
+ float snowy=uSnow*(gIsRoad>.5?.45:.85)*smoothstep(.25,.75,vn(w*.12)*.6+.5);c=mix(c,vec3(.93,.95,.98),snowy);
+ diffuseColor.rgb=c;}`)
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,gIsRoad>.5?.16:.4,uWet);')};
+ return m}
 function makeEnv(ren){try{const pm=new THREE.PMREMGenerator(ren),es=new THREE.Scene(),geo=new THREE.SphereGeometry(100,32,16),c=[],P=geo.attributes.position,top=new THREE.Color(0x6aa8e8),hor=new THREE.Color(0xe8f0f8),gnd=new THREE.Color(0x5a5e60),t=new THREE.Color();
  for(let i=0;i<P.count;i++){const y=P.getY(i)/100;if(y>0)t.copy(hor).lerp(top,Math.pow(y,.6));else t.copy(hor).lerp(gnd,Math.min(1,-y*4));c.push(t.r,t.g,t.b)}geo.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
  es.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));const sun=new THREE.Mesh(new THREE.SphereGeometry(6,12,8),new THREE.MeshBasicMaterial({color:0xffffff}));sun.material.color.multiplyScalar(18);sun.position.set(50,60,30);es.add(sun);
@@ -135,7 +154,7 @@ function syncBoats(px,py,T){const L=(F.FS.boats||[]).slice();if(F.PL.boat&&!L.in
   const pol=b.k==='pboat'||b.k==='cg';put3(BO.bar,b.x-fx*D.L*.12,11.8+bob,b.y-fy*D.L*.12,pol?1:0,pol?1:0,pol?1:0,pol?((T*8|0)%2?'#ff2a2a':'#2a5aff'):'#333');n++}
  for(const k in BO){BO[k].count=n;BO[k].instanceMatrix.needsUpdate=true;if(BO[k].instanceColor)BO[k].instanceColor.needsUpdate=true}}
 let DUST=0;const DUSTC=new THREE.Color(0xc9bea2);let WXR=false,SEA=3,SEAW=null;const seaNow=()=>window.__SEA!=null?window.__SEA:window.SEAI?window.SEAI():F&&F.day?(((F.day()-1)/7|0)%4):3;
-function syncWeather(tx,ty,dt){const w=window.__WX||(F.weather?F.weather():'');const rain=/비|폭우|태풍|뇌우|rain|storm|typhoon|thunder|shower/i.test(w),snow=/눈|폭설|snow/i.test(w),fog=/안개|fog|mist/i.test(w),storm=/태풍|뇌우|폭우|storm|typhoon|thunder|heavy/i.test(w);WXR=rain||snow;{const sn=seaNow(),key=sn+'|'+(sn===3&&WXR);if(key!==SEAW){const first=SEAW===null;SEAW=key;SEA=sn;if(!first&&trees)buildProps()}}
+function syncWeather(tx,ty,dt){const w=window.__WX||(F.weather?F.weather():'');const rain=/비|폭우|태풍|뇌우|rain|storm|typhoon|thunder|shower/i.test(w),snow=/눈|폭설|snow/i.test(w),fog=/안개|fog|mist/i.test(w),storm=/태풍|뇌우|폭우|storm|typhoon|thunder|heavy/i.test(w);WXR=rain||snow;GU.uWet.value+=((rain?1:0)-GU.uWet.value)*Math.min(1,dt*.25);GU.uSnow.value+=((snow?1:(SEA===3&&GU.uSnow.value>.02?GU.uSnow.value:0))-GU.uSnow.value)*Math.min(1,dt*.08);{const sn=seaNow(),key=sn+'|'+(sn===3&&WXR);if(key!==SEAW){const first=SEAW===null;SEAW=key;SEA=sn;if(!first&&trees)buildProps()}}
  if(!RAIN){const N=2400,pos=new Float32Array(N*6);for(let i=0;i<N;i++){const x=(Math.random()-.5)*900,y=Math.random()*420,z=(Math.random()-.5)*900;pos.set([x,y,z,x-1.5,y-14,z],i*6)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));RAIN=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xaac8ee,transparent:true,opacity:.55}));RAIN.frustumCulled=false;scene.add(RAIN);
   const M2=1800,sp=new Float32Array(M2*3);for(let i=0;i<M2;i++)sp.set([(Math.random()-.5)*900,Math.random()*420,(Math.random()-.5)*900],i*3);const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));SNOW=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:3.2,transparent:true,opacity:.9}));SNOW.frustumCulled=false;scene.add(SNOW)}
  RAIN.visible=rain;SNOW.visible=snow;
@@ -318,7 +337,7 @@ function start(){host=document.getElementById('field');const cv2=host.querySelec
   cvs=ren.domElement;cvs.id='c3d';cvs.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
   hemi=new THREE.HemisphereLight(0xe2f0ff,0x5a6a4a,1.15);scene.add(hemi);sun=new THREE.DirectionalLight(0xfff0d8,2.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-420;sc.right=420;sc.top=420;sc.bottom=-420;sc.near=20;sc.far=900;sun.shadow.bias=-.0005;sun.shadow.normalBias=.6;scene.add(sun);scene.add(sun.target);
   gCan=document.createElement('canvas');gCan.width=gCan.height=GS;gTex=new THREE.CanvasTexture(gCan);gTex.colorSpace=THREE.SRGBColorSpace;gTex.anisotropy=8;gTex.magFilter=THREE.LinearFilter;
-  ground=new THREE.Mesh(new THREE.PlaneGeometry(GS,GS),new THREE.MeshStandardMaterial({map:gTex,roughness:.95}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+  ground=new THREE.Mesh(new THREE.PlaneGeometry(GS,GS),groundMat(gTex));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
   const far=new THREE.Mesh(new THREE.PlaneGeometry(20000,20000),new THREE.MeshStandardMaterial({color:0x4a7a52,roughness:1}));far.rotation.x=-Math.PI/2;far.position.y=-.5;scene.add(far);
   initPools();clock=new THREE.Clock();new ResizeObserver(resize).observe(host)}
  if(cv2){cv2.style.visibility='hidden';cv2.insertAdjacentElement('afterend',cvs)}on=true;window.C3DON=1;first=true;gO.x=-1e9;resize();if(!raf)frame();
