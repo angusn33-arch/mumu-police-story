@@ -37,6 +37,14 @@ export function faceTex(skin='#ffffff',fem=false,tint=false){const k=skin+fem+ti
 let NT=null;function nameTex(){if(NT)return NT;const c=document.createElement('canvas');c.width=128;c.height=32;const g=c.getContext('2d');g.fillStyle='#f4f4f0';g.fillRect(0,0,128,32);g.fillStyle='#1d2a55';g.fillRect(0,0,22,32);g.fillStyle='#d8a828';g.beginPath();g.arc(11,16,6,0,7);g.fill();g.fillStyle='#111';g.font='bold 18px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('\uACBD\uCC30 \uBB34\uBB34',76,17);NT=new THREE.CanvasTexture(c);NT.colorSpace=THREE.SRGBColorSpace;return NT}
 function B(p,w,h,d,c,x,y,z,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c==='object'?c:mat(c,o));m.position.set(x,y,z);m.castShadow=true;p.add(m);return m}
 function C(p,r1,r2,h,c,x,y,z,seg=10,o){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),mat(c,o));m.position.set(x,y,z);m.castShadow=true;p.add(m);return m}
+
+// merge static meshes that share a material inside one group (cuts draw calls ~5x)
+function mergeKids(grp){const by=new Map();for(const m of [...grp.children]){if(!m.isMesh||m.children.length)continue;const k=m.material.uuid;if(!by.has(k))by.set(k,[]);by.get(k).push(m)}
+ for(const [k,arr] of by){if(arr.length<2)continue;const parts=arr.map(m=>{m.updateMatrix();let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrix);return g});
+  let n=0;for(const q of parts)n+=q.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0,ou=0;
+  for(const q of parts){P.set(q.attributes.position.array,o);N.set(q.attributes.normal.array,o);if(q.attributes.uv)U.set(q.attributes.uv.array,ou);o+=q.attributes.position.count*3;ou+=q.attributes.position.count*2;q.dispose()}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(N,3));geo.setAttribute('uv',new THREE.BufferAttribute(U,2));
+  const mm=new THREE.Mesh(geo,arr[0].material);mm.castShadow=true;for(const m of arr){grp.remove(m);m.geometry.dispose()}grp.add(mm)}}
 // opts: {vest:true, role:'patrol'|'traffic'|'swat'|'det'|'chief'|'riot', female:false, joseon:false}
 export function makeCop(opts={}){const g=new THREE.Group(),role=opts.role||'patrol',jos=!!opts.joseon;
  const NAVY=jos?0x2b2f3a:role==='swat'?0x1a1c20:0x1f2a48,PANT=jos?0x2b2f3a:role==='swat'?0x1a1c20:0x1a2340,SKIN=0xf0c8a0;
@@ -101,6 +109,7 @@ export function makeCop(opts={}){const g=new THREE.Group(),role=opts.role||'patr
  else{C(g,.33,.31,.24,role==='traffic'?0xffffff:0x1d2a55,0,2.38,0,16);C(g,.34,.34,.05,0x111111,0,2.27,0,16);B(g,.5,.04,.26,0x0c0c0c,0,2.27,.3,{roughness:.3,metalness:.3});
   const cb=new THREE.Mesh(new THREE.PlaneGeometry(.18,.18),bm);cb.position.set(0,2.4,.325);g.add(cb);B(g,.66,.04,.04,0xd8a828,0,2.3,.32,{metalness:.7,roughness:.3})}
  if(role==='chief'){B(torso,.84,.88,.48,0x1d2a55,0,.45,0);B(torso,.5,.5,.02,0xffffff,0,.62,.245);B(torso,.1,.4,.03,0xd02030,0,.55,.255);for(let k=0;k<4;k++)B(torso,.05,.05,.02,0xd8a828,-.2,.42+k*.1,.26)}
+ for(const q of [g,torso,legL,legR,armL,armR])mergeKids(q);
  g.userData={legL,legR,armL,armR,torso,ph:Math.random()*6};return g}
 // standard walk animation for makeCop() figures
 export function animCop(g,ph,moving){const u=g.userData,a=moving?Math.sin(ph)*.55:0;u.legL.rotation.x=a;u.legR.rotation.x=-a;u.armL.rotation.x=-a*.8;u.armR.rotation.x=a*.8;u.torso.position.y=.92+(moving?Math.abs(Math.sin(ph))*.03:0)}
