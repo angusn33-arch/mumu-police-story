@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>무무 경찰청 스토리</title>
 <script>window.GQ={get(){try{return localStorage.getItem("mumu_gq")||"auto"}catch(e){return "auto"}},set(v){try{localStorage.setItem("mumu_gq",v)}catch(e){}this.lv=v==="auto"?(this.lv||"high"):v;this.ver=(this.ver||0)+1},lv:null,ver:0,fps:60};window.GQ.lv=window.GQ.get()==="auto"?"high":window.GQ.get();window.JOS=(function(){try{return localStorage.getItem("mumu_era")==="joseon"}catch(e){return false}})();
-window.REAL=(function(){const R={wx:null,base:null,temp:null,ok:false,last:0,lat:37.5665,lon:126.978,place:'서울'};
+window.REAL=(function(){const R={wx:null,base:null,temp:null,ok:false,last:0,lat:37.5665,lon:126.978,place:'서울',pm:null,air:null};
+ R.CITIES=[['서울',37.5665,126.978],['부산',35.1796,129.0756],['인천',37.4563,126.7052],['대구',35.8714,128.6014],['대전',36.3504,127.3845],['광주',35.1595,126.8526],['울산',35.5384,129.3114],['세종',36.48,127.289],['수원',37.2636,127.0286],['춘천',37.8813,127.7298],['강릉',37.7519,128.8761],['청주',36.6424,127.489],['전주',35.8242,127.148],['포항',36.019,129.3435],['창원',35.2281,128.6811],['제주',33.4996,126.5312]];
+ R.ci=(function(){try{return +localStorage.getItem('mumu_city')||0}catch(e){return 0}})();
+ R.pick=function(i){R.ci=(i+R.CITIES.length)%R.CITIES.length;const c=R.CITIES[R.ci];R.place=c[0];R.lat=c[1];R.lon=c[2];try{localStorage.setItem('mumu_city',R.ci)}catch(e){}};R.pick(R.ci);
  R.on=function(){if(window.JOS)return false;try{return localStorage.getItem('mumu_real')!=='0'}catch(e){return true}};
  R.set=function(v){try{localStorage.setItem('mumu_real',v?'1':'0')}catch(e){}};
  R.min=function(){const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60};
@@ -13,7 +16,8 @@ window.REAL=(function(){const R={wx:null,base:null,temp:null,ok:false,last:0,lat
  const MAP=c=>c===0?'맑음':c<=2?'구름조금':c===3?'흐림':(c===45||c===48)?'안개':(c===65||c===67||c===82)?'폭우':(c>=51&&c<=67)||(c>=80&&c<=82)?'비':(c===75||c===86)?'폭설':(c>=71&&c<=77)||(c>=85&&c<=86)?'눈':c>=95?'뇌우':'흐림';
  const BASE={'맑음':'맑음','구름조금':'맑음','흐림':'흐림','안개':'안개','비':'비','폭우':'비','뇌우':'비','눈':'눈','폭설':'눈'};
  R.fetch=function(force){if(!R.on())return;const now=Date.now();if(!force&&now-R.last<20*60000)return;R.last=now;
-  fetch('https://api.open-meteo.com/v1/forecast?latitude='+R.lat+'&longitude='+R.lon+'&current=temperature_2m,weather_code&timezone=auto').then(r=>r.json()).then(j=>{const c=j&&j.current;if(!c)return;R.wx=MAP(c.weather_code|0);R.base=BASE[R.wx]||'맑음';R.temp=Math.round(c.temperature_2m);R.ok=true}).catch(()=>{R.last=now-17*60000})};
+  fetch('https://api.open-meteo.com/v1/forecast?latitude='+R.lat+'&longitude='+R.lon+'&current=temperature_2m,weather_code&timezone=auto').then(r=>r.json()).then(j=>{const c=j&&j.current;if(!c)return;R.wx=MAP(c.weather_code|0);R.base=BASE[R.wx]||'맑음';R.temp=Math.round(c.temperature_2m);R.ok=true}).catch(()=>{R.last=now-17*60000});
+  fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+R.lat+'&longitude='+R.lon+'&current=pm10,pm2_5').then(r=>r.json()).then(j=>{const c=j&&j.current;if(!c||c.pm2_5==null)return;R.pm=Math.round(c.pm2_5);R.pm10=Math.round(c.pm10||0);R.air=R.pm<=15?'좋음':R.pm<=35?'보통':R.pm<=75?'나쁨':'매우나쁨'}).catch(()=>{})};
  return R})();
 window.SEAI=function(){try{if(window.REAL&&REAL.on())return REAL.sea()}catch(e){}const s=window.__S&&window.__S();return s?((s.day-1)/7|0)%4:0};
 </script>
@@ -284,7 +288,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'1.90.0',date:'2026-12-27',time:'18:10',build:'104'};
+const VER={v:'1.91.0',date:'2026-12-27',time:'18:30',build:'105'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1105,7 +1109,7 @@ function fillSheet(){
  <label class="cd">배경음악 <input type="range" min="0" max="1" step=".05" id="vM" value="${S.set.music}"></label>
  <label class="cd">효과음 <input type="range" min="0" max="1" step=".05" id="vS" value="${S.set.sfx}"></label>
  <label class="cd">환경음 (도시·사무실·빗소리) <input type="range" min="0" max="1" step=".05" id="vB" value="${S.set.amb??.5}"></label>
- ${window.JOS?"":`<div class="row"><b>실제 시간·날씨</b><button class="btn ${REAL.on()?"pri":""}" data-a="real" data-v="1">켜기</button><button class="btn ${REAL.on()?"":"pri"}" data-a="real" data-v="0">끄기</button><span class="mut">${REAL.ok?REAL.place+" "+REAL.wx+" "+REAL.temp+"°":"기기 시계 기준"}</span></div>`}<div class="row"><b>3D 그래픽</b>${["auto","low","mid","high"].map(k=>`<button class="btn ${GQ.get()===k?"pri":""}" data-a="gq" data-v="${k}">${{auto:"자동",low:"낮음",mid:"보통",high:"높음"}[k]}</button>`).join("")}<span class="mut" id="gqInfo">현재 ${{low:"낮음",mid:"보통",high:"높음"}[GQ.lv]||GQ.lv} · ${Math.round(GQ.fps)}fps</span></div>
+ ${window.JOS?"":`<div class="row"><b>실제 시간·날씨</b><button class="btn ${REAL.on()?"pri":""}" data-a="real" data-v="1">켜기</button><button class="btn ${REAL.on()?"":"pri"}" data-a="real" data-v="0">끄기</button><button class="btn" data-a="realcity">📍 ${REAL.place}</button><span class="mut">${REAL.ok?REAL.wx+" "+REAL.temp+"°"+(REAL.air?" · 미세먼지 "+REAL.air:""):"기기 시계 기준"}</span></div>`}<div class="row"><b>3D 그래픽</b>${["auto","low","mid","high"].map(k=>`<button class="btn ${GQ.get()===k?"pri":""}" data-a="gq" data-v="${k}">${{auto:"자동",low:"낮음",mid:"보통",high:"높음"}[k]}</button>`).join("")}<span class="mut" id="gqInfo">현재 ${{low:"낮음",mid:"보통",high:"높음"}[GQ.lv]||GQ.lv} · ${Math.round(GQ.fps)}fps</span></div>
  <div class="row"><b>언어 · Language</b><a class="btn ${LANG==='ko'?'pri':''}" href="index.html" data-a="golang">한국어</a><a class="btn ${LANG==='en'?'pri':''}" href="en.html" data-a="golang">English</a></div>
  <label class="pick"><input type="checkbox" id="vT" ${S.set.tts!==false?'checked':''}> 무전 교신을 음성으로 읽기 (꺼도 무전기 잡음·효과음은 나요)</label>
  <div class="row"><button class="btn" data-a="sndtest" data-n="siren">사이렌 듣기</button><button class="btn" data-a="radiotest">무전 교신</button><button class="btn" data-a="sndtest" data-n="bark">무무 소리</button><button class="btn" data-a="sndtest" data-n="fanfare">승진 팡파르</button><button class="btn" data-a="sndtest" data-n="radio">무전</button></div>
@@ -1233,6 +1237,7 @@ function act(a,ds){
  case 'shop':shopModal();break;
 case 'dig':digModal();break;
 case 'ops':opsModal();break;
+case 'realcity':REAL.pick(REAL.ci+1);REAL.ok=false;REAL.pm=null;REAL.air=null;REAL.fetch(true);toast('📍 날씨 지역: '+REAL.place,'ok');sheet('set');break;
 case 'real':REAL.set(ds.v==='1');if(ds.v==='1'){REAL.fetch(true);toast('🕒 실제 시간·날씨 연동 켜짐','ok')}else toast('🕒 게임 시간으로 진행','ok');sheet('set');break;
 case 'gq':GQ.set(ds.v);toast(`🎨 3D 그래픽: ${{auto:'자동',low:'낮음',mid:'보통',high:'높음'}[ds.v]}`,'ok');sheet('set');break;
 case 'hq3':if(RT.hq3){RT.hq3=0;window.HQM&&HQM.closeHQ();try{localStorage.setItem('mumu_view','2d')}catch(e){}hq3Btn();break}try{localStorage.setItem('mumu_view','3d')}catch(e){}RT.hq3=1;hq3Btn();import('./hq3d.js').then(m=>{window.HQM=m;m.openHQ({S:()=>S,ops:opsS,flow:opsFlow,rate:opsRate,OSTG,hdr:()=>{const f=opsFlow();return `🏢 ${fmt(f.inc)}/h · 💎 ${S.gems||0}`},dept:id=>{RT.opsTab='pipe';opsModal('pipe')}})}).catch(e=>{RT.hq3=0;hq3Btn();if(!ds.auto)toast('3D: '+e.message,'warn')});break;

@@ -4246,7 +4246,7 @@ function btn(v){
 }
 let hudT=0;
 function hud(){$('field').classList.toggle('inside',!!FS.inside);
- const s=S(),h=s.min/60|0,m=s.min%60|0;$('fClk').textContent=`${s.day}일차 ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${WX().k} ${wxTemp()}°`;
+ const s=S(),h=s.min/60|0,m=s.min%60|0;$('fClk').textContent=`${s.day}일차 ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${WX().k} ${wxTemp()}°${window.REAL&&REAL.on()&&REAL.air&&REAL.pm>35?' 😷'+REAL.air:''}`;
  $('fBud').textContent=fmt(s.budget);$('fSc').textContent=fmt(FS.score);{const f=S().field;if(f&&f.entry){const r=f.rank||0;$('fRk').textContent=`${KAR()>=35?'😇':KAR()<=-30?'😈':''}${'★'.repeat(r<3?1:r<6?2:r<10?3:4)} ${PRANK[r]}`}}
  $('fSpd').textContent=PL.car?`${Math.round(Math.abs(PL.car.spd)*M2KM)} km/h`:'도보';
  rtPanelTick();riotBar();rtsBar();sqBar();$('fSqB').classList.toggle('on',!!FS.sqOpen);if(FS.rally&&FS.rally.sh&&FS.sqOpen&&!FS.rFold)FS.sqOpen=false;$('fCar').textContent=PL.car?'하차':'탑승';$('fSir').classList.toggle('on',!!(PL.car&&PL.car.siren));$('fPA').hidden=!(PL.car&&PL.car.siren);$('fCp').innerHTML=FS.cp?'단속<br>종료':'단속<br>설치';$('fMu').classList.toggle('on',FS.mumuOn);
