@@ -923,7 +923,7 @@ function inbUpdate(){if(!FS.inb||!FS.inb.length)return;for(let i=FS.inb.length-1
   p.gone=0;p.inB=0;if(e.fol){if(!p.lead||!FS.peds.includes(p.lead)&&!p.lead.inB){p.lead=null;p.go={k:'ret',pts:[[p.x+rnd(-4,4),p.y]],i:0,rt:p.t}}FS.peds.push(p);continue}const g=p.go;FS.dfx=FS.dfx||[];FS.dfx.push({x:p.x,y:p.y,t0:FS.t});if(Math.random()<.35&&p.kind==='ped')p.act='shop';p.go={k:'ret',pts:g.back,i:0,rt:g.rt,wait:.4};FS.peds.push(p)}}
 function drawDoorFx(b,S2){if(!FS.dfx)return;FS.dfx=FS.dfx.filter(f=>FS.t-f.t0<.9);for(const f of FS.dfx){const [x,y]=S2(f.x,f.y),a=1-(FS.t-f.t0)/.9;b.fillStyle=`rgba(255,226,150,${(.75*a).toFixed(2)})`;b.fillRect(Math.round(x-5),Math.round(y-16),10,14);b.fillStyle=`rgba(255,240,200,${(.35*a).toFixed(2)})`;b.fillRect(Math.round(x-8),Math.round(y-2),16,4)}}
 function lifeUpdate(dt){FS.life=FS.life||[];if(FS.inside)return;FS.life=FS.life.filter(l=>!l.gone&&Math.hypot(l.x-PL.x,l.y-PL.y)<950);
- FS.slT=(FS.slT||0)-dt;for(let tr=0;tr<8&&FS.slT<=0&&FS.life.length<((jailHour()>=0.5&&jailHour()<5.5)?12:40);tr++){const a=rnd(0,6.28),r=rnd(200,680),x=PL.x+Math.cos(a)*r,y=PL.y+Math.sin(a)*r;
+ FS.slT=(FS.slT||0)-dt;for(let tr=0;tr<8&&FS.slT<=0&&FS.life.length<((jailHour()>=0.5&&jailHour()<5.5)?20:80);tr++){const a=rnd(0,6.28),r=rnd(200,680),x=PL.x+Math.cos(a)*r,y=PL.y+Math.sin(a)*r;
   if(x>20&&y>20&&x<CPX&&y<CPX&&!solid(x,y)&&!FS.life.some(l=>Math.hypot(l.x-x,l.y-y)<70)){const t=TT[ti(x>>4,y>>4)],park='PLOUY'.includes((DMAP[Math.floor(y/BW)]||'')[Math.floor(x/BW)]||'');let ks=null;
    if(t===1)ks=['bench','chat','chat','vendor','busk','sweep','photo','flyer','smoke','bench'];else if(t===4)ks=['chat','busk','photo','vendor','kids','bench','chat'];else if(t===2&&park)ks=['picnic','kids','exercise','bench','dogs','picnic','chat'];
    if(ks){const k=pick(ks),n=k==='chat'?ri(2,3):k==='busk'?ri(3,6):k==='picnic'?ri(2,4):k==='kids'?3:k==='exercise'?ri(2,4):2;FS.life.push({k,x,y,ph:rnd(0,6),n,cols:Array.from({length:7},()=>pick(LIFEP)),vx:rnd(-1,1)<0?-8:8,t0:FS.t})}}}if(FS.slT<=0)FS.slT=.3;
@@ -2718,11 +2718,11 @@ function simSay(a,t,d){a.bub=t;a.bubT=d||2.6}
 function simMk(S,lk,role,p){const a={lk,role,x:p[0]+.5,y:p[1]+.5,path:null,pi:0,w:0,st:'idle',ph:Math.random()*4,vk:2,mv:0,spd:.82+Math.random()*.4};S.ag.push(a);return a}
 function simTick(I,D,dt){const S=I.sim||(I.sim=inSimInit(I,D)),st=I.kind.startsWith('station'),pub=!!D.pub,lobby=st&&S.rec.length>0;
  // populate staff / walkers once
- if(!S.init){S.init=1;const nOf=st?(I.kind==='station'?84:I.kind==='station3'?30:I.kind==='stationb1'?20:60):Math.max(12,Math.min(34,S.any.length/80|0));
+ if(!S.init){S.init=1;const nOf=st?(I.kind==='station'?84:I.kind==='station3'?30:I.kind==='stationb1'?20:60):Math.max(18,Math.min(52,S.any.length/55|0));
   for(let i=0;i<nOf&&S.any.length;i++){const sp=i%2&&(S.work.length||S.svc.length)?pick(st&&S.work.length?S.work:S.svc.length?S.svc:S.work):pick(S.any),a=simMk(S,st?WLOOK[i%WLOOK.length]:{k:'cit',s:'#efc39f',h:'#2a1f18',f:i%2===0,u:'#2f5bb7',p:'#2a2d36'},'staff',sp);a.w=Math.random()*6;if(sp.length>2){a.act=SACT[(S.m[sp[3]]||'')[sp[2]]]||null;a.vk=isoView(sp[2]-sp[0],sp[3]-sp[1])}else if(Math.random()<.4)a.act='phone'}}
  // spawn visitors
- S.spT-=dt;const vis=S.ag.filter(a=>a.role==='cit').length,cap=st?(lobby?44:0):Math.max(26,Math.min(90,S.any.length/34|0));if(!S.pre){S.pre=1;for(let i=0;i<cap*.6&&S.any.length;i++){const a=simMk(S,pick(CLOOK),'cit',pick(lobby&&S.seat.length&&i%2?S.seat:S.any));a.st=st?(i%3?'waitS':'arrive'):'arrive';a.w=Math.random()*4}}
- if(S.spT<=0&&vis<cap&&S.ents.length){S.spT=st?rnd(2.5,5):rnd(1.2,3);const e=pick(S.ents),a=simMk(S,pick(CLOOK),'cit',e);a.st='arrive'}
+ S.spT-=dt;const vis=S.ag.filter(a=>a.role==='cit').length,cap=st?(lobby?70:0):Math.max(40,Math.min(150,S.any.length/22|0));if(!S.pre){S.pre=1;for(let i=0;i<cap*.75&&S.any.length;i++){const a=simMk(S,pick(CLOOK),'cit',pick(lobby&&S.seat.length&&i%2?S.seat:S.any));a.st=st?(i%3?'waitS':'arrive'):'arrive';a.w=Math.random()*4}}
+ if(S.spT<=0&&vis<cap&&S.ents.length){S.spT=st?rnd(1.6,3.4):rnd(.6,1.6);const e=pick(S.ents),a=simMk(S,pick(CLOOK),'cit',e);a.st='arrive'}
  // escorted suspect
  if(st&&I.kind!=='station3'){S.esT-=dt;if(S.esT<=0&&!S.ag.some(a=>a.role==='esc')&&S.ents.length&&S.desk.length){S.esT=rnd(25,45);const e=pick(S.ents),o=simMk(S,WLOOK[(Math.random()*WLOOK.length)|0],'esc',e),s2=simMk(S,SUSLK,'sus',e);s2.lead=o;s2.cuff=1;o.st='toDesk';simGo(S,o,pick(S.desk));simSay(o,'피의자 조사 들어갑니다',2.5)}}
  let budget=5;
@@ -3739,7 +3739,7 @@ function update(dt){
  for(const c of FS.cars)if(c.state==='block'&&FS.t>c.gone)c.dead=1;
  {const h=jailHour(),rush=(h>=7&&h<9.5)||(h>=17.5&&h<20),tgt=rush?40:(h>=0.5&&h<5.5)?13:26;if(rush!==FS.rush){FS.rush=rush;if(rush)ftoast(h<12?'🚗 출근길 러시아워 — 교통량 증가':'🚗 퇴근길 러시아워 — 교통량 증가','warn')}
   if(FS.cars.filter(c=>c.state==='drive').length<tgt)spawnCiv()}
- {const h=jailHour(),m=(h>=0.5&&h<5.5)?.35:(h>=7&&h<9.5)||(h>=17.5&&h<21)?1.25:(h>=11.5&&h<13.5)?1.15:1;FS.pInit=1;if(FS.peds.filter(p=>!p.fixed).length<Math.round((XMAS()?120:100)*m))spawnPed()}
+ {const h=jailHour(),m=(h>=0.5&&h<5.5)?.35:(h>=7&&h<9.5)||(h>=17.5&&h<21)?1.25:(h>=11.5&&h<13.5)?1.15:1;FS.pInit=1;if(FS.peds.filter(p=>!p.fixed).length<Math.round((XMAS()?230:200)*m)){spawnPed();if(FS.peds.length<120)spawnPed()}}
  // backup units
  for(const u of FS.cars){if(u.state!=='unit')continue;const su2=FS.suspect;
   if(!su2||su2.dead||su2.state!=='flee'){u.state='drive';u.siren=false;u.vmax=80;u.dec='';u.turn=-1;continue}

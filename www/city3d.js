@@ -30,7 +30,7 @@ function makeEnv(ren){try{const pm=new THREE.PMREMGenerator(ren),es=new THREE.Sc
  const tex=pm.fromScene(es,.02).texture;pm.dispose();return tex}catch(e){return null}}
 
 let F=null,on=false,ren,scene,cam,raf=0,clock,host,cvs,hemi,sun,ground,gCan,gTex,gO={x:-1e9,y:-1e9},bld=new Map(),facTex=null,roofMats=new Map();
-let carBody,carCab,carBar,carWin,pedBody,pedHead,pedLeg,plGrp,plCar,IM={},trees=null,lamps=null,beacon=null,navArrow=null,tgtLabel=null,tgtTxt='';const MAXC=90,MAXP=160,GS=2048;
+let carBody,carCab,carBar,carWin,pedBody,pedHead,pedLeg,plGrp,plCar,IM={},trees=null,lamps=null,beacon=null,navArrow=null,tgtLabel=null,tgtTxt='';const MAXC=90,MAXP=320,GS=2048;
 function IMk(g,m,n){const x=new THREE.InstancedMesh(g,m,n);x.frustumCulled=false;return x}
 const tmp=new THREE.Object3D(),col=new THREE.Color(),R_SIDES=[];
 const JOS=!!window.JOS;
@@ -303,9 +303,29 @@ function buildInterior(I){const D=I.D,m=D.m,H=m.length,W=m[0].length,SOLC='#bktS
   const [x,y,c]=it;const h=IH[c]??8,wall=c==='#'||c==='w',inset=wall?0:2;tmp.position.set(x*16+8,h/2,y*16+8);tmp.rotation.set(0,0,0);tmp.scale.set(16-inset,h,16-inset);tmp.updateMatrix();iBox.setMatrixAt(n,tmp.matrix);col.set(ICOL[c]||'#8a8f99');if(wall&&c==='#'&&((x+y)%9===0))col.offsetHSL(0,0,.04);iBox.setColorAt(n,col);n++}
  iBox.count=n;iscene.add(iBox);iFor=I}
 let iPed=null,iHead=null;
+
+let IQ=null;const IQM=320;
+function drawIAg(ag){if(!IQ){const mk=(g,c,k)=>{const m=IMk(g,new THREE.MeshStandardMaterial({color:c,roughness:.7}),IQM*(k||1));m.castShadow=true;iscene.add(m);return m};
+  IQ={torso:mk(rbox(5.4,6.4,3.2,1.25),0xffffff),head:mk(new THREE.SphereGeometry(2.5,20,14),0xffffff),hair:mk(new THREE.SphereGeometry(2.65,14,8,0,Math.PI*2,0,Math.PI*.55),0xffffff),nose:mk(new THREE.ConeGeometry(.42,1,4),0xffffff),ear:mk(new THREE.SphereGeometry(.55,8,6),0xffffff,2),
+   legs:mk(new THREE.CapsuleGeometry(1.2,1.0,4,10),0xffffff,2),shin:mk(new THREE.CapsuleGeometry(1.0,1.2,4,10),0xffffff,2),arms:mk(new THREE.CapsuleGeometry(.8,1.3,4,8),0xffffff,2),fore:mk(new THREE.CapsuleGeometry(.68,1.3,4,8),0xffffff,2),hand:mk(new THREE.SphereGeometry(.72,10,8),0xffffff,2),shoe:mk(rbox(2.4,1.2,3.6,.55),0x151515,2),bun:mk(new THREE.SphereGeometry(1.3,10,8),0xffffff)};
+  IQ.head.material.map=faceTex('#ffffff',false,true);IQ.head.material.needsUpdate=true;IQ.nose.geometry.rotateX(Math.PI/2);IQ.nose.geometry.rotateZ(Math.PI/4);iPed.visible=iHead.visible=false}
+ const put=(m,i,x,y,z,yaw,pitch,sc,c)=>{tmp.position.set(x,y,z);tmp.rotation.set(pitch,yaw,0);tmp.scale.set(sc,sc,sc);tmp.updateMatrix();m.setMatrixAt(i,tmp.matrix);if(c){col.set(c);m.setColorAt(i,col)}};
+ tmp.rotation.order='YXZ';let n=0,l=0,e=0,b=0;const now=performance.now()/1000;
+ for(const a of ag){if(n>=IQM)break;const x=a.x*16,z=a.y*16,lk=a.lk||{},sc=a.role==='child'?.7:1;const dx=x-(a._px??x),dz=z-(a._pz??z),sp=Math.hypot(dx,dz);a._px=x;a._pz=z;
+  if(sp>.02){a._yaw=Math.atan2(dx,dz);a._ph=(a._ph||0)+sp*.45}const yaw=a._yaw??((n*1.7)%6.28),mv=sp>.02,fx=Math.sin(yaw),fy=Math.cos(yaw),rx=fy,ry=-fx,ph=a._ph||0;
+  const skin=lk.s||'#efc39f',shirt=lk.u||'#5a8ad0',pant=lk.p||'#2a2d36',hair=lk.h||'#2a1f18';
+  put(IQ.torso,n,x,9.2*sc,z,yaw,0,sc,shirt);put(IQ.head,n,x,15.2*sc,z,yaw,0,sc,skin);put(IQ.hair,n,x-fx*.3,15.6*sc,z-fy*.3,yaw,-.15,sc,hair);put(IQ.nose,n,x+fx*2.5*sc,14.9*sc,z+fy*2.5*sc,yaw,0,sc,skin);
+  if(lk.f&&b<IQM)put(IQ.bun,b++,x-fx*2.6*sc,15.4*sc,z-fy*2.6*sc,yaw,0,sc,hair);
+  for(const sd of [-1,1]){tmp.scale.set(.5*sc,sc,.8*sc);tmp.position.set(x+rx*2.45*sd*sc,15.2*sc,z+ry*2.45*sd*sc);tmp.rotation.set(0,yaw,0);tmp.updateMatrix();IQ.ear.setMatrixAt(e,tmp.matrix);col.set(skin);IQ.ear.setColorAt(e,col);e++;
+   const ang=mv?Math.sin(ph+(sd>0?Math.PI:0))*.5:0,lx=x+rx*1.3*sd*sc,lz=z+ry*1.3*sd*sc;const bend=.06+Math.max(0,-ang)*1.5,a2=ang-bend,kf=3*Math.sin(ang),ky=6-3*Math.cos(ang),ff=kf+3*Math.sin(a2),fy2=Math.max(.9,ky-3*Math.cos(a2));
+   put(IQ.legs,l,lx+fx*1.5*Math.sin(ang)*sc,(6-1.5*Math.cos(ang))*sc,lz+fy*1.5*Math.sin(ang)*sc,yaw,-ang,sc,pant);put(IQ.shin,l,lx+fx*(kf+1.5*Math.sin(a2))*sc,(ky-1.5*Math.cos(a2))*sc,lz+fy*(kf+1.5*Math.sin(a2))*sc,yaw,-a2,sc,pant);put(IQ.shoe,l,lx+fx*(ff+.5)*sc,(fy2-.35)*sc,lz+fy*(ff+.5)*sc,yaw,Math.min(.5,bend*.4),sc);
+   const phone=a.act==='phone'&&sd>0,aa=phone?1.1:mv?-ang*.8:.05,ax=x+rx*3.3*sd*sc,az=z+ry*3.3*sd*sc,el=phone?1.6:.3+Math.max(0,aa)*.9,ea=aa+el,ef=2.9*Math.sin(aa),ey=12-2.9*Math.cos(aa),hf=ef+2.7*Math.sin(ea),hy=ey-2.7*Math.cos(ea);
+   put(IQ.arms,l,ax+fx*1.45*Math.sin(aa)*sc,(12-1.45*Math.cos(aa))*sc,az+fy*1.45*Math.sin(aa)*sc,yaw,-aa,sc,shirt);put(IQ.fore,l,ax+fx*(ef+1.35*Math.sin(ea))*sc,(ey-1.35*Math.cos(ea))*sc,az+fy*(ef+1.35*Math.sin(ea))*sc,yaw,-ea,sc,shirt);put(IQ.hand,l,ax+fx*(hf+.3*Math.sin(ea))*sc,(hy-.35)*sc,az+fy*(hf+.3*Math.sin(ea))*sc,yaw,0,sc,skin);l++}
+  n++}
+ for(const [k,c] of [['torso',n],['head',n],['hair',n],['nose',n],['bun',b],['ear',e],['legs',l],['shin',l],['arms',l],['fore',l],['hand',l],['shoe',l]]){const m=IQ[k];m.count=c;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
 function drawInterior(PL,T){const I=F.FS.inside;if(iFor!==I)buildInterior(I);if(F.simTick)F.simTick(1/60);
  if(!iPed){iPed=IMk(new THREE.CylinderGeometry(2.6,2.9,8,8),new THREE.MeshStandardMaterial({roughness:.6}),160);iHead=IMk(new THREE.SphereGeometry(2.4,10,8),new THREE.MeshStandardMaterial({color:0xf0c8a0}),160);for(const m of [iPed,iHead]){m.castShadow=true;iscene.add(m)}iscene.add(plGrp.clone(true));iscene.userData.pl=iscene.children[iscene.children.length-1]}
- const ag=(I.sim&&I.sim.ag)||[];let n=0;for(const a of ag){if(n>=160)break;const x=a.x*16,z=a.y*16;tmp.position.set(x,9,z);tmp.rotation.set(0,0,0);tmp.scale.set(1,1,1);tmp.updateMatrix();iPed.setMatrixAt(n,tmp.matrix);col.set((a.lk&&a.lk.u)||'#5a8ad0');iPed.setColorAt(n,col);tmp.position.y=15.4;tmp.updateMatrix();iHead.setMatrixAt(n,tmp.matrix);n++}
+ const ag=(I.sim&&I.sim.ag)||[];let n=0;drawIAg(ag);
  iPed.count=iHead.count=n;iPed.instanceMatrix.needsUpdate=iHead.instanceMatrix.needsUpdate=true;if(iPed.instanceColor)iPed.instanceColor.needsUpdate=true;
  const pl=iscene.userData.pl;pl.position.set(PL.x,0,PL.y);pl.rotation.y=-(PL.ang||0);
  const fz=F.fz?F.fz():1,dist=230/fz;const want=new THREE.Vector3(PL.x,dist*1.25,PL.y+dist*.42),look=new THREE.Vector3(PL.x,0,PL.y-6);if(!drawInterior.c||drawInterior.I!==I){drawInterior.c=want.clone();drawInterior.l=look.clone();drawInterior.I=I}drawInterior.c.lerp(want,.12);drawInterior.l.lerp(look,.15);cam.position.copy(drawInterior.c);cam.lookAt(drawInterior.l);
