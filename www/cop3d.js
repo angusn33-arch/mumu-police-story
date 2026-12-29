@@ -116,3 +116,25 @@ export function makeCop(opts={}){const g=new THREE.Group(),role=opts.role||'patr
  g.userData={legL,legR,armL,armR,torso,ph:Math.random()*6};return g}
 // standard walk animation for makeCop() figures
 export function animCop(g,ph,moving){const u=g.userData,a=moving?Math.sin(ph)*.55:0;u.legL.rotation.x=a;u.legR.rotation.x=-a;u.armL.rotation.x=-a*.8;u.armR.rotation.x=a*.8;const kb=v=>moving?.08+Math.max(0,v)*1.3:0;u.legL.userData.k.rotation.x=kb(a);u.legR.userData.k.rotation.x=kb(-a);u.armL.userData.e.rotation.x=-.18-(moving?Math.max(0,a)*.7:0);u.armR.userData.e.rotation.x=-.18-(moving?Math.max(0,-a)*.7:0);u.torso.position.y=.92+(moving?Math.abs(Math.sin(ph))*.03:0)}
+
+// civilian / suspect model with the same rig as makeCop (face, hair, jointed limbs). opts: {shirt,pants,hair,skin,female,crim,bag}
+export function makeCiv(o={}){const g=new THREE.Group(),SK=o.skin||0xf0c8a0,SH=o.crim?0xff7a1a:(o.shirt??0x5a8ad0),PA=o.crim?0xff7a1a:(o.pants??0x2a2d36),HC=o.hair??0x2a1f18;
+ const CAP=(par,r,l,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,l,4,12),mat(c));m.position.set(x,y,z);m.castShadow=true;par.add(m);return m};
+ const mkLeg=x=>{const pv=new THREE.Group();pv.position.set(x,.92,0);g.add(pv);CAP(pv,.15,.26,PA,0,-.22,0);const kn=new THREE.Group();kn.position.y=-.46;pv.add(kn);pv.userData.k=kn;CAP(kn,.135,.24,PA,0,-.2,0);CAP(kn,.138,0,PA,0,0,0);
+  const sh=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.22,4,8),mat(o.crim?0xdddddd:0x1a1a1a));sh.rotation.x=Math.PI/2;sh.position.set(0,-.47,.06);kn.add(sh);return pv};
+ const legL=mkLeg(-.17),legR=mkLeg(.17);
+ const torso=new THREE.Group();torso.position.y=.92;g.add(torso);
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.42,6,14),mat(SH));body.scale.set(1.08,1,.66);body.position.y=.45;body.castShadow=true;torso.add(body);
+ if(o.crim){B(torso,.5,.08,.2,0xaaaaaa,0,.12,.28,{metalness:.8,roughness:.25})}else if(o.female){const sk=new THREE.Mesh(new THREE.CylinderGeometry(.34,.44,.42,14),mat(PA));sk.position.y=-.08;torso.add(sk)}
+ if(o.bag){B(torso,.46,.56,.18,o.bag,0,.5,-.3);B(torso,.06,.5,.06,0x222222,-.2,.75,-.12)}
+ C(torso,.13,.14,.14,SK,0,.94,0);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.3,32,20),new THREE.MeshStandardMaterial({map:faceTex('#f0c8a0',!!o.female),roughness:.7}));head.position.y=1.18;head.scale.set(1,1.08,1);head.castShadow=true;torso.add(head);
+ const ns=new THREE.Mesh(new THREE.ConeGeometry(.045,.12,4),mat(0xe8bc92));ns.rotation.x=Math.PI*.5;ns.rotation.y=Math.PI/4;ns.position.set(0,1.14,.3);ns.scale.set(1,1,.7);torso.add(ns);
+ for(const sd of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat(SK));e.scale.set(.45,1,.8);e.position.set(sd*.3,1.18,-.01);torso.add(e)}
+ const hm=mat(HC,{roughness:.9}),hc=new THREE.Mesh(new THREE.SphereGeometry(.315,24,12,0,Math.PI*2,0,Math.PI*(o.crim?.3:.45)),hm);hc.position.set(0,1.2,-.02);hc.scale.set(1,1.1,1.04);torso.add(hc);
+ if(o.female){const lh=new THREE.Mesh(new THREE.CylinderGeometry(.3,.34,.55,16,1,true,Math.PI*.3,Math.PI*1.4),hm);lh.rotation.y=Math.PI;lh.position.set(0,1.0,-.04);torso.add(lh)}
+ const mkArm=s=>{const pv=new THREE.Group();pv.position.set(s*.44,.92+.78,0);g.add(pv);CAP(pv,.105,.22,SH,0,-.19,0);const el=new THREE.Group();el.position.y=-.4;el.rotation.x=-.18;pv.add(el);pv.userData.e=el;
+  CAP(el,.095,.2,o.crim?SH:SK===SH?SK:SH,0,-.16,0);const hd=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),mat(SK));hd.scale.set(.9,1.2,.8);hd.position.y=-.36;el.add(hd);return pv};
+ const armL=mkArm(-1),armR=mkArm(1);
+ for(const q of [g,torso,legL,legR,armL,armR,legL.userData.k,legR.userData.k,armL.userData.e,armR.userData.e])mergeKids(q);
+ g.userData={legL,legR,armL,armR,torso,ph:Math.random()*6,tb:.92};return g}
