@@ -39,12 +39,15 @@ function B(p,w,h,d,c,x,y,z,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d
 function C(p,r1,r2,h,c,x,y,z,seg=10,o){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),mat(c,o));m.position.set(x,y,z);m.castShadow=true;p.add(m);return m}
 
 // merge static meshes that share a material inside one group (cuts draw calls ~5x)
-function mergeKids(grp){const by=new Map();for(const m of [...grp.children]){if(!m.isMesh||m.children.length)continue;const k=m.material.uuid;if(!by.has(k))by.set(k,[]);by.get(k).push(m)}
- for(const [k,arr] of by){if(arr.length<2)continue;const parts=arr.map(m=>{m.updateMatrix();let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrix);return g});
-  let n=0;for(const q of parts)n+=q.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0,ou=0;
-  for(const q of parts){P.set(q.attributes.position.array,o);N.set(q.attributes.normal.array,o);if(q.attributes.uv)U.set(q.attributes.uv.array,ou);o+=q.attributes.position.count*3;ou+=q.attributes.position.count*2;q.dispose()}
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(N,3));geo.setAttribute('uv',new THREE.BufferAttribute(U,2));
-  const mm=new THREE.Mesh(geo,arr[0].material);mm.castShadow=true;for(const m of arr){grp.remove(m);m.geometry.dispose()}grp.add(mm)}}
+let VCM=null;
+export function mergeKids(grp,skip){const plain=[],by=new Map();for(const m of [...grp.children]){if(!m.isMesh||m.children.length||(skip&&skip.has(m)))continue;const ma=m.material;
+  if(!ma.map&&!ma.transparent&&!(ma.emissiveIntensity>0&&ma.emissive&&ma.emissive.getHex()))plain.push(m);else{const k=ma.uuid;if(!by.has(k))by.set(k,[]);by.get(k).push(m)}}
+ const build=(arr,vc)=>{const parts=arr.map(m=>{m.updateMatrix();let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrix);if(vc){const c=m.material.color,n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(a,3))}return g});
+  let n=0;for(const q of parts)n+=q.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),Cc=vc?new Float32Array(n*3):null;let o=0,ou=0;
+  for(const q of parts){P.set(q.attributes.position.array,o);N.set(q.attributes.normal.array,o);if(q.attributes.uv)U.set(q.attributes.uv.array,ou);if(vc)Cc.set(q.attributes.color.array,o);o+=q.attributes.position.count*3;ou+=q.attributes.position.count*2;q.dispose()}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(N,3));geo.setAttribute('uv',new THREE.BufferAttribute(U,2));if(vc)geo.setAttribute('color',new THREE.BufferAttribute(Cc,3));
+  if(vc&&!VCM)VCM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.12});const mm=new THREE.Mesh(geo,vc?VCM:arr[0].material);mm.castShadow=true;for(const m of arr){grp.remove(m);m.geometry.dispose()}grp.add(mm)};
+ if(plain.length>1)build(plain,true);for(const [k,arr] of by)if(arr.length>1)build(arr,false)}
 // opts: {vest:true, role:'patrol'|'traffic'|'swat'|'det'|'chief'|'riot', female:false, joseon:false}
 export function makeCop(opts={}){const g=new THREE.Group(),role=opts.role||'patrol',jos=!!opts.joseon;
  const NAVY=jos?0x2b2f3a:role==='swat'?0x1a1c20:0x1f2a48,PANT=jos?0x2b2f3a:role==='swat'?0x1a1c20:0x1a2340,SKIN=0xf0c8a0;
