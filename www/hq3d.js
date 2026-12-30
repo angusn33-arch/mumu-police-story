@@ -108,7 +108,20 @@ function setPose(p,kind,tt){const u=p.userData;if(!u.legL)return;const k=u.legL.
  else if(kind==='talk'){u.legL.rotation.x=u.legR.rotation.x=0;if(k)k.rotation.x=kr.rotation.x=0;p.position.y=.28;u.armR.rotation.x=-.4+Math.sin(tt*4)*.35;u.armL.rotation.x=0;if(er)er.rotation.x=-.9}
  else{p.position.y=.28}}
 // autonomous work cycle: seat (work/typing) -> walk to POI (file, print, coffee, gun) or colleague -> back
-function workStep(p,dt){const u=p.userData,r=u.home;u.tt=(u.tt||0)+dt;
+
+// daily routine from game clock (real clock when real-time mode is on): roll call, lunch, evening shift change, night shift
+function sched(){const S=api.S&&api.S();const m=S?S.min%1440:600;return m>=530&&m<550?'roll':m>=720&&m<780?'lunch':(m>=1320||m<360)?'night':'day'}
+let SLOT=0;
+function schedStep(p,dt,md){const u=p.userData,h=(u.hh??=(Math.random()*1000)|0);
+ if(md!==u.md){const was=u.md;u.md=md;if(u.seat){u.seat.busy=0;u.seat=null}u.tgt=null;u.st=null;u.wait=0;u.typing=0;setPose(p,'stand');if(was==='lunch'&&u.out){p.visible=true;p.position.set(1.5,.28,23);u.out=0}if(was==='night'&&u.off){p.visible=true;u.off=0}u.slot=null}
+ if(md==='night'&&h%100<45&&u.home&&u.home.id!=='call'){if(!u.off){u.off=1;p.visible=false}return true}
+ if(md==='roll'){if(u.slot==null){u.slot=SLOT++;}const k=u.slot%48,row=k/12|0,col=k%12;const tx=-7.7+col*1.4,tz=16.2+row*1.4;if(walk(p,tx,tz,4.2,dt)){p.rotation.y=Math.PI;setPose(p,'stand')}return true}
+ if(md==='lunch'){if(h%100<50){if(u.out)return true;if(!u.tgt)u.tgt=[1.5,15];if(walk(p,u.tgt[0],u.tgt[1],2.6,dt)){if(u.tgt[1]<20)u.tgt=[1.5,24];else{u.out=1;p.visible=false}}return true}
+  if(!u.seat&&!u.st){const seats=XL.filter(r=>r.id==='rest'||r.id==='meet').flatMap(r=>r.seats||[]).filter(s=>!s.busy);if(seats.length){const st=seats[h%seats.length];st.busy=1;u.seat=st;u.tgt=[st.x,st.z]}}
+  if(u.seat&&u.tgt){if(walk(p,u.tgt[0],u.tgt[1],2.4,dt)){u.tgt=null;u.st='sit';u.wait=999;p.rotation.y=u.seat.ry;p.position.x=u.seat.x;p.position.z=u.seat.z}return true}
+  if(u.st==='sit'){u.tt=(u.tt||0)+dt;setPose(p,'sit',u.tt);u.armR.rotation.x=-.9+Math.sin(u.tt*2.2)*.35;return true}}
+ return false}
+function workStep(p,dt){const u=p.userData,r=u.home;u.tt=(u.tt||0)+dt;if(!window.JOS&&schedStep(p,dt,sched()))return;
  if(u.st==='sit'||u.st==='use'||u.st==='talk'){u.wait-=dt;setPose(p,u.st,u.tt);if(u.wait<=0){if(u.seat){u.seat.busy=0;u.seat=null}u.typing=0;setPose(p,'stand');u.st=null}return}
  if(!u.tgt){const seats=(r.seats||[]).filter(s=>!s.busy),pois=Math.random()<.35?XPOI():(r.poi||[]),roll=Math.random();
   if(seats.length&&roll<.55){const s=seats[Math.random()*seats.length|0];s.busy=1;u.seat=s;u.tgt=[s.x,s.z];u.next={st:'sit',ry:s.ry,w:6+Math.random()*12,typing:!!s.desk}}
@@ -150,7 +163,7 @@ function spawnCitizen(){const cols=[0xe05a5a,0x5aa0e0,0x7ad05a,0xe0c05a,0xb05ad0
 function spawnCarRun(){const c=car();c.position.set(-14,.3,-6);c.rotation.y=0;c.userData.st='out';c.userData.path=[[-14,4],[-14,22],[50,22]];c.userData.pi=0;cars.push(c)}
 function coin(x,z,txt){const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');g.font='bold 60px "Do Hyeon",sans-serif';g.textAlign='center';g.lineWidth=8;g.strokeStyle='#6a4a00';g.strokeText(txt,128,70);g.fillStyle='#ffe066';g.fillText(txt,128,70);
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(3.6,1.35,1);s.position.set(x,3,z);s.renderOrder=11;root.add(s);pops.push({s,t:0})}
-function step(dt){t+=dt;const f=api.flow();
+function step(dt){t+=dt;const f=api.flow();{const md=sched();if(md!=='roll')SLOT=0}
  spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.6,6-f.mn/40);if(agents.filter(a=>a.userData.cit).length<14)spawnCitizen()}
  carT-=dt;if(carT<=0){carT=Math.max(4,18-f.r[3]/12);if(cars.length<4)spawnCarRun()}
  for(let i=agents.length-1;i>=0;i--){const p=agents[i],u=p.userData;
