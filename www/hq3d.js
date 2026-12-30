@@ -187,6 +187,27 @@ function spawnCitizen(){const cols=[0xe05a5a,0x5aa0e0,0x7ad05a,0xe0c05a,0xb05ad0
 function spawnCarRun(){const c=car();c.position.set(-14,.3,-6);c.rotation.y=0;c.userData.st='out';c.userData.path=[[-14,4],[-14,22],[50,22]];c.userData.pi=0;cars.push(c)}
 function coin(x,z,txt){const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');g.font='bold 60px "Do Hyeon",sans-serif';g.textAlign='center';g.lineWidth=8;g.strokeStyle='#6a4a00';g.strokeText(txt,128,70);g.fillStyle='#ffe066';g.fillText(txt,128,70);
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(3.6,1.35,1);s.position.set(x,3,z);s.renderOrder=11;root.add(s);pops.push({s,t:0})}
+
+// weather in the HQ view (follows game weather; real weather when real-time mode is on)
+let WX=null;function wxInit(){const N=900,P=new Float32Array(N*6);for(let i=0;i<N;i++){const x=-60+Math.random()*120,y=Math.random()*40,z=-45+Math.random()*80;P.set([x,y,z,x-.15,y-1.4,z],i*6)}
+ const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(P,3));const rain=new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0xaac4e0,transparent:true,opacity:.55}));rain.frustumCulled=false;rain.visible=false;scene.add(rain);
+ const M=1400,Q=new Float32Array(M*3);for(let i=0;i<M;i++)Q.set([-60+Math.random()*120,Math.random()*40,-45+Math.random()*80],i*3);const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(Q,3));
+ const snow=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.35,transparent:true,opacity:.9,depthWrite:false}));snow.frustumCulled=false;snow.visible=false;scene.add(snow);
+ const cover=new THREE.Mesh(new THREE.PlaneGeometry(170,130),new THREE.MeshStandardMaterial({color:0xf4f8fc,roughness:.9,transparent:true,opacity:0,depthWrite:false}));cover.rotation.x=-Math.PI/2;cover.position.set(0,.06,-5);cover.renderOrder=1;scene.add(cover);
+ WX={rain,snow,cover,snowAmt:0,wet:0,flash:0}}
+function wxStep(dt,night){if(!WX)wxInit();const S=api.S()||{},w=((window.REAL&&REAL.on&&REAL.on()&&REAL.ok&&REAL.wx)||S.weather||'')+'';
+ const rain=/비|폭우|뇌우|rain|storm|thunder|shower/i.test(w),snow=/눈|폭설|snow/i.test(w),fog=/안개|fog/i.test(w),heavy=/폭우|폭설|뇌우|storm|heavy/i.test(w),thunder=/뇌우|thunder/i.test(w);
+ WX.rain.visible=rain;WX.snow.visible=snow;
+ if(rain){const P=WX.rain.geometry.attributes.position,a=P.array,sp=(heavy?70:50)*dt;for(let i=0;i<a.length;i+=6){a[i+1]-=sp;a[i+4]-=sp;if(a[i+4]<0){const y=36+Math.random()*6;a[i+1]=y;a[i+4]=y-1.4}}P.needsUpdate=true;WX.rain.material.opacity=heavy?.7:.45}
+ if(snow){const P=WX.snow.geometry.attributes.position,a=P.array;for(let i=0;i<a.length;i+=3){a[i+1]-=(heavy?7:4)*dt;a[i]+=Math.sin(t*.8+i)*dt*.6;if(a[i+1]<0)a[i+1]=38+Math.random()*4}P.needsUpdate=true}
+ WX.snowAmt+=((snow?1:(WX.snowAmt>.02&&/겨울|winter/i.test(String((window.SEAI?['봄','여름','가을','겨울'][window.SEAI()]:''))) ?WX.snowAmt:0))-WX.snowAmt)*Math.min(1,dt*.05);WX.cover.material.opacity=WX.snowAmt*.62;
+ WX.wet+=((rain?1:0)-WX.wet)*Math.min(1,dt*.2);
+ const dim=rain||snow?(heavy?.45:.62):fog?.7:1;R.sun.intensity*=dim;R.hemi.intensity*=(.75+.25*dim);
+ if(thunder){WX.flash-=dt;if(WX.flash<-3-Math.random()*8){WX.flash=.18}if(WX.flash>0){R.hemi.intensity+=3.5;scene.background.setRGB(.85,.88,.95)}}
+ const fn=fog?30:heavy?50:rain||snow?70:90,ff=fog?95:heavy?130:rain||snow?160:190;scene.fog.near+=(fn-scene.fog.near)*Math.min(1,dt);scene.fog.far+=(ff-scene.fog.far)*Math.min(1,dt);
+ if(dim<1){const c=scene.background;c.lerp(new THREE.Color(night>.5?0x1a1e26:0x8a96a4),.5*(1-dim)*2>1?1:(1-dim)*2*.5)}scene.fog.color.copy(scene.background);
+ for(const p of agents){const u=p.userData;if(!(u.cit||u.vis))continue;if(rain&&!u.umb){const ug=new THREE.Group(),cl=[0xeef3f6,0x1a1a1e,0x1d2a55,0xc03a4a,0xe8b020][Math.random()*5|0];const cn=new THREE.Mesh(new THREE.ConeGeometry(.95,.35,10,1,true),new THREE.MeshStandardMaterial({color:cl,side:THREE.DoubleSide,transparent:cl===0xeef3f6,opacity:cl===0xeef3f6?.6:1}));cn.position.y=2.75;ug.add(cn);const sh=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,1.1,5),mat(0x333333));sh.position.y=2.2;ug.add(sh);ug.position.set(.3,0,.1);p.add(ug);u.umb=ug}
+  if(u.umb)u.umb.visible=rain&&p.position.z>12.6}}
 function step(dt){t+=dt;const f=api.flow();{const md=sched();if(md!=='roll')SLOT=0}
  spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.6,6-f.mn/40);if(agents.filter(a=>a.userData.cit).length<14)spawnCitizen()}
  carT-=dt;if(carT<=0){carT=Math.max(4,18-f.r[3]/12);if(cars.length<4)spawnCarRun()}
@@ -207,7 +228,7 @@ for(let i=agents.length-1;i>=0;i--){const p=agents[i],u=p.userData;if(u.vis){vis
  if((t*2|0)!==((t-dt)*2|0))refresh(false);
  if((t|0)!==((t-dt)|0)){for(const r of RL){const q=api.ops().st[r.id];if(r.lab&&r._r!==api.rate(r.id)+'_'+q.lv){r._r=api.rate(r.id)+'_'+q.lv;root.remove(r.lab);const d=api.OSTG.find(s=>s.id===r.id);r.lab=label(`${d.e} ${d.n}`,`Lv.${q.lv} · ${api.rate(r.id)}/h`,f.bi===RL.indexOf(r)?'#ff5a4a':'#f5c518');r.lab.position.set(r.x,4.4,r.z);root.add(r.lab)}}
   const hdr=ui.querySelector('#hq3hdr');if(hdr)hdr.textContent=api.hdr()}
- const S=api.S(),h=(S.min||480)/60,night=h>=20||h<5.5?1:h>=18?(h-18)/2:h<7?(7-h)/1.5:0;R.sun.intensity=2.6*(1-night*.8);if(scene.environment)scene.environmentIntensity=.6-.45*night;R.hemi.intensity=1.1*(1-night*.55);for(const l of R.lamps)l.intensity=night*30;if(R.panels)for(const p of R.panels)p.material.emissiveIntensity=.3+night*1.4;if(R.flag)R.flag.rotation.y=Math.sin(t*2)*.12;scene.background.setHSL(.58,.55,.72-night*.55)}
+ const S=api.S(),h=(S.min||480)/60,night=h>=20||h<5.5?1:h>=18?(h-18)/2:h<7?(7-h)/1.5:0;R.sun.intensity=2.6*(1-night*.8);if(scene.environment)scene.environmentIntensity=.6-.45*night;R.hemi.intensity=1.1*(1-night*.55);for(const l of R.lamps)l.intensity=night*30;if(R.panels)for(const p of R.panels)p.material.emissiveIntensity=.3+night*1.4;if(R.flag)R.flag.rotation.y=Math.sin(t*2)*.12;scene.background.setHSL(.58,.55,.72-night*.55);try{wxStep(dt,night)}catch(e){}}
 
 const GQP={low:{pr:1,sh:0,rad:700,peds:70},mid:{pr:1.5,sh:1024,rad:950,peds:120},high:{pr:2,sh:2048,rad:1100,peds:160}};let gqVer=-1,gqLv='',fpsAcc=0,fpsN=0,fpsT=0,upT=0;
 function gqApply(ren,lights){const G=window.GQ;if(!G)return GQP.high;const lv=G.lv||'high';if(G.ver===gqVer&&lv===gqLv)return GQP[lv];gqVer=G.ver;gqLv=lv;const q=GQP[lv]||GQP.high;
