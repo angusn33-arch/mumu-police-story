@@ -252,7 +252,7 @@ function nightInit(){NX={pools:[],halos:[],beams:[],sir:[]};
  NX.moon=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xfff8e0,transparent:true,opacity:0,fog:false,depthWrite:false}));NX.moon.position.set(-120,140,-160);NX.moon.scale.set(30,30,1);scene.add(NX.moon);
  // lit POLICE sign glow
  NX.sign=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0x5aa0ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));NX.sign.position.set(-23.6,2.6,11);NX.sign.scale.set(9,4,1);root.add(NX.sign)}
-function nightStep(dt,night){if(!NX)nightInit();const k=Math.max(0,Math.min(1,night));
+function nightStep(dt,night){if(!NX)nightInit();const k=gqLv==='low'?0:Math.max(0,Math.min(1,night));
  if(R.nwin)for(const w of R.nwin){w.material.opacity=k*.75;w.visible=k>.02}if(SCR)SCR.emissiveIntensity=.35+k*1.1+Math.sin(t*9)*.03;
  if(R.tvs)for(const tv of R.tvs){tv.material.emissive.setHSL((t*.07)%1,.6,.55);tv.material.emissiveIntensity=.7+Math.sin(t*3.1)*.25+k*.6}
  // night patrol runs (no case needed): leave with lights, loop the block, come back quietly
@@ -281,7 +281,7 @@ function trafficStep(dt,night){if(!TR){TR=[];const cols=[0xf2f2f2,0x2a2a2e,0x8a8
   for(const pc of cars){if(Math.abs(pc.position.z-c.position.z)<2.5&&Math.abs(pc.position.x-c.position.x-u.dir*5)<4)v*=.2}
   u.cur=v;c.position.x+=u.dir*v*dt;if(c.position.x>75)c.position.x=-75;if(c.position.x<-75)c.position.x=75;c.rotation.y=u.dir>0?0:Math.PI;
   u.hl.material.emissiveIntensity=k*2.2;u.tl.material.emissiveIntensity=.2+k*1.6+(v<u.v*.5?1.2:0);u.hb.position.set(c.position.x+u.dir*(u.L/2+4.2),.2,c.position.z);u.hb.rotation.z=u.dir>0?-Math.PI/2:Math.PI/2;u.hb.material.opacity=k*.6;u.hb.visible=k>.02}}
-function step(dt){t+=dt;const f=api.flow();{const S0=api.S&&api.S(),m=S0?S0.min%1440:600;if(R.clocks)for(const [h,mm] of R.clocks){h.rotation.z=-(m/720)*Math.PI*2;mm.rotation.z=-(m%60/60)*Math.PI*2}if(R.flags)for(const fl of R.flags){const P=fl.geometry.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i)+.45;P.setZ(i,Math.sin(t*3+x*5)*.05*x)}P.needsUpdate=true}}{const md=sched();if(md!=='roll')SLOT=0}
+function step(dt){t+=dt;const f=api.flow();{const S0=api.S&&api.S(),m=S0?S0.min%1440:600;if(R.clocks)for(const [h,mm] of R.clocks){h.rotation.z=-(m/720)*Math.PI*2;mm.rotation.z=-(m%60/60)*Math.PI*2}if(R.flags&&gqLv!=='low')for(const fl of R.flags){const P=fl.geometry.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i)+.45;P.setZ(i,Math.sin(t*3+x*5)*.05*x)}P.needsUpdate=true}}{const md=sched();if(md!=='roll')SLOT=0}
  spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.6,6-f.mn/40);if(agents.filter(a=>a.userData.cit).length<14)spawnCitizen()}
  carT-=dt;if(carT<=0){carT=Math.max(4,18-f.r[3]/12);if(cars.length<4)spawnCarRun()}
  if(!window.JOS){visT-=dt*visRate();if(visT<=0&&agents.filter(a=>a.userData.vis).length<14){visT=2.5+Math.random()*3.5;spawnVisitor()}}
@@ -320,7 +320,7 @@ function bindInput(el){const pts=new Map();let moved=0;
   p.x=e.clientX;p.y=e.clientY;if(pts.size===2){moved=99;const a=[...pts.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);camT.dist=Math.max(22,Math.min(110,camT.dist*pinch/d));pinch=d;camApply()}});
  const up=e=>{if(pts.size===1&&moved<8)pick(e);pts.delete(e.pointerId)};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
  el.addEventListener('wheel',e=>{e.preventDefault();camT.dist=Math.max(22,Math.min(110,camT.dist*(e.deltaY>0?1.1:.9)));camApply()},{passive:false})}
-let FE=null;function loop(){raf=requestAnimationFrame(loop);const dt=Math.min(.05,clock.getDelta());gqApply(ren,[R.sun]);gqTick(dt);FE=FE||document.getElementById('field');if(FE&&!FE.hidden&&FE.style.display!=='none'&&FE.offsetWidth>0)return;if(ui.clientWidth<2)return;try{step(dt)}catch(e){console.error(e)}(SHF=(SHF+1)%3,SHF===0&&(ren.shadowMap.needsUpdate=true)),ren.render(scene,cam)}
+let FE=null;function loop(){raf=requestAnimationFrame(loop);const dt=Math.min(.05,clock.getDelta());gqApply(ren,[R.sun]);gqTick(dt);FE=FE||document.getElementById('field');if(FE&&!FE.hidden&&FE.style.display!=='none'&&FE.offsetWidth>0)return;if(ui.clientWidth<2)return;try{step(dt)}catch(e){console.error(e)}(SHF=(SHF+1)%(gqLv==='low'?6:gqLv==='mid'?3:2),SHF===0&&(ren.shadowMap.needsUpdate=true)),ren.render(scene,cam)}
 function resize(){if(!ren)return;const w=ui.clientWidth,h=ui.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 export function openHQ(a){api=a;ui=document.getElementById('hq3');ui.hidden=false;
  if(!R){R={};scene=new THREE.Scene();scene.background=new THREE.Color(0x9ccbee);scene.fog=new THREE.Fog(0x9ccbee,90,190);
