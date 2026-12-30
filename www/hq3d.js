@@ -35,7 +35,7 @@ function person(kind,col,role){if(kind==='pol'){const c=makeCop({role:role||'pat
  if(kind==='pol'){box(.8,.18,.8,COL.cap,0,2.22,0,g);box(.5,.06,.3,0x111111,0,2.2,.42,g);box(.18,.18,.04,0xf5c518,0,2.3,.4,g);box(.2,.2,.04,0xf5c518,-.2,1.35,.26,g)}
  else if(kind==='crim'){box(.86,.12,.52,0x222222,0,1.15,0,g)}else{const hc=[0x2a1f18,0x5a3a20,0x111111,0x8a6a40][Math.random()*4|0];const h=new THREE.Mesh(new THREE.SphereGeometry(.4,12,8,0,Math.PI*2,0,Math.PI*.55),mat(hc));h.position.y=2.0;g.add(h)}
  g.userData={legL,legR,armL,armR,torso,ph:Math.random()*6};root.add(g);return g}
-function car(par){const g=new THREE.Group();box(2.2,.7,4.2,0xffffff,0,.35,0,g);box(2.24,.12,4.24,COL.navy,0,.75,0,g);box(1.9,.7,2.2,0x1d2a55,0,1.05,-.2,g);box(1.92,.08,2.22,0xffffff,0,1.75,-.2,g);
+function car(par){const g=new THREE.Group();g.scale.set(1,1.15,.86);box(2.2,.7,4.2,0xffffff,0,.35,0,g);box(2.24,.12,4.24,COL.navy,0,.75,0,g);box(1.9,.7,2.2,0x1d2a55,0,1.05,-.2,g);box(1.92,.08,2.22,0xffffff,0,1.75,-.2,g);
  const bar=box(1.1,.22,.35,0x222222,0,1.83,-.2,g);const lr=box(.5,.2,.36,0xff2a2a,-.3,1.85,-.2,g),lb=box(.5,.2,.36,0x2a5aff,.3,1.85,-.2,g);
  for(const[x,z]of[[-1.05,1.3],[1.05,1.3],[-1.05,-1.3],[1.05,-1.3]])cyl(.42,.36,0x111111,x,.05,z,g).rotation.z=Math.PI/2;
  box(1.6,.2,.05,0xfff3b0,0,.55,2.11,g);g.userData={lr,lb};(par||root).add(g);return g}
@@ -65,7 +65,7 @@ function buildStatic(){
  {box(.5,1.6,14,W,-36,0,4);box(12.5,.25,14.4,0xd6d0c4,-30,0,4);box(12,1.6,.5,W,-30,0,-3.25);const gl=new THREE.Mesh(new THREE.BoxGeometry(4.6,1.4,.12),new THREE.MeshStandardMaterial({color:0x8ab8d8,metalness:.5,roughness:.08,transparent:true,opacity:.45}));gl.position.set(-33.4,.98,11.1);root.add(gl);const gl2=gl.clone();gl2.position.x=-26.6;root.add(gl2);
   box(.4,.03,3,0x2a2a2a,-30,.3,13.2);const sg=label('🎫 '+((api.XR.find(q=>q.id==='civil')||{}).n||''),'');sg.position.set(-30,2.6,11.6);sg.scale.set(4.6,1.4,1);root.add(sg)}
  {box(15,.2,24,0x3e4248,32,0,0);for(let k=0;k<7;k++){box(.12,.02,4.4,0xf0f0f0,25.6,.21,-10.5+k*3.6);box(.12,.02,4.4,0xf0f0f0,38.4,.21,-10.5+k*3.6)}for(let k=0;k<6;k++){box(4.4,.02,.12,0xf0f0f0,27.8,.21,-8.7+k*3.6);box(4.4,.02,.12,0xf0f0f0,36.2,.21,-8.7+k*3.6)}
-  const pc=[0xf2f2f2,0x2a2a2e,0x8a8e96,0x1d3a6a,0x8a2020,0xf2f2f2,0x3a3a3a,0xb8bcc4];for(let k=0;k<9;k++){const side=k%2,slot=k>>1;if(k===8)break;const x=side?36.3:27.7,z=-10.5+slot*3.6+1.8;if(k<2){const c=car(root);c.position.set(x,.3,z);c.rotation.y=Math.PI/2*(side?-1:1)}else{const g=new THREE.Group();const cc=pc[k];box(4.2,.7,1.9,cc,0,.55,0,g);box(2.4,.62,1.7,cc,-.2,1.2,0,g);box(2.42,.46,1.72,0x1e2a3a,-.2,1.18,0,g);for(const wx of [-1.3,1.3])for(const wz of [-.85,.85]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.24,12),mat(0x111111));w.rotation.x=Math.PI/2;w.position.set(wx,.36,wz);g.add(w)}g.position.set(x,.22,z);g.rotation.y=side?Math.PI:0;mergeKids(g);root.add(g)}}
+  const pc=[0xf2f2f2,0x2a2a2e,0x8a8e96,0x1d3a6a,0x8a2020,0xf2f2f2,0x3a3a3a,0xb8bcc4];for(let k=0;k<9;k++){const side=k%2,slot=k>>1;if(k===8)break;const x=side?36.3:27.7,z=-10.5+slot*3.6+1.8;if(k<2){const c=car(root);c.position.set(x,.3,z);c.rotation.y=Math.PI/2*(side?-1:1)}else{const g=new THREE.Group();const cc=pc[k];box(4.2,.7,1.9,cc,0,.55,0,g);box(2.4,.62,1.7,cc,-.2,1.2,0,g);box(2.42,.46,1.72,0x1e2a3a,-.2,1.18,0,g);for(const wx of [-1.3,1.3])for(const wz of [-.85,.85]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.24,12),mat(0x111111));w.rotation.x=Math.PI/2;w.position.set(wx,.36,wz);g.add(w)}g.position.set(x,.22,z);g.rotation.y=side?Math.PI:0;g.scale.set(.86,1.15,1);mergeKids(g);root.add(g)}}
   const ps=label('🅿️','');ps.position.set(32,3,13);ps.scale.set(2,2,1);root.add(ps)}
  // corridor runner + water cooler + notice board
  {const cr=new THREE.Mesh(new THREE.BoxGeometry(44,.02,1.4),mat(0x7a2a2a));cr.position.set(0,.29,-12.1);root.add(cr);box(.5,1.3,.5,0xe8eef4,-23.2,.28,-13.4);cyl(.2,.35,0x8ac8ff,-23.2,1.58,-13.4);box(3,1.6,.08,0x8a6a4a,9,1,-13.1);for(let k=0;k<5;k++)box(.45,.55,.02,[0xffffff,0xffe066,0x9ad0ff][k%3],7.9+k*.55,1.4,-13.05)}
@@ -238,7 +238,7 @@ function nightStep(dt,night){if(!NX)nightInit();const k=Math.max(0,Math.min(1,ni
   q.hb.position.set(c.position.x+fx*5.5,.32,c.position.z+fz*5.5);q.hb.rotation.z=-ry;q.hb.material.opacity=k*.7})}
 
 // ---- road traffic in front of the station (both directions), headlights/taillights at night, buses & taxis
-let TR=null;function civCar(cc,kind){const _g=civCar0(cc,kind);mergeKids(_g,new Set([_g.userData.hl,_g.userData.tl]));return _g}
+let TR=null;function civCar(cc,kind){const _g=civCar0(cc,kind);_g.scale.set(.86,1.15,1);mergeKids(_g,new Set([_g.userData.hl,_g.userData.tl]));return _g}
 function civCar0(cc,kind){const g=new THREE.Group(),L=kind==='bus'?9:kind==='truck'?6:4.2,H=kind==='bus'?2.6:kind==='truck'?2.2:.7;
  if(kind==='bus'){box(L,.9,2.3,0xf0f0f0,0,.75,0,g);box(L,1.6,2.3,cc,0,2,0,g);box(L-.4,.8,2.34,0x1e2a3a,0,2.1,0,g)}
  else if(kind==='truck'){box(1.8,1.8,2,cc,L/2-.9,1.3,0,g);box(1.7,.8,2.04,0x1e2a3a,L/2-.8,1.8,0,g);box(L-2,1.9,2.1,0xe8e8e8,-1,1.4,0,g)}
