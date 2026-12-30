@@ -59,7 +59,14 @@ export function makeCop(opts={}){const g=new THREE.Group(),role=opts.role||'patr
  const legL=mkLeg(-.17),legR=mkLeg(.17);
  // torso
  const torso=new THREE.Group();torso.position.y=.92;g.add(torso);
- B(torso,.82,.86,.46,NAVY,0,.45,0);
+ {const fem=!!opts.female,bw=fem?.74:.84,sh=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.36,8,18),mat(NAVY));sh.scale.set(bw/.72,1,(fem?.44:.48)/.72);sh.position.y=.47;sh.castShadow=true;torso.add(sh);
+  // shoulders, collar (light blue shirt), tie, chest seam, back yoke
+  for(const sd of [-1,1]){const so=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),mat(NAVY));so.scale.set(1.15,.85,1.2);so.position.set(sd*(bw/2-.06),.82,0);torso.add(so)}
+  if(role!=='swat'&&role!=='riot'){const sc=0xbcd4ec;B(torso,.3,.12,.06,sc,0,.88,.2);for(const sd of [-1,1]){const cl=B(torso,.16,.1,.04,sc,sd*.08,.86,.235);cl.rotation.z=sd*.5}
+   if(role==='chief'||role==='det'||role==='desk'){B(torso,.08,.34,.02,0x16244a,0,.64,.245);B(torso,.1,.07,.03,0x16244a,0,.82,.246)}}
+  B(torso,.012,.6,.01,0x0c1630,0,.5,.24);B(torso,bw*.86,.06,.01,0x0c1630,0,.78,-.24);
+  // sleeve cuffs & rank stripe on chief
+  if(role==='chief'){for(let k=0;k<3;k++)B(torso,.05,.05,.01,0xd8a828,-.16+k*.06,.74,.246,{metalness:.8,roughness:.3})}}
  B(torso,.86,.12,.5,0x111111,0,.04,0,{roughness:.4,metalness:.3}); // duty belt
  B(torso,.16,.1,.06,0xc8c8c8,0,.04,.26,{metalness:.8,roughness:.25}); // buckle
  // holster + pistol (right), cuffs pouch, baton, flashlight, radio pouch
@@ -102,7 +109,7 @@ export function makeCop(opts={}){const g=new THREE.Group(),role=opts.role||'patr
  const armL=mkArm(-1),armR=mkArm(1);
  // neck/head
  C(g,.13,.14,.14,SKIN,0,1.86,0);const head=new THREE.Mesh(new THREE.SphereGeometry(.3,32,20),new THREE.MeshStandardMaterial({map:faceTex('#f0c8a0',!!opts.female),roughness:.7}));head.position.y=2.1;head.scale.set(1,1.08,1);head.castShadow=true;g.add(head);
- const ns=new THREE.Mesh(new THREE.ConeGeometry(.045,.12,4),mat(0xe8bc92));ns.rotation.x=Math.PI*.5;ns.rotation.y=Math.PI/4;ns.position.set(0,2.06,.3);ns.scale.set(1,1,.7);g.add(ns);
+ const ns=new THREE.Mesh(new THREE.SphereGeometry(.034,12,10),mat(0xecc29c));ns.scale.set(.85,1.3,1);ns.position.set(0,2.07,.29);g.add(ns);for(const sd of [-1,1]){const nl=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),mat(0xecc29c));nl.position.set(sd*.024,2.035,.29);g.add(nl)}
  for(const sd of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat(SKIN));e.scale.set(.45,1,.8);e.position.set(sd*.3,2.1,-.01);g.add(e);const ei=new THREE.Mesh(new THREE.SphereGeometry(.04,8,6),mat(0xc8946e));ei.scale.set(.3,1,.7);ei.position.set(sd*.325,2.1,0);g.add(ei)}
  const HC=opts.female?0x2a1f18:0x15110d;const hairM=mat(HC,{roughness:.9});const hc=new THREE.Mesh(new THREE.SphereGeometry(.315,24,12,0,Math.PI*2,0,Math.PI*.42),hairM);hc.position.set(0,2.12,-.02);hc.scale.set(1,1.1,1.04);g.add(hc);
  const bk=new THREE.Mesh(new THREE.SphereGeometry(.31,20,10,Math.PI*.15,Math.PI*.7,Math.PI*.3,Math.PI*.4),hairM);bk.rotation.y=Math.PI;bk.position.set(0,2.1,-.01);bk.scale.set(1.02,1.08,1.04);g.add(bk);
@@ -132,7 +139,7 @@ export function makeCiv(o={}){const g=new THREE.Group(),SK=o.skin||0xf0c8a0,SH=o
  if(o.bag){B(torso,.46,.56,.18,o.bag,0,.5,-.3);B(torso,.06,.5,.06,0x222222,-.2,.75,-.12)}
  C(torso,.13,.14,.14,SK,0,.94,0);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.3,32,20),new THREE.MeshStandardMaterial({map:faceTex('#f0c8a0',!!o.female),roughness:.7}));head.position.y=1.18;head.scale.set(1,1.08,1);head.castShadow=true;torso.add(head);
- const ns=new THREE.Mesh(new THREE.ConeGeometry(.045,.12,4),mat(0xe8bc92));ns.rotation.x=Math.PI*.5;ns.rotation.y=Math.PI/4;ns.position.set(0,1.14,.3);ns.scale.set(1,1,.7);torso.add(ns);
+ const ns=new THREE.Mesh(new THREE.SphereGeometry(.034,12,10),mat(0xecc29c));ns.scale.set(.85,1.3,1);ns.position.set(0,1.15,.29);torso.add(ns);
  for(const sd of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat(SK));e.scale.set(.45,1,.8);e.position.set(sd*.3,1.18,-.01);torso.add(e)}
  const hm=mat(HC,{roughness:.9}),hc=new THREE.Mesh(new THREE.SphereGeometry(.315,24,12,0,Math.PI*2,0,Math.PI*(o.crim?.3:.45)),hm);hc.position.set(0,1.2,-.02);hc.scale.set(1,1.1,1.04);torso.add(hc);
  if(o.female){const lh=new THREE.Mesh(new THREE.CylinderGeometry(.3,.34,.55,16,1,true,Math.PI*.3,Math.PI*1.4),hm);lh.rotation.y=Math.PI;lh.position.set(0,1.0,-.04);torso.add(lh)}

@@ -233,7 +233,8 @@ function nightStep(dt,night){if(!NX)nightInit();const k=Math.max(0,Math.min(1,ni
   q.hb.position.set(c.position.x+fx*5.5,.32,c.position.z+fz*5.5);q.hb.rotation.z=-ry;q.hb.material.opacity=k*.7})}
 
 // ---- road traffic in front of the station (both directions), headlights/taillights at night, buses & taxis
-let TR=null;function civCar(cc,kind){const g=new THREE.Group(),L=kind==='bus'?9:kind==='truck'?6:4.2,H=kind==='bus'?2.6:kind==='truck'?2.2:.7;
+let TR=null;function civCar(cc,kind){const _g=civCar0(cc,kind);mergeKids(_g,new Set([_g.userData.hl,_g.userData.tl]));return _g}
+function civCar0(cc,kind){const g=new THREE.Group(),L=kind==='bus'?9:kind==='truck'?6:4.2,H=kind==='bus'?2.6:kind==='truck'?2.2:.7;
  if(kind==='bus'){box(L,.9,2.3,0xf0f0f0,0,.75,0,g);box(L,1.6,2.3,cc,0,2,0,g);box(L-.4,.8,2.34,0x1e2a3a,0,2.1,0,g)}
  else if(kind==='truck'){box(1.8,1.8,2,cc,L/2-.9,1.3,0,g);box(1.7,.8,2.04,0x1e2a3a,L/2-.8,1.8,0,g);box(L-2,1.9,2.1,0xe8e8e8,-1,1.4,0,g)}
  else{box(L,.7,1.9,cc,0,.55,0,g);box(2.4,.62,1.7,cc,-.2,1.2,0,g);box(2.42,.46,1.72,0x1e2a3a,-.2,1.18,0,g);if(kind==='taxi'){box(.7,.3,.4,0xf5c518,-.2,1.65,0,g)}}
