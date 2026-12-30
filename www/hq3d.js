@@ -1,6 +1,6 @@
 // MUMU 3D HQ — low-poly 3D view of the police HQ operations pipeline (three.js)
 import * as THREE from './three.module.min.js';
-import {makeCop,makeCiv,mergeKids} from './cop3d.js';
+import {makeCop,makeCiv,mergeKids,blinkStep} from './cop3d.js';
 
 let R=null,scene,cam,ren,clock,raf=0,root,ui,api,rooms=[],agents=[],cars=[],pops=[],t=0,spawnT=0,carT=0,lastLv='';
 const COL={floor:0xe9e4d8,wall:0xf4f1ea,trim:0x2c3f86,grass:0x7cc46a,road:0x4a4e57,walk:0xc9c3b6,navy:0x23336e,cap:0x1a2350,skin:0xf0c8a0,orange:0xff8a2a};
@@ -258,7 +258,7 @@ function step(dt){t+=dt;const f=api.flow();{const md=sched();if(md!=='roll')SLOT
  spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.6,6-f.mn/40);if(agents.filter(a=>a.userData.cit).length<14)spawnCitizen()}
  carT-=dt;if(carT<=0){carT=Math.max(4,18-f.r[3]/12);if(cars.length<4)spawnCarRun()}
  if(!window.JOS){visT-=dt*visRate();if(visT<=0&&agents.filter(a=>a.userData.vis).length<14){visT=2.5+Math.random()*3.5;spawnVisitor()}}
-for(let i=agents.length-1;i>=0;i--){const p=agents[i],u=p.userData;if(u.vis){visStep(p,dt);continue}
+for(let i=agents.length-1;i>=0;i--){const p=agents[i],u=p.userData;blinkStep(p,dt);if(u.vis){visStep(p,dt);continue}
   if(u.cit||u.crim){const w=u.path[u.pi];if(u.drunk){p.rotation.z=Math.sin(t*2.6+p.id)*.16;p.position.x+=Math.sin(t*1.7+p.id)*dt*.8}if(walk(p,w[0],w[1],u.crim?(u.drunk?1.3:2.2):3,dt)){u.pi++;if(u.cit&&u.pi===4){coin(p.position.x,p.position.z,'📁')}if(u.pi>=u.path.length){root.remove(p);agents.splice(i,1)}}continue}
   if(u.home&&(u.wk||!window.JOS)){if(!u.st&&u.wait>0){u.wait-=dt;continue}workStep(p,dt);continue}
   if(u.home){if(u.wait>0){u.wait-=dt;continue}if(!u.tgt){const r=u.home;u.tgt=[r.x+(Math.random()-.5)*(r.w-3),r.z+(Math.random()-.5)*(r.d-3)];if(Math.random()<.18){const o=RL[(RL.indexOf(r)+1)%RL.length];u.tgt=[o.x+(Math.random()-.5)*4,o.z+(Math.random()-.5)*3];u.vis=1}}

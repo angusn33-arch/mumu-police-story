@@ -286,7 +286,7 @@ let iscene=null,iFor=null,iBox=null,iFloor=null,iLight=null,iCam=null;
 const COPS=[];function syncCops(px,py){const L=((F.FS.squad||[]).filter(o=>!o.in&&!o.hosp)).concat(F.FS.supO||[]);let n=0;
  for(const o of L){if(n>=16)break;if(Math.abs(o.x-px)>600||Math.abs(o.y-py)>600)continue;const role=o.swat?'swat':o.riot?'riot':(o.det||/형사|감식/.test(o.name||''))?'det':'patrol';let c=COPS[n];
   if(!c||c.userData.role!==role){if(c)scene.remove(c);c=makeCop({role,joseon:JOS,female:Math.random()<.25});c.scale.setScalar(7.4);c.userData.role=role;scene.add(c);COPS[n]=c}
-  const mv=Math.hypot(o.x-c.position.x,o.y-c.position.z)>.12;c.visible=true;c.position.set(o.x,0,o.y);c.rotation.set(o.down?-Math.PI/2:0,Math.PI-(o.ang||0),0);if(o.down)c.position.y=2;c.userData.ph+=mv?.32:0;animCop(c,c.userData.ph,mv);n++}
+  const mv=Math.hypot(o.x-c.position.x,o.y-c.position.z)>.12;c.visible=true;c.position.set(o.x,0,o.y);c.rotation.set(o.down?-Math.PI/2:0,Math.PI-(o.ang||0),0);if(o.down)c.position.y=2;c.userData.ph+=mv?.32:0;animCop(c,c.userData.ph,mv,.016);n++}
  for(let i=n;i<COPS.length;i++)COPS[i].visible=false}
 
 function buildInterior(I){const D=I.D,m=D.m,H=m.length,W=m[0].length,SOLC='#bktSscdevfglFQWpRonuZBMAhLkJGYNKqVxrUmHj';
@@ -363,7 +363,7 @@ function syncBubbles(px,py,T){let n=0;const use=(x,y,z,e,s=13)=>{if(n>=28)return
 let camP=new THREE.Vector3(),camL=new THREE.Vector3(),first=true;
 function frame(){raf=requestAnimationFrame(frame);if(!on)return;if(host.hidden)return;const FS=F.FS,PL=F.PL,T=FS.t||0;if(F.inside&&F.inside()){try{drawInterior(PL,T)}catch(e){console.error(e)}return}
  const GQq=gqApply(ren,[sun,iLight]);gqTick(clock?clock.getDelta():1/60);QR=GQq.rad;QP=GQq.peds;const tx=PL.car?PL.car.x:PL.x,ty=PL.car?PL.car.y:PL.y;groundUpdate(tx,ty);syncBld(tx,ty);syncCars(tx,ty,T);syncPeds(tx,ty,T);syncTarget(tx,ty,T);syncDog();syncBubbles(tx,ty,T);syncBoats(tx,ty,T);const WXS=syncWeather(tx,ty,1/60);if(wTex){wTex.offset.x=(T*.012)%1;wTex.offset.y=(T*.007)%1}if(((T*10)|0)%3===0)syncSignals();if(lamps){const nt=F.night?F.night():0;lamps.h.material.color.set(nt>.15?(JOS?0xff9a4a:0xfff0c0):(JOS?0xa83a2a:0x9a9a8a))}
- plGrp.visible=!PL.car&&!PL.boat;{const lx=plGrp.position.x,lz=plGrp.position.z,mv=Math.hypot(PL.x-lx,PL.y-lz)>.15;plGrp.position.set(PL.x,0,PL.y);plGrp.rotation.y=Math.PI-(PL.ang||0);const cu=plGrp.userData.cop;if(cu){cu.userData.ph+=mv?.32:0;animCop(cu,cu.userData.ph,mv)}}
+ plGrp.visible=!PL.car&&!PL.boat;{const lx=plGrp.position.x,lz=plGrp.position.z,mv=Math.hypot(PL.x-lx,PL.y-lz)>.15;plGrp.position.set(PL.x,0,PL.y);plGrp.rotation.y=Math.PI-(PL.ang||0);const cu=plGrp.userData.cop;if(cu){cu.userData.ph+=mv?.32:0;animCop(cu,cu.userData.ph,mv,.016)}}
  const fz=F.fz?F.fz():1,sp=PL.car?Math.hypot(PL.car.vx||0,PL.car.vy||0):0,dist=(PL.car?330+Math.min(180,sp*.5):270)/fz;
  if(window.C3DCAM===undefined){try{window.C3DCAM=localStorage.getItem('mumu_cam')||'top'}catch(e){window.C3DCAM='top'}}
  if(window.C3DCAM==='chase'&&PL.car&&!gest.n){let ty2=-(PL.car.ang||0),d=ty2-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*.06}else if(window.C3DCAM==='top'&&!gest.n&&!gest.manual){camYaw*=.92}
