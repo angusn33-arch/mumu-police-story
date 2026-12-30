@@ -288,7 +288,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'1.99.0',date:'2026-12-30',time:'12:30',build:'113'};
+const VER={v:'2.0.0',date:'2026-12-30',time:'13:20',build:'114'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1240,7 +1240,7 @@ case 'ops':opsModal();break;
 case 'realcity':REAL.pick(REAL.ci+1);REAL.ok=false;REAL.pm=null;REAL.air=null;REAL.fetch(true);toast('📍 Weather city: '+REAL.place,'ok');sheet('set');break;
 case 'real':REAL.set(ds.v==='1');if(ds.v==='1'){REAL.fetch(true);toast('🕒 Real time & weather on','ok')}else toast('🕒 Using game time','ok');sheet('set');break;
 case 'gq':GQ.set(ds.v);toast(`🎨 3D graphics: ${{auto:'Auto',low:'Low',mid:'Medium',high:'High'}[ds.v]}`,'ok');sheet('set');break;
-case 'hq3':if(RT.hq3){RT.hq3=0;window.HQM&&HQM.closeHQ();try{localStorage.setItem('mumu_view','2d')}catch(e){}hq3Btn();break}try{localStorage.setItem('mumu_view','3d')}catch(e){}RT.hq3=1;hq3Btn();import('./hq3d.js').then(m=>{window.HQM=m;m.openHQ({S:()=>S,ops:opsS,flow:opsFlow,rate:opsRate,OSTG,XR:[{id:'chief',e:'⭐',n:'Chief’s office'},{id:'meet',e:'📋',n:'Meeting Room'},{id:'admin',e:'🗂️',n:'Admin Division'},{id:'rest',e:'☕',n:'Break room'},{id:'safe',e:'🏘️',n:'Community Safety'},{id:'traf',e:'🚦',n:'Traffic Division'},{id:'armory',e:'🔫',n:'Armory'},{id:'youth',e:'🧒',n:'Women & Youth Division'}],hdr:()=>{const f=opsFlow();return `🏢 ${fmt(f.inc)}/h · 💎 ${S.gems||0}`},dept:id=>{RT.opsTab='pipe';opsModal('pipe')}})}).catch(e=>{RT.hq3=0;hq3Btn();if(!ds.auto)toast('3D: '+e.message,'warn')});break;
+case 'hq3':if(RT.hq3){RT.hq3=0;window.HQM&&HQM.closeHQ();try{localStorage.setItem('mumu_view','2d')}catch(e){}hq3Btn();break}try{localStorage.setItem('mumu_view','3d')}catch(e){}RT.hq3=1;hq3Btn();import('./hq3d.js').then(m=>{window.HQM=m;m.openHQ({S:()=>S,ops:opsS,flow:opsFlow,rate:opsRate,OSTG,XR:[{id:'chief',e:'⭐',n:'Chief’s office'},{id:'meet',e:'📋',n:'Meeting Room'},{id:'admin',e:'🗂️',n:'Admin Division'},{id:'rest',e:'☕',n:'Break room'},{id:'safe',e:'🏘️',n:'Community Safety'},{id:'traf',e:'🚦',n:'Traffic Division'},{id:'armory',e:'🔫',n:'Armory'},{id:'youth',e:'🧒',n:'Women & Youth Division'},{id:'civil',e:'🎫',n:'Front desk'}],hdr:()=>{const f=opsFlow();return `🏢 ${fmt(f.inc)}/h · 💎 ${S.gems||0}`},dept:id=>{RT.opsTab='pipe';opsModal('pipe')}})}).catch(e=>{RT.hq3=0;hq3Btn();if(!ds.auto)toast('3D: '+e.message,'warn')});break;
 case 'hq3close':RT.hq3=0;window.HQM&&HQM.closeHQ();break;case 'opstab':case 'opshire':case 'opslv':case 'opsrush':case 'opsboost':case 'opsdist':case 'opspack':case 'opspack10':opsAct(a,ds.v);break;
 case 'digtab':case 'digsite':case 'digtool':case 'dignew':case 'digen':case 'diglab':case 'digrush':case 'diglabup':case 'digmus':case 'digdq':case 'digdqall':digAct(a,ds.v);break;
 case 'offx2':if((S.gems||0)<5){toast('💎 Not enough gems','warn')}else if(RT.offG){S.gems-=5;earn(RT.offG);toast(`💰 Double reward! Budget +${fmt(RT.offG)}`,'ok');RT.offG=0;save();hud();closeModal()}break;

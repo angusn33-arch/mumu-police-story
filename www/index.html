@@ -288,7 +288,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'1.99.0',date:'2026-12-30',time:'12:30',build:'113'};
+const VER={v:'2.0.0',date:'2026-12-30',time:'13:20',build:'114'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1240,7 +1240,7 @@ case 'ops':opsModal();break;
 case 'realcity':REAL.pick(REAL.ci+1);REAL.ok=false;REAL.pm=null;REAL.air=null;REAL.fetch(true);toast('📍 날씨 지역: '+REAL.place,'ok');sheet('set');break;
 case 'real':REAL.set(ds.v==='1');if(ds.v==='1'){REAL.fetch(true);toast('🕒 실제 시간·날씨 연동 켜짐','ok')}else toast('🕒 게임 시간으로 진행','ok');sheet('set');break;
 case 'gq':GQ.set(ds.v);toast(`🎨 3D 그래픽: ${{auto:'자동',low:'낮음',mid:'보통',high:'높음'}[ds.v]}`,'ok');sheet('set');break;
-case 'hq3':if(RT.hq3){RT.hq3=0;window.HQM&&HQM.closeHQ();try{localStorage.setItem('mumu_view','2d')}catch(e){}hq3Btn();break}try{localStorage.setItem('mumu_view','3d')}catch(e){}RT.hq3=1;hq3Btn();import('./hq3d.js').then(m=>{window.HQM=m;m.openHQ({S:()=>S,ops:opsS,flow:opsFlow,rate:opsRate,OSTG,XR:[{id:'chief',e:'⭐',n:'서장실'},{id:'meet',e:'📋',n:'회의실'},{id:'admin',e:'🗂️',n:'경무과'},{id:'rest',e:'☕',n:'휴게실'},{id:'safe',e:'🏘️',n:'생활안전과'},{id:'traf',e:'🚦',n:'교통과'},{id:'armory',e:'🔫',n:'무기고'},{id:'youth',e:'🧒',n:'여성청소년과'}],hdr:()=>{const f=opsFlow();return `🏢 ${fmt(f.inc)}/h · 💎 ${S.gems||0}`},dept:id=>{RT.opsTab='pipe';opsModal('pipe')}})}).catch(e=>{RT.hq3=0;hq3Btn();if(!ds.auto)toast('3D: '+e.message,'warn')});break;
+case 'hq3':if(RT.hq3){RT.hq3=0;window.HQM&&HQM.closeHQ();try{localStorage.setItem('mumu_view','2d')}catch(e){}hq3Btn();break}try{localStorage.setItem('mumu_view','3d')}catch(e){}RT.hq3=1;hq3Btn();import('./hq3d.js').then(m=>{window.HQM=m;m.openHQ({S:()=>S,ops:opsS,flow:opsFlow,rate:opsRate,OSTG,XR:[{id:'chief',e:'⭐',n:'서장실'},{id:'meet',e:'📋',n:'회의실'},{id:'admin',e:'🗂️',n:'경무과'},{id:'rest',e:'☕',n:'휴게실'},{id:'safe',e:'🏘️',n:'생활안전과'},{id:'traf',e:'🚦',n:'교통과'},{id:'armory',e:'🔫',n:'무기고'},{id:'youth',e:'🧒',n:'여성청소년과'},{id:'civil',e:'🎫',n:'민원실'}],hdr:()=>{const f=opsFlow();return `🏢 ${fmt(f.inc)}/h · 💎 ${S.gems||0}`},dept:id=>{RT.opsTab='pipe';opsModal('pipe')}})}).catch(e=>{RT.hq3=0;hq3Btn();if(!ds.auto)toast('3D: '+e.message,'warn')});break;
 case 'hq3close':RT.hq3=0;window.HQM&&HQM.closeHQ();break;case 'opstab':case 'opshire':case 'opslv':case 'opsrush':case 'opsboost':case 'opsdist':case 'opspack':case 'opspack10':opsAct(a,ds.v);break;
 case 'digtab':case 'digsite':case 'digtool':case 'dignew':case 'digen':case 'diglab':case 'digrush':case 'diglabup':case 'digmus':case 'digdq':case 'digdqall':digAct(a,ds.v);break;
 case 'offx2':if((S.gems||0)<5){toast('💎 보석이 부족해요','warn')}else if(RT.offG){S.gems-=5;earn(RT.offG);toast(`💰 두 배 보상! 예산 +${fmt(RT.offG)}`,'ok');RT.offG=0;save();hud();closeModal()}break;
