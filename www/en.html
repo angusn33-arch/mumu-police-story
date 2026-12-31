@@ -19,6 +19,16 @@ window.REAL=(function(){const R={wx:null,base:null,temp:null,ok:false,last:0,lat
   fetch('https://api.open-meteo.com/v1/forecast?latitude='+R.lat+'&longitude='+R.lon+'&current=temperature_2m,weather_code&timezone=auto').then(r=>r.json()).then(j=>{const c=j&&j.current;if(!c)return;R.wx=MAP(c.weather_code|0);R.base=BASE[R.wx]||'Clear';R.temp=Math.round(c.temperature_2m);R.ok=true}).catch(()=>{R.last=now-17*60000});
   fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+R.lat+'&longitude='+R.lon+'&current=pm10,pm2_5').then(r=>r.json()).then(j=>{const c=j&&j.current;if(!c||c.pm2_5==null)return;R.pm=Math.round(c.pm2_5);R.pm10=Math.round(c.pm10||0);R.air=R.pm<=15?'Good':R.pm<=35?'Medium':R.pm<=75?'Bad':'Very bad'}).catch(()=>{})};
  return R})();
+window.MERR=[];(function(){const push=(m,src)=>{try{MERR.push({t:new Date().toTimeString().slice(0,8),m:String(m).slice(0,240),s:src||''});if(MERR.length>40)MERR.shift()}catch(e){}};
+ addEventListener('error',e=>{if(e.target&&e.target!==window&&!e.message)return;push(e.message||e.error,(e.filename||'').split('/').pop()+':'+(e.lineno||0))});
+ addEventListener('unhandledrejection',e=>push('Promise: '+((e.reason&&e.reason.message)||e.reason)));
+ const ce=console.error.bind(console);console.error=function(...a){if(!/Failed to load resource/.test(String(a[0])))push(a.map(x=>x&&x.stack?x.stack.split('\n').slice(0,2).join(' '):String(x)).join(' '),'console');return ce(...a)}})();
+window.PERF=(function(){const P={};let el=null,iv=0,fr=0,lt=performance.now(),fps=0;
+ const on=()=>{try{return localStorage.getItem('mumu_perf')==='1'}catch(e){return false}};
+ const tick=()=>{fr++;const n=performance.now();if(n-lt>=1000){fps=Math.round(fr*1000/(n-lt));fr=0;lt=n;if(el){const mem=performance.memory?' · '+Math.round(performance.memory.usedJSHeapSize/1048576)+'MB':'';el.textContent='FPS '+fps+' · 3D '+((window.GQ&&GQ.lv)||'-')+mem+(MERR.length?' · ⚠'+MERR.length:'')}}if(el)requestAnimationFrame(tick)};
+ P.apply=function(){if(on()&&!el){el=document.createElement('div');el.id='perfo';el.style.cssText='position:fixed;left:6px;bottom:4px;z-index:70;pointer-events:none;background:rgba(0,0,0,.55);color:#9fffb0;font:600 11px monospace;padding:2px 7px;border-radius:8px';document.body.appendChild(el);requestAnimationFrame(tick)}else if(!on()&&el){el.remove();el=null}};
+ P.set=function(v){try{localStorage.setItem('mumu_perf',v?'1':'0')}catch(e){}P.apply()};P.on=on;P.fps=()=>fps;
+ setTimeout(()=>P.apply(),500);return P})();
 window.NY=(function(){const N={};
  N.off=function(){try{return +localStorage.getItem('mumu_nyoff')||0}catch(e){return 0}};
  N.now=function(){return new Date(Date.now()+N.off())};
@@ -46,7 +56,7 @@ window.NY=(function(){const N={};
   el.style.display=txt?'block':'none';if(txt&&el.textContent!==txt)el.textContent=txt;
   let bt='',key='';if(st.ph==='count'&&st.left<=10&&st.left>0){const n=Math.ceil(st.left);key='c'+n;bt='<div style="background:radial-gradient(closest-side,rgba(20,10,40,.5),rgba(20,10,40,0));padding:40px 50px"><div style="font-size:150px;line-height:1.05;animation:nyp .9s ease-out">'+n+'</div><div style="font-size:26px;white-space:nowrap">'+st.ny+' countdown</div></div>'}
   else if(st.ph==='boom'&&st.sinceNY<14){key='hny';bt='<div style="background:radial-gradient(closest-side,rgba(20,10,40,.55),rgba(20,10,40,0));padding:40px 30px"><div style="font-size:30px;white-space:nowrap;animation:nyw 1.2s infinite">🎉 HAPPY NEW YEAR 🎉</div><div style="font-size:110px;line-height:1.1;margin:6px 0;animation:nyp 1.2s ease-out;color:#ffe27a">'+st.ny+'</div><div style="font-size:28px;white-space:nowrap">Happy New Year to you!</div></div>'}
-  if(key!==lastP){lastP=key;big.innerHTML=bt;big.style.display=bt?'flex':'none';if(key==='hny'&&!shown){shown=1;try{window.SND&&SND.sfx&&SND.sfx('newyear')}catch(e){}}else if(key&&key[0]==='c'){try{window.SND&&SND.sfx&&SND.sfx('tick')}catch(e){}}}
+  if(key!==lastP){lastP=key;big.innerHTML=bt;big.style.display=bt?'flex':'none';if(key==='hny'&&!shown){shown=1;try{window.SND&&SND.sfx&&SND.sfx('newyear');setTimeout(()=>{try{SND.sfx('cheer')}catch(e){}},500)}catch(e){}}else if(key&&key[0]==='c'){try{window.SND&&SND.sfx&&SND.sfx('tick')}catch(e){}}}
   N.st=st};
  setInterval(()=>{try{N.tick()}catch(e){}},250);
  return N})();
@@ -329,7 +339,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'2.18.0',date:'2026-12-31',time:'20:50',build:'132'};
+const VER={v:'2.19.0',date:'2026-12-31',time:'21:15',build:'133'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1150,7 +1160,7 @@ function fillSheet(){
  <label class="cd">Music <input type="range" min="0" max="1" step=".05" id="vM" value="${S.set.music}"></label>
  <label class="cd">Sound effects <input type="range" min="0" max="1" step=".05" id="vS" value="${S.set.sfx}"></label>
  <label class="cd">Ambience (city, office, rain) <input type="range" min="0" max="1" step=".05" id="vB" value="${S.set.amb??.5}"></label>
- ${window.JOS?"":`<div class="row"><b>Real time & weather</b><button class="btn ${REAL.on()?"pri":""}" data-a="real" data-v="1">On</button><button class="btn ${REAL.on()?"":"pri"}" data-a="real" data-v="0">Off</button><button class="btn" data-a="realcity">📍 ${REAL.place}</button><span class="mut">${REAL.ok?REAL.wx+" "+REAL.temp+"°"+(REAL.air?" · Fine dust "+REAL.air:""):"Device clock"}</span></div>`}<div class="row"><b>3D graphics</b>${["auto","low","mid","high"].map(k=>`<button class="btn ${GQ.get()===k?"pri":""}" data-a="gq" data-v="${k}">${{auto:"Auto",low:"Low",mid:"Medium",high:"High"}[k]}</button>`).join("")}<span class="mut" id="gqInfo">Current: ${{low:"Low",mid:"Medium",high:"High"}[GQ.lv]||GQ.lv} · ${Math.round(GQ.fps)}fps</span></div>
+ ${window.JOS?"":`<div class="row"><b>Real time & weather</b><button class="btn ${REAL.on()?"pri":""}" data-a="real" data-v="1">On</button><button class="btn ${REAL.on()?"":"pri"}" data-a="real" data-v="0">Off</button><button class="btn" data-a="realcity">📍 ${REAL.place}</button><span class="mut">${REAL.ok?REAL.wx+" "+REAL.temp+"°"+(REAL.air?" · Fine dust "+REAL.air:""):"Device clock"}</span></div>`}<div class="row"><b>Performance HUD</b><button class="btn ${PERF.on()?"pri":""}" data-a="perf" data-v="1">On</button><button class="btn ${PERF.on()?"":"pri"}" data-a="perf" data-v="0">Off</button><button class="btn" data-a="errlog">🐞 Copy error log (${MERR.length})</button></div><div class="row"><b>3D graphics</b>${["auto","low","mid","high"].map(k=>`<button class="btn ${GQ.get()===k?"pri":""}" data-a="gq" data-v="${k}">${{auto:"Auto",low:"Low",mid:"Medium",high:"High"}[k]}</button>`).join("")}<span class="mut" id="gqInfo">Current: ${{low:"Low",mid:"Medium",high:"High"}[GQ.lv]||GQ.lv} · ${Math.round(GQ.fps)}fps</span></div>
  <div class="row"><b>Language · 언어</b><a class="btn ${LANG==='ko'?'pri':''}" href="index.html" data-a="golang">한국어</a><a class="btn ${LANG==='en'?'pri':''}" href="en.html" data-a="golang">English</a></div>
  <label class="pick"><input type="checkbox" id="vT" ${S.set.tts!==false?'checked':''}> Read radio chatter aloud (radio static and effects still play when off)</label>
  <div class="row"><button class="btn" data-a="sndtest" data-n="siren">Play siren</button><button class="btn" data-a="radiotest">Radio chatter</button><button class="btn" data-a="sndtest" data-n="bark">Mumu bark</button><button class="btn" data-a="sndtest" data-n="fanfare">Promotion fanfare</button><button class="btn" data-a="sndtest" data-n="radio">Radio</button></div>
@@ -1280,6 +1290,8 @@ case 'dig':digModal();break;
 case 'ops':opsModal();break;
 case 'realcity':REAL.pick(REAL.ci+1);REAL.ok=false;REAL.pm=null;REAL.air=null;REAL.fetch(true);toast('📍 Weather city: '+REAL.place,'ok');sheet('set');break;
 case 'real':REAL.set(ds.v==='1');if(ds.v==='1'){REAL.fetch(true);toast('🕒 Real time & weather on','ok')}else toast('🕒 Using game time','ok');sheet('set');break;
+case 'perf':PERF.set(ds.v==='1');toast(ds.v==='1'?'📊 Performance HUD on':'📊 Performance HUD off','ok');sheet('set');break;
+case 'errlog':{if(!MERR.length){toast('🐞 No errors logged 👍','ok');break}const txt='MUMU '+VER.v+' (build '+VER.build+')\n'+navigator.userAgent+'\n'+MERR.map(e=>e.t+' '+e.s+' '+e.m).join('\n');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('🐞 Copy error log '+MERR.length+' copied','ok')).catch(()=>{prompt('Error log',txt)});break}
 case 'gq':GQ.set(ds.v);toast(`🎨 3D graphics: ${{auto:'Auto',low:'Low',mid:'Medium',high:'High'}[ds.v]}`,'ok');sheet('set');break;
 case 'hq3':if(RT.hq3){RT.hq3=0;window.HQM&&HQM.closeHQ();try{localStorage.setItem('mumu_view','2d')}catch(e){}hq3Btn();break}try{localStorage.setItem('mumu_view','3d')}catch(e){}RT.hq3=1;hq3Btn();import('./hq3d.js').then(m=>{window.HQM=m;m.openHQ({S:()=>S,ops:opsS,flow:opsFlow,rate:opsRate,OSTG,XR:[{id:'chief',e:'⭐',n:'Chief’s office'},{id:'meet',e:'📋',n:'Meeting Room'},{id:'admin',e:'🗂️',n:'Admin Division'},{id:'rest',e:'☕',n:'Break room'},{id:'safe',e:'🏘️',n:'Community Safety'},{id:'traf',e:'🚦',n:'Traffic Division'},{id:'armory',e:'🔫',n:'Armory'},{id:'youth',e:'🧒',n:'Women & Youth Division'},{id:'civil',e:'🎫',n:'Front desk'}],XD:{chief:'Where the chief commands',meet:'Case meetings & briefings',admin:'HR, budget & equipment',rest:'A place to take a break',safe:'Neighborhood patrol & safety',traf:'Traffic enforcement & crashes',armory:'Weapons & gear storage',youth:'Women & youth protection',civil:'Citizen services'},
  HT:{pet:{mumu:'🐾 Mumu (mascot)',mumuD:'Station mascot pup · following the staff around',cat:'🐾 Cheese (lobby cat)',catD:'Lobby boss · in charge of naps and greeting visitors',k9:'🐾 Bolt (K-9 detector)',k9D:'Drug & bomb detection training · patrolling the lot with handler',bark:['Woof!🐶','Wag wag','Treat please🦴','Let’s patrol!','Arf arf!','Pet me please'],meow:['Meow~','Purr purr😺','zzz','Pet me','Mew!🐟']},ranks:['Officer','Senior Officer','Sergeant','Lieutenant','Captain','Major','Superintendent'],surn:['Kim','Lee','Park','Choi','Jung','Kang','Cho','Yoon','Jang','Lim','Han','Oh'],staff:'Employee',vis:'Visitor',sus:'Suspect',drunk:'Drunk person',
@@ -1506,7 +1518,7 @@ function opsAct(a,v){const o=opsS(),now=Date.now();
   for(let k=0;k<n;k++){const x=Math.random(),r=(k===9&&!got.some(g=>g.r!=='C'))?'R':x<.08?'L':x<.36?'R':'C',pool=OCARD.filter(q=>q.r===r),cd=pool[Math.random()*pool.length|0];o.cards[cd.id]=(o.cards[cd.id]||0)+1;got.push(cd)}
   save();hud();openModal(`<h3 class="dh">🃏 Recruitment results</h3><div style="display:grid;grid-template-columns:repeat(${n===1?1:2},1fr);gap:5px">${got.map(cd=>`<div class="card" style="padding:8px;border:2px solid ${ORC[cd.r]};text-align:center;animation:mpop .3s"><b style="color:${ORC[cd.r]}">${cd.r==='L'?'★★★ Legendary':cd.r==='R'?'★★ Rare':'★ Common'}</b><div>${cd.n}</div><small class="mut">Lv.${o.cards[cd.id]}</small></div>`).join('')}</div><div class="row"><button class="btn pri" data-a="opstab" data-v="card">OK</button></div>`);return}
  save();hud();opsModal()}
-setInterval(()=>{try{opsTick()}catch(e){}},1000);
+setInterval(()=>{try{opsTick()}catch(e){}},1000);setInterval(()=>{try{save()}catch(e){}},45000);
 function hq3Btn(){const b=document.querySelector('#side [data-a=hq3]');if(b)b.innerHTML=RT.hq3?'🗺<br>2D':'🏙<br>3D'}
 function offline(){
  const sec=(Date.now()-(S.last||Date.now()))/1000;if(sec<120)return;

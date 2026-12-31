@@ -363,7 +363,7 @@ function petStep(dt){if(!PETS){PETS=[];const mu=petMesh('mumu');mu.position.set(
    if(!u.ln){u.ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xd83a2a}));root.add(u.ln)}const P=u.ln.geometry.attributes.position;P.setXYZ(0,hd.position.x+Math.cos(a)*.35,.95,hd.position.z-Math.sin(a)*.35);P.setXYZ(1,g.position.x+Math.sin(g.rotation.y)*.4,.7,g.position.z+Math.cos(g.rotation.y)*.4);P.needsUpdate=true}}}
 function pickL(a){a=a||['🐾'];return a[Math.random()*a.length|0]}
 function petBub(g,txt){const u=g.userData;if(u.bub){g.remove(u.bub);u.bub.material.map.dispose()}const b=bubbleSprite(txt);b.position.set(0,1.7,0);b.userData.m=.8;g.add(b);u.bub=b;u.bubT=2.6}
-function tapPet(g){const u=g.userData,h=(HT().pet)||{},k=u.kind;petBub(g,pickL(k==='cat'?h.meow:h.bark));u.wait=Math.max(u.wait||0,2.5);u.mode='happy';
+function tapPet(g){try{window.SND&&SND.sfx(g.userData.kind==='cat'?'meow':'woof')}catch(e){}const u=g.userData,h=(HT().pet)||{},k=u.kind;petBub(g,pickL(k==='cat'?h.meow:h.bark));u.wait=Math.max(u.wait||0,2.5);u.mode='happy';
  if(SELR){SEL=g;}showCard(`<div style="display:flex;gap:12px;align-items:center"><div style="font-size:38px">${k==='cat'?'🐱':k==='k9'?'🐕‍🦺':'🐶'}</div><div><div style="font-weight:800;font-size:17px">${h[k]||k}</div><div style="font-size:13px;color:#667">${h[k+'D']||''}</div></div></div>`)}
 
 // ===== 표정·감정 시스템 (얼굴 표정 + 머리 위 이모티콘) =====
@@ -383,7 +383,7 @@ function moodStep(dt){const md=sched();if(WIN>0)WIN-=dt;
   if(m){setMood(p,m,3+Math.random()*2.5);if(e&&Math.random()<.8)setEmo(p,e,2.8)}}}
 export function mood(kind){const staff=agents.filter(a=>a.visible&&!a.userData.vis&&!a.userData.crim);for(let i=staff.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[staff[i],staff[j]]=[staff[j],staff[i]]}
  const L=staff.slice(0,kind==='win'?14:8);for(const p of L){const u=p.userData;if(kind==='win'){setMood(p,'happy',3.5);setEmo(p,Math.random()<.5?'🎉':'👏',3.2);u.cheerT=3.2}else{setMood(p,Math.random()<.5?'sad':'surprise',3);setEmo(p,Math.random()<.5?'😓':'💦',2.8)}}
- for(const p of agents)if(p.visible&&p.userData.crim&&kind==='win'){setMood(p,'cry',3.5);setEmo(p,'😭',3)}WIN=3.5;return L.length}
+ for(const p of agents)if(p.visible&&p.userData.crim&&kind==='win'){setMood(p,'cry',3.5);setEmo(p,'😭',3)}WIN=3.5;try{window.SND&&SND.sfx(kind==='win'?'cheer':'aww')}catch(e){}return L.length}
 
 function step(dt){t+=dt;try{tapStep(dt)}catch(e){}const f=api.flow();{const S0=api.S&&api.S(),m=S0?S0.min%1440:600;if(R.clocks)for(const [h,mm] of R.clocks){h.rotation.z=-(m/720)*Math.PI*2;mm.rotation.z=-(m%60/60)*Math.PI*2}if(R.flags&&gqLv!=='low')for(const fl of R.flags){const P=fl.geometry.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i)+.45;P.setZ(i,Math.sin(t*3+x*5)*.05*x)}P.needsUpdate=true}}{const md=sched();if(md!=='roll')SLOT=0}
  spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.6,6-f.mn/40);if(agents.filter(a=>a.userData.cit).length<14)spawnCitizen()}
@@ -430,7 +430,7 @@ function who(p){const u=p.userData,h=HT();if(!u.nm){const sn=h.surn[(Math.random
  const room=u.home?((api.XR||[]).find(q=>q.id===u.home.id)||(api.OSTG||[]).find(q=>q.id===u.home.id)||{}):{};return{kind,act,room,nm:u.vis||u.crim?'':u.nm}}
 function showCard(html){if(!CARD){CARD=document.createElement('div');CARD.style.cssText='position:absolute;left:50%;bottom:96px;transform:translateX(-50%);min-width:230px;max-width:86%;background:#fff;border-radius:20px;box-shadow:0 8px 24px rgba(20,30,70,.28);padding:12px 16px;font:600 14px/1.45 sans-serif;color:#1a2440;z-index:30;border:3px solid #ffd84a;pointer-events:auto;transition:opacity .25s';CARD.onclick=()=>{CARD.style.opacity=0;setTimeout(()=>CARD.style.display='none',250)};ren.domElement.parentElement.appendChild(CARD)}
  CARD.innerHTML=html;CARD.style.display='block';CARD.style.opacity=1;clearTimeout(CARD._t);CARD._t=setTimeout(()=>{CARD.style.opacity=0;setTimeout(()=>CARD.style.display='none',250)},5000)}
-function tapPerson(p){try{setMood(p,'surprise',.9);p.userData.tapM=.9;setEmo(p,'❗',1.2)}catch(e){}const w=who(p),h=HT(),lines=(h.bub||{})[w.act]||['🙂'];const u=p.userData;if(u.bub){p.remove(u.bub);u.bub.material.map.dispose()}const b=bubbleSprite(lines[(Math.random()*lines.length)|0]);b.position.set(0,4.2,0);p.add(b);u.bub=b;u.bubT=3.2;
+function tapPerson(p){try{window.SND&&SND.sfx('boop')}catch(e){}try{setMood(p,'surprise',.9);p.userData.tapM=.9;setEmo(p,'❗',1.2)}catch(e){}const w=who(p),h=HT(),lines=(h.bub||{})[w.act]||['🙂'];const u=p.userData;if(u.bub){p.remove(u.bub);u.bub.material.map.dispose()}const b=bubbleSprite(lines[(Math.random()*lines.length)|0]);b.position.set(0,4.2,0);p.add(b);u.bub=b;u.bubT=3.2;
  if(!SELR){SELR=glowPlane(2.6,2.6,0xffd84a);root.add(SELR)}SEL=p;
  const em=u.vis?'🙋':u.crim?(u.drunk?'🥴':'😣'):u.home&&u.home.id==='chief'?'⭐':'👮';
  showCard(`<div style="display:flex;gap:10px;align-items:center"><div style="font-size:34px">${em}</div><div><div style="font-size:16px">${w.nm||w.kind}</div><div style="color:#5a6a9a;font-size:12px">${w.kind}${w.room.n?' · '+(w.room.e||'')+' '+w.room.n:''}</div><div style="margin-top:3px">📌 ${(h.act||{})[w.act]||w.act}</div></div></div>`)}
@@ -451,7 +451,7 @@ function bindInput(el){const pts=new Map();let moved=0;
   p.x=e.clientX;p.y=e.clientY;if(pts.size===2){moved=99;const a=[...pts.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);camT.dist=Math.max(22,Math.min(110,camT.dist*pinch/d));pinch=d;camApply()}});
  const up=e=>{if(pts.size===1&&moved<8)pick(e);pts.delete(e.pointerId)};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
  el.addEventListener('wheel',e=>{e.preventDefault();camT.dist=Math.max(22,Math.min(110,camT.dist*(e.deltaY>0?1.1:.9)));camApply()},{passive:false})}
-let FE=null;function loop(){raf=requestAnimationFrame(loop);const dt=Math.min(.05,clock.getDelta());gqApply(ren,[R.sun]);gqTick(dt);FE=FE||document.getElementById('field');if(FE&&!FE.hidden&&FE.style.display!=='none'&&FE.offsetWidth>0)return;if(ui.clientWidth<2)return;try{step(dt)}catch(e){console.error(e)}(SHF=(SHF+1)%(gqLv==='low'?6:gqLv==='mid'?3:2),SHF===0&&(ren.shadowMap.needsUpdate=true)),ren.render(scene,cam)}
+let FE=null;function loop(){raf=requestAnimationFrame(loop);if(document.hidden){clock.getDelta();return}const dt=Math.min(.05,clock.getDelta());gqApply(ren,[R.sun]);gqTick(dt);FE=FE||document.getElementById('field');if(FE&&!FE.hidden&&FE.style.display!=='none'&&FE.offsetWidth>0)return;if(ui.clientWidth<2)return;try{step(dt)}catch(e){console.error(e)}(SHF=(SHF+1)%(gqLv==='low'?6:gqLv==='mid'?3:2),SHF===0&&(ren.shadowMap.needsUpdate=true)),ren.render(scene,cam)}
 function resize(){if(!ren)return;const w=ui.clientWidth,h=ui.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 export function openHQ(a){api=a;ui=document.getElementById('hq3');ui.hidden=false;
  if(!R){R={};scene=new THREE.Scene();scene.background=new THREE.Color(0x9ccbee);scene.fog=new THREE.Fog(0x9ccbee,90,190);

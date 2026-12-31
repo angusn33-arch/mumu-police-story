@@ -2635,5 +2635,14 @@
 "왈왈!": "Arf arf!",
 "🐾 무무 (마스코트)": "🐾 Mumu (mascot)",
 "🐾 번개 (K-9 탐지견)": "🐾 Bolt (K-9 detector)",
-"🐾 치즈 (민원실 고양이)": "🐾 Cheese (lobby cat)"
+"🐾 치즈 (민원실 고양이)": "🐾 Cheese (lobby cat)",
+"건 복사됨": " copied",
+"성능 표시": "Performance HUD",
+"오류 기록": "Error log",
+"🐞 기록된 오류 없음 👍": "🐞 No errors logged 👍",
+"🐞 오류 기록": "🐞 Copy error log",
+"📊 성능 표시 꺼짐": "📊 Performance HUD off",
+"📊 성능 표시 켜짐": "📊 Performance HUD on",
+"🐞 오류 기록 복사": "🐞 Copy error log",
+"🐞 오류 기록 복사 (": "🐞 Copy error log ("
 }

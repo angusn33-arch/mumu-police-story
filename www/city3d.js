@@ -502,11 +502,11 @@ export function _fest(){return FC?{fw:FC.fw.busy(),bursts:FC.fw.bursts,trees:FC.
 
 // ===== 감정: 사건 해결 시 경찰 환호 =====
 let CHT=0,CHS=-1;
-function cheerCheck(dt){try{const st=window.MUMU&&MUMU.S&&MUMU.S(),v=st&&st.today?st.today.solved|0:0;if(CHS>=0&&v>CHS)CHT=3.4;CHS=v}catch(e){}if(CHT>0)CHT-=dt}
+function cheerCheck(dt){try{const st=window.MUMU&&MUMU.S&&MUMU.S(),v=st&&st.today?st.today.solved|0:0;if(CHS>=0&&v>CHS){CHT=3.4;try{window.SND&&SND.sfx('cheer')}catch(e){}}CHS=v}catch(e){}if(CHT>0)CHT-=dt}
 function cheerPose(c,mv){const u=c.userData;if(CHT<=0){u.chm=0;return}if(!u.chm){u.chm=1;try{setMood(c,'happy',3.4)}catch(e){}}if(u.armL){const w=Math.sin(performance.now()/110+(u.ph||0))*.35;u.armL.rotation.x=-2.75+w;u.armR.rotation.x=-2.75-w;const eL=u.armL.userData&&u.armL.userData.e,eR=u.armR.userData&&u.armR.userData.e;if(eL)eL.rotation.x=-.1;if(eR)eR.rotation.x=-.1}}
 export function _cheer(){CHT=3.4}
 
-function frame(){raf=requestAnimationFrame(frame);if(!on)return;if(host.hidden)return;const FS=F.FS,PL=F.PL,T=FS.t||0;cheerCheck(.016);if(F.inside&&F.inside()){try{drawInterior(PL,T)}catch(e){console.error(e)}return}
+function frame(){raf=requestAnimationFrame(frame);if(!on)return;if(host.hidden||document.hidden)return;const FS=F.FS,PL=F.PL,T=FS.t||0;cheerCheck(.016);if(F.inside&&F.inside()){try{drawInterior(PL,T)}catch(e){console.error(e)}return}
  const GQq=gqApply(ren,[sun,iLight]);gqTick(clock?clock.getDelta():1/60);QR=GQq.rad;QP=GQq.peds;const tx=PL.car?PL.car.x:PL.x,ty=PL.car?PL.car.y:PL.y;groundUpdate(tx,ty);syncBld(tx,ty);syncCars(tx,ty,T);syncPeds(tx,ty,T);try{syncScene(T)}catch(e){}try{drawLife(T)}catch(e){if(!window.__LE){window.__LE=1;console.error(e)}}syncTarget(tx,ty,T);syncDog();syncBubbles(tx,ty,T);syncBoats(tx,ty,T);const WXS=syncWeather(tx,ty,1/60);if(wTex){wTex.offset.x=(T*.012)%1;wTex.offset.y=(T*.007)%1}if(((T*10)|0)%3===0){syncSignals();try{syncPedSig(T)}catch(e){if(!window.__PSE){window.__PSE=1;console.error(e)}}}if(lamps){const nt=F.night?F.night():0;lamps.h.material.color.set(nt>.15?(JOS?0xff9a4a:0xfff0c0):(JOS?0xa83a2a:0x9a9a8a))}
  plGrp.visible=!PL.car&&!PL.boat;{const lx=plGrp.position.x,lz=plGrp.position.z,mv=Math.hypot(PL.x-lx,PL.y-lz)>.15;plGrp.position.set(PL.x,0,PL.y);plGrp.rotation.y=Math.PI-(PL.ang||0);const cu=plGrp.userData.cop;if(cu){cu.userData.ph+=mv?.32:0;animCop(cu,cu.userData.ph,mv,.016);cheerPose(cu,mv)}}
  const fz=F.fz?F.fz():1,sp=PL.car?Math.hypot(PL.car.vx||0,PL.car.vy||0):0,dist=(PL.car?330+Math.min(180,sp*.5):270)/fz;
