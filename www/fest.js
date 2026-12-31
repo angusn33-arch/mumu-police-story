@@ -12,9 +12,9 @@ export function makeFest(scene,o={}){const S=o.s||1,N=o.n||1800,BR=o.br||1.7;
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));
  const mat=new THREE.PointsMaterial({size:(o.size||1.2)*S,map:dot(),vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,sizeAttenuation:true});
  const pts=new THREE.Points(geo,mat);pts.frustumCulled=false;pts.renderOrder=30;scene.add(pts);
- let i0=0,acc=0,live=0;const shells=[],F={pts,flash:0,count:0,bursts:0,onBurst:null};
- const sp=(x,y,z,vx,vy,vz,life,c,dr,gr,tw)=>{const p=P[i0];i0=(i0+1)%N;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.l=p.ml=life;p.r=c[0];p.g=c[1];p.b=c[2];p.dr=dr;p.gr=gr;p.tw=tw||0};
- F.launch=function(x,z,type,hy){hy=hy||30*S;shells.push({x,y:(o.y0||0),z,vx:(R()-.5)*2*S,vz:(R()-.5)*2*S,vy:Math.sqrt(30*S*hy+25*S*S)*(.92+R()*.16),type:type||pick(['peony','peony','ring','willow','double','crackle','heart','palm']),c:pick(PAL),c2:pick(PAL),txt:null})};
+ let i0=0,acc=0,live=0,any=false;const shells=[],F={pts,flash:0,count:0,bursts:0,onBurst:null};
+ const sp=(x,y,z,vx,vy,vz,life,c,dr,gr,tw)=>{any=true;const p=P[i0];i0=(i0+1)%N;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.l=p.ml=life;p.r=c[0];p.g=c[1];p.b=c[2];p.dr=dr;p.gr=gr;p.tw=tw||0};
+ F.launch=function(x,z,type,hy){hy=hy||30*S;if(F.onLaunch)try{F.onLaunch()}catch(e){}shells.push({x,y:(o.y0||0),z,vx:(R()-.5)*2*S,vz:(R()-.5)*2*S,vy:Math.sqrt(30*S*hy+25*S*S)*(.92+R()*.16),type:type||pick(['peony','peony','ring','willow','double','crackle','heart','palm']),c:pick(PAL),c2:pick(PAL),txt:null})};
  F.text=function(x,y,z,str,cam){burst({x,y,z,type:'text',c:[1,.85,.4],c2:[1,1,1],txt:str},cam)};
  const tmpR=new THREE.Vector3(),tmpU=new THREE.Vector3(0,1,0);
  function burst(s,cam){F.flash=Math.min(1.4,F.flash+(s.type==='text'?1:.55));F.bursts++;if(F.onBurst)try{F.onBurst(s)}catch(e){}
@@ -32,6 +32,7 @@ export function makeFest(scene,o={}){const S=o.s||1,N=o.n||1800,BR=o.br||1.7;
  F.burst=burst;
  F.step=function(dt,rate,cx,cy,cz,spread,cam){if(rate>0){acc+=dt*rate;while(acc>1){acc-=1;F.launch(cx+(R()-.5)*spread,cz+(R()-.5)*spread*.6,null,cy*(.8+R()*.4))}}
   for(let i=shells.length-1;i>=0;i--){const s=shells[i];s.x+=s.vx*dt;s.z+=s.vz*dt;s.y+=s.vy*dt;s.vy-=S*15*dt;if(R()<.9)sp(s.x,s.y,s.z,(R()-.5)*S,-S*2,(R()-.5)*S,.45,[1,.7,.35],2,S*3);if(s.vy<S*5){burst(s,cam);shells.splice(i,1)}}
+  if(!any&&!shells.length&&!live){F.count=0;F.flash=Math.max(0,F.flash-dt*2.2);pts.visible=false;return F.flash}any=false;
   live=0;const ed=Math.exp;for(let i=0;i<N;i++){const p=P[i],j=i*3;if(p.l<=0){if(col[j]||col[j+1]||col[j+2]){col[j]=col[j+1]=col[j+2]=0}continue}live++;p.l-=dt;const d=ed(-p.dr*dt);p.vx*=d;p.vy=p.vy*d-p.gr*dt;p.vz*=d;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
    const rr=Math.max(0,p.l/p.ml);let f=(rr<.3?rr/.3:1)*(.55+.45*rr);if(p.tw&&R()<.45)f*=.15;pos[j]=p.x;pos[j+1]=p.y;pos[j+2]=p.z;f*=BR;col[j]=p.r*f;col[j+1]=p.g*f;col[j+2]=p.b*f}
   F.count=live+shells.length;geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;F.flash=Math.max(0,F.flash-dt*2.2);pts.visible=F.count>0;return F.flash};

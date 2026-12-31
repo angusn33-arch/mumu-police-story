@@ -3708,13 +3708,16 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
  if(fe){const n=allOfc().filter(o=>Math.hypot(fe.hx-o.x,fe.hy-o.y)<60).length;if(n)fe.hot=Math.max(0,fe.hot-dt*.7*n)}
  crewUpdate(dt,A);
  if(A.chat&&FS.t>(FS.autoChat||25)&&(FS.squad.length||FS.supO.length)){FS.autoChat=FS.t+rnd(70,130);const o=pick(allOfc().length?allOfc():FS.squad);if(o&&!FS.proc)radio(pick([`${o.name}, 도보 순찰 이상 무. 계속 동행 중.`,`${o.name}, 골목 쪽 확인 완료. 특이사항 없음.`,`${o.name}, 주민 1명 길 안내 후 복귀.`,`${o.name}, 불법 주정차 2대 계도 조치.`,`${o.name}, 방범 취약지 확인. 이상 무.`]),'good')}}
+function npcSirenStep(dt){const SN=window.SND;if(!SN||!SN.npcSiren)return;if(S().set.sfx<=0){SN.npcSiren(0);SN.crowd(0);return}let best=null,bd=1e9;for(const e of FS.cars){if(!e.siren||e===PL.car||e.state==='parked'||e.state==='block')continue;const d=Math.hypot(e.x-PL.x,e.y-PL.y);if(d<bd){bd=d;best=e}}
+ const pv=FS._nsP;let vr=0;if(best&&bd<760){if(pv&&pv.e===best&&dt>0){const vx=(best.x-pv.x)/dt,vy=(best.y-pv.y)/dt,lvx=PL.car?(PL.car.vx||0):0,lvy=PL.car?(PL.car.vy||0):0,ux=(PL.x-best.x)/(bd||1),uy=(PL.y-best.y)/(bd||1);vr=(vx-lvx)*ux+(vy-lvy)*uy;FS._nsV=(FS._nsV||0)*.85+vr*.15}FS._nsP={e:best,x:best.x,y:best.y};SN.npcSiren(Math.max(0,1-bd/760),FS._nsV||0,best.kind)}else{FS._nsP=null;SN.npcSiren(0)}
+ FS._crT=(FS._crT||0)-dt;if(FS._crT<=0){FS._crT=.6;let n=0;for(const p of FS.peds){if(!p.gone&&!p.inB&&Math.abs(p.x-PL.x)<220&&Math.abs(p.y-PL.y)<220)n++}for(const l of (FS.life||[])){if(!l.gone&&Math.abs(l.x-PL.x)<220&&Math.abs(l.y-PL.y)<220)n+=2}const ny=window.NY&&NY.crowd&&NY.crowd()?.5:0;SN.crowd(Math.min(1,n/28)+ny)}}
 function update(dt){
  const s=S();if(window.REAL&&REAL.on()){const rm=REAL.min();if(rm<s.min-720)s.pendingDays=(s.pendingDays||0)+1;s.min=rm;REAL.fetch()}else{s.min+=dt*2;if(s.min>=1440){s.min-=1440;s.pendingDays=(s.pendingDays||0)+1}}
  FS.t+=dt;
  let [ix,iy]=input();
- if(FS.inside){inUpdate(dt,ix,iy);if(window.SND){SND.engine(0,0,false);SND.skid(0)}return}
+ if(FS.inside){inUpdate(dt,ix,iy);if(window.SND){SND.engine(0,0,false);SND.skid(0);SND.npcSiren&&SND.npcSiren(0);SND.crowd&&SND.crowd(.12)}return}
  if(Math.hypot(ix,iy)>.15){if(AP.on)apStop();if(AD.on)AD.pause=FS.t+5}
- adUpdate(dt);
+ adUpdate(dt);try{npcSirenStep(dt)}catch(e){}
  if(AP.on){const r=apStep(dt);if(r){ix=r[0];iy=r[1]}}
  if(PL.boat){boatDrive(dt,ix,iy)}else if(PL.car){const c=PL.car;drive(c,dt,ix,iy);PL.x=c.x;PL.y=c.y;
   const SN=window.SND;if(SN&&S().set.sfx>0){SN.engine(c.spd,c.thr||0,true);SN.skid((Math.abs(c.lat||0)-35)/110+(iy>.5&&c.spd>60?.5:0));SN.siren(!!c.siren,FS.suspect&&FS.suspect.state==='flee'?'yelp':'wail')}

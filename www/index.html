@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head>
+<head><link rel="icon" href="data:,">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>무무 경찰청 스토리</title>
@@ -339,7 +339,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'2.19.0',date:'2026-12-31',time:'21:15',build:'133'};
+const VER={v:'2.20.0',date:'2026-12-31',time:'21:55',build:'134'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1109,7 +1109,7 @@ function hud(){
  $('hSaf').textContent=Math.round(S.safety);$('bSaf').style.width=S.safety+'%';
  const h=S.min/60|0,m=S.min%60|0;$('hClk').textContent=`${S.day}일차 ${SEASON[window.SEAI()]} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${S.weather}`;
  $('hSpd').textContent=S.set.speed?'x'+S.set.speed:'정지';
- const nt=S.min>=1200||S.min<360;if(window.SND){SND.track(S.cases.some(c=>c.phase==='go'||c.phase==='scene')?'chase':nt?'night':'station');SND.amb('station',nt,S.weather)}
+ const nt=S.min>=1200||S.min<360;if(window.SND){SND.track(S.cases.some(c=>c.phase==='go'||c.phase==='scene')?'chase':nt?'night':'station');(SND.crowd&&SND.crowd(0),SND.npcSiren&&SND.npcSiren(0),SND.amb('station',nt,S.weather))}
 }
 const PH={new:'접수',go:'출동 중',scene:'판단 필요',inv:'수사 중',back:'복귀 중'};
 function alerts(){

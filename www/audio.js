@@ -95,6 +95,8 @@ function music(){
 
 /* ---------- 효과음 ---------- */
 const FX={
+ fwl(){const t=now(),g=G(0,busS),o=O('sine',700,t,t+1.1,F('bandpass',1600,3,g));o.frequency.exponentialRampToValueAtTime(2600,t+1);env(g,t,.08,.025,.9,.1);N(t,1,F('highpass',3000,1,G(.01,g)))},
+ crackle(){const t=now()+.15;for(let i=0;i<26;i++){const s=t+Math.random()*1.1,g=G(0,busS);N(s,.02,F('highpass',2500+Math.random()*3000,1,g));g.gain.setValueAtTime(.06+Math.random()*.05,s);g.gain.exponentialRampToValueAtTime(.0001,s+.03)}},
  cheer(){const t=now(),g=G(0,busS),bp=F('bandpass',1400,.6,g);N(t,1.8,bp);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.25);g.gain.linearRampToValueAtTime(.1,t+1);g.gain.linearRampToValueAtTime(0,t+1.8);for(let i=0;i<14;i++){const s=t+.1+Math.random()*1.5,c=G(0,busS);N(s,.03,F('bandpass',1800+Math.random()*1500,1.5,c));c.gain.setValueAtTime(.12,s);c.gain.exponentialRampToValueAtTime(.0001,s+.05)}for(let i=0;i<3;i++){const s=t+.05+i*.18,v=G(0,busS);const o=O('triangle',520+i*130,s,s+.35,F('lowpass',2400,1,v));o.frequency.linearRampToValueAtTime(700+i*160,s+.3);env(v,s,.03,.05,.25,.05)}},
  aww(){const t=now(),g=G(0,busS),o=O('triangle',560,t,t+.7,F('lowpass',1800,1,g));o.frequency.linearRampToValueAtTime(330,t+.65);env(g,t,.05,.08,.5,.1)},
  boop(){const t=now(),g=G(0,busS),o=O('sine',660,t,t+.14,g);o.frequency.exponentialRampToValueAtTime(1180,t+.1);perc(g,t,.12,.14)},
@@ -175,6 +177,9 @@ function loops(){
  L.cityG=G(0,busA);const c=AC.createBufferSource();c.buffer=brownBuf;c.loop=true;c.connect(F('lowpass',380,.7,L.cityG));c.start();
  L.rainG=G(0,busA);const r=AC.createBufferSource();r.buffer=noiseBuf;r.loop=true;const rh=F('highpass',1400,.7,null);r.connect(rh);rh.connect(F('lowpass',7000,.7,L.rainG));r.start();
  L.offG=G(0,busA);const o=AC.createBufferSource();o.buffer=brownBuf;o.loop=true;o.connect(F('lowpass',220,.7,L.offG));o.start();
+ // NPC siren (도플러) + crowd murmur
+ L.nsG=G(0,busS);send(L.nsG,.6);const nbp=F('bandpass',1100,1.2,L.nsG);L.ns=AC.createOscillator();L.ns.type='sawtooth';L.ns.frequency.value=950;L.ns.connect(nbp);L.ns.start();L.ns2=AC.createOscillator();L.ns2.type='square';L.ns2.frequency.value=950;L.ns2.detune.value=-18;L.ns2.connect(G(.6,nbp));L.ns2.start();L.nlfo=AC.createOscillator();L.nlfo.type='triangle';L.nlfo.frequency.value=.5;L.nlfoG=G(340,null);L.nlfo.connect(L.nlfoG);L.nlfoG.connect(L.ns.frequency);L.nlfoG.connect(L.ns2.frequency);L.nlfo.start();L.nsLP=F('lowpass',6000,.7,null);
+ L.crG=G(0,busA);const cr=AC.createBufferSource();cr.buffer=noiseBuf;cr.loop=true;const cf1=F('bandpass',520,1.6,null),cf2=F('bandpass',1250,2.2,null);cr.connect(cf1);cr.connect(cf2);const cam=G(.5,L.crG);cf1.connect(cam);cf2.connect(G(.5,cam));const clfo=AC.createOscillator();clfo.frequency.value=3.1;const clg=G(.35,null);clfo.connect(clg);clg.connect(cam.gain);clfo.start();cr.start();
  void t;
 }
 let amb={mode:'off',night:false,weather:'맑음'},ambT=2;
@@ -187,7 +192,9 @@ function engine(spd,thr,on){if(!AC)return;if(JOS){setT(L.engG.gain,0,.1);const v
 function skid(a){if(!AC)return;setT(L.skG.gain,Math.max(0,Math.min(1,a))*.09,.05)}
 function setAmb(mode,night,weather){amb={mode,night:!!night,weather:weather||'맑음'};if(!AC)return;
  setT(L.cityG.gain,mode==='city'?(night?.28:.42):0,.6);setT(L.offG.gain,mode==='station'?.22:0,.6);setT(L.rainG.gain,(mode!=='off'&&weather==='비')?(mode==='city'?.12:.06):0,.8)}
-function stopLoops(){if(!AC)return;siren(false);engine(0,0,false);skid(0)}
+function npcSiren(k,vr,kind){if(!AC||!L.nsG)return;if(!k||JOS){setT(L.nsG.gain,0,.2);return}const sc=Math.max(.75,Math.min(1.3,900/(900-Math.max(-500,Math.min(500,vr||0))))),ct=1200*Math.log2(sc);setT(L.ns.detune,ct,.08);setT(L.ns2.detune,ct-18,.08);setT(L.nlfo.frequency,kind==='amb'?2.8:kind==='fire'?.32:.5,.3);setT(L.nsG.gain,.11*k*k,.15)}
+function crowd(k){if(!AC||!L.crG)return;setT(L.crG.gain,Math.max(0,Math.min(1,k))*.09,.6)}
+function stopLoops(){if(!AC)return;siren(false);engine(0,0,false);skid(0);npcSiren(0);crowd(0)}
 function ambEvents(){
  ambT-=.05;if(ambT>0||amb.mode==='off')return;ambT=1+Math.random()*3;const t=now();
  if(amb.mode==='city'&&!amb.night&&amb.weather!=='비'&&Math.random()<.5){for(let i=0;i<3;i++){const s=t+i*.13,g=G(0,busA),o=O('sine',3200+Math.random()*900,s,s+.1,g);o.frequency.exponentialRampToValueAtTime(4600,s+.07);perc(g,s,.05,.08)}}
@@ -195,6 +202,13 @@ function ambEvents(){
  if(amb.mode==='city'&&Math.random()<.12){const g=G(0,busA),lp=F('lowpass',900,1,g);O('square',Math.random()<.5?370:415,t,t+.35,lp);env(g,t,.01,.018,.25,.08);send(g,.6)}
  if(amb.mode==='city'&&amb.night&&Math.random()<.08){const g=G(0,busA),bp=F('bandpass',1000,1,g),o=O('sawtooth',700,t,t+3,bp);for(let i=0;i<3;i++){o.frequency.linearRampToValueAtTime(1250,t+i+.5);o.frequency.linearRampToValueAtTime(700,t+i+1)}env(g,t,.6,.012,1.6,.8);send(g,.9)}
  if(amb.mode==='station'&&Math.random()<.6){const n=4+Math.floor(Math.random()*8);for(let i=0;i<n;i++){const s=t+i*(.07+Math.random()*.06),g=G(0,busA);N(s,.02,F('bandpass',2500+Math.random()*1500,2,g));perc(g,s,.05,.02)}}
+ if(amb.mode==='station'&&Math.random()<.16){const s=t+Math.random()*.3;for(let r=0;r<2;r++){const rs=s+r*.5,g=G(0,busA),am=G(.5,g);O('square',880,rs,rs+.35,F('lowpass',2600,1,am));O('square',1100,rs,rs+.35,F('lowpass',2600,1,am));const lf=AC.createOscillator();lf.frequency.value=18;lf.connect(G(.5,am.gain));lf.start(rs);lf.stop(rs+.36);env(g,rs,.005,.016,.3,.03);send(g,.7)}}
+ if(amb.mode==='station'&&Math.random()<.3){const n=3+Math.floor(Math.random()*6),ps=.42+Math.random()*.1;for(let i=0;i<n;i++){const s=t+i*ps,g=G(0,busA);N(s,.06,F('lowpass',500,1,g));perc(g,s,.05,.06)}}
+ if(amb.mode==='station'&&Math.random()<.07){const g=G(0,busA);N(t,1.4,F('bandpass',1800,3,g));g.gain.setValueAtTime(0,t);for(let i=0;i<10;i++){g.gain.setValueAtTime(.02,t+i*.13);g.gain.setValueAtTime(.004,t+i*.13+.07)}g.gain.linearRampToValueAtTime(0,t+1.4)}
+ if(amb.mode==='station'&&Math.random()<.05){const g=G(0,busA),o=O('sine',1046,t,t+.5,g);O('sine',784,t+.32,t+1,g);env(g,t,.01,.03,.9,.1);send(g,.9)}
+ if(amb.mode==='station'&&Math.random()<.12){const s=t,g=G(0,busA),f=F('bandpass',2200,1.5,g);N(s,.35,f);env(g,s,.01,.012,.3,.03);const v=G(0,busA);for(let i=0;i<4;i++){const vs=s+.05+i*.07,o=O('sawtooth',180+Math.random()*90,vs,vs+.06,F('bandpass',900+Math.random()*700,4,v))}env(v,s+.05,.01,.02,.25,.04)}
+ if(amb.mode==='city'&&Math.random()<.08){const g=G(0,busA);for(let i=0;i<2;i++){const s=t+i*.18,o=O('sine',2900,s,s+.25,g);O('sine',3550,s,s+.25,g)}env(g,t,.003,.025,.4,.1)}
+ if(amb.mode==='city'&&Math.random()<.06){const g=G(0,busA),hp=F('bandpass',3500,.8,g);N(t,.9,hp);env(g,t,.05,.03,.6,.25)}
  if(amb.mode==='station'&&Math.random()<.06){const s=t,g=G(0,busA),am=G(.5,g);O('sine',1300,s,s+.4,am);O('sine',1650,s,s+.4,am);env(g,s,.01,.02,.35,.04);send(g,.8)}
 }
 /* ---------- 무전 교신 (무전기 필터 + 음성/가블) ---------- */
@@ -270,5 +284,5 @@ function paSay(text){if(!AC)return;const t=now();
   const g=G(0,busS);N(t+.7,1.6,F('bandpass',1500,.6,g));env(g,t+.7,.05,.03*vol.s,1.4,.1);return}catch(e){}}
  const d=speak(t+.75,text);void d}
 document.addEventListener('visibilitychange',()=>{try{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()}catch(e){}});
-window.SND={paSay,radioVoice,init,setVol,sfx,track:n=>{if(TR[n])want=n},siren,engine,skid,amb:setAmb,stopLoops,get ready(){return !!AC},_TR:TR};
+window.SND={npcSiren,crowd,paSay,radioVoice,init,setVol,sfx,track:n=>{if(TR[n])want=n},siren,engine,skid,amb:setAmb,stopLoops,get ready(){return !!AC},_TR:TR};
 }

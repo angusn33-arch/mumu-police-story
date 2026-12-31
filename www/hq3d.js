@@ -289,7 +289,7 @@ function trafficStep(dt,night){if(!TR){TR=[];const cols=[0xf2f2f2,0x2a2a2e,0x8a8
 let FST=null;
 function hqBub(p,txt,life){const u=p.userData;if(u.bub){p.remove(u.bub);u.bub.material.map.dispose()}const b=bubbleSprite(txt);b.position.set(0,4.2,0);p.add(b);u.bub=b;u.bubT=life||3}
 function festStep(dt,night){const NY=window.NY;if(!NY)return;const st=NY.st||NY.state();const JS=!!window.JOS;
- if(!FST){FST={fw:makeFest(scene,{s:.5,n:gqLv==='low'?900:1700,size:1.9,spd:1.45}),trees:[],gar:null,ban:null,banK:'',crowd:[],bubT:1.5,sun:null,snd:0,boomed:false};FST.fw.onBurst=s=>{if(s.type==='text'||(++FST.snd)%2===0)try{window.SND&&SND.sfx('fw')}catch(e){}}}
+ if(!FST){FST={fw:makeFest(scene,{s:.5,n:gqLv==='low'?900:1700,size:1.9,spd:1.45}),trees:[],gar:null,ban:null,banK:'',crowd:[],bubT:1.5,sun:null,snd:0,boomed:false};FST.fw.onBurst=s=>{try{if(s.type==='crackle')SND.sfx('crackle');else if(s.type==='text'||(++FST.snd)%2===0)SND.sfx('fw')}catch(e){}};FST.fw.onLaunch=()=>{try{if(Math.random()<.35)SND.sfx('fwl')}catch(e){}}}
  const F=FST,deco=st.decor&&!JS;
  if(deco&&!F.trees.length){for(const [x,z,h] of [[-7.6,13.5,4.4],[7.6,13.5,4.4],[31.5,13.6,6.8]]){const tr=makeTree(h);tr.position.set(x,.1,z);root.add(tr);F.trees.push(tr)}
   const G=[];for(let x=-24;x<=24;x+=6)G.push([x,3.5,11.5]);F.gar=makeGarland(G,12,.55,.12);root.add(F.gar);
