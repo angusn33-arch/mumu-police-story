@@ -319,7 +319,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'2.15.0',date:'2026-12-31',time:'16:50',build:'129'};
+const VER={v:'2.16.0',date:'2026-12-31',time:'18:10',build:'130'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1272,7 +1272,7 @@ case 'realcity':REAL.pick(REAL.ci+1);REAL.ok=false;REAL.pm=null;REAL.air=null;RE
 case 'real':REAL.set(ds.v==='1');if(ds.v==='1'){REAL.fetch(true);toast('🕒 실제 시간·날씨 연동 켜짐','ok')}else toast('🕒 게임 시간으로 진행','ok');sheet('set');break;
 case 'gq':GQ.set(ds.v);toast(`🎨 3D 그래픽: ${{auto:'자동',low:'낮음',mid:'보통',high:'높음'}[ds.v]}`,'ok');sheet('set');break;
 case 'hq3':if(RT.hq3){RT.hq3=0;window.HQM&&HQM.closeHQ();try{localStorage.setItem('mumu_view','2d')}catch(e){}hq3Btn();break}try{localStorage.setItem('mumu_view','3d')}catch(e){}RT.hq3=1;hq3Btn();import('./hq3d.js').then(m=>{window.HQM=m;m.openHQ({S:()=>S,ops:opsS,flow:opsFlow,rate:opsRate,OSTG,XR:[{id:'chief',e:'⭐',n:'서장실'},{id:'meet',e:'📋',n:'회의실'},{id:'admin',e:'🗂️',n:'경무과'},{id:'rest',e:'☕',n:'휴게실'},{id:'safe',e:'🏘️',n:'생활안전과'},{id:'traf',e:'🚦',n:'교통과'},{id:'armory',e:'🔫',n:'무기고'},{id:'youth',e:'🧒',n:'여성청소년과'},{id:'civil',e:'🎫',n:'민원실'}],XD:{chief:'경찰서장이 지휘하는 곳',meet:'사건 회의와 브리핑',admin:'인사·예산·장비 관리',rest:'잠깐 쉬어 가는 곳',safe:'동네 순찰과 생활 치안',traf:'교통 단속과 사고 처리',armory:'총기와 장비 보관',youth:'여성·청소년 보호',civil:'시민 민원 접수'},
- HT:{ranks:['순경','경장','경사','경위','경감','경정','총경'],surn:['김','이','박','최','정','강','조','윤','장','임','한','오'],staff:'직원',vis:'민원인',sus:'피의자',drunk:'주취자',
+ HT:{pet:{mumu:'🐾 무무 (마스코트)',mumuD:'경찰서 마스코트 강아지 · 직원들 졸졸 따라다니는 중',cat:'🐾 치즈 (민원실 고양이)',catD:'민원실 터줏대감 · 낮잠과 손님맞이 담당',k9:'🐾 번개 (K-9 탐지견)',k9D:'마약·폭발물 탐지 훈련 중 · 핸들러와 주차장 순찰',bark:['멍멍!🐶','꼬리 살랑살랑','간식 주세요🦴','순찰 가자!','왈왈!','쓰다듬어 주세요'],meow:['야옹~','골골골😺','zzz','쓰다듬어줘','냥!🐟']},ranks:['순경','경장','경사','경위','경감','경정','총경'],surn:['김','이','박','최','정','강','조','윤','장','임','한','오'],staff:'직원',vis:'민원인',sus:'피의자',drunk:'주취자',
   act:{sit:'업무 중',file:'서류 정리',print:'복사 중',coffee:'커피 타임',gun:'총기 정비',counter:'민원 상담',talk:'동료와 대화',walk:'이동 중',roll:'아침 조회',lunch:'점심 식사',idle:'대기 중',wait:'순서 기다리는 중',ticket:'번호표 뽑는 중',escort:'연행 중'},
   bub:{sit:['오늘도 열일!','보고서 마감이 코앞…','타닥타닥⌨️','이 사건 수상해 🤔'],file:['서류가 산더미📁','어디 뒀더라…'],print:['복사기 또 걸렸어!','출력 완료🖨️'],coffee:['커피 수혈 중☕','믹스커피 최고!'],gun:['장비 점검 완료🔧','안전 제일!'],counter:['무엇을 도와드릴까요?😊','서류 확인할게요'],talk:['그 사건 들었어?','점심 뭐 먹지?','수고 많아요!'],walk:['바쁘다 바빠🏃','어디 가더라…'],roll:['충성!🫡','오늘도 안전하게!'],lunch:['냠냠🍱','김치찌개 맛집!'],idle:['흠…','오늘 날씨 좋다~'],wait:['언제 불러주나요?','번호표 37번…'],ticket:['번호표 뽑았다🎫'],escort:['억울해요😭','변호사 불러주세요!','다신 안 그럴게요…']}},hdr:()=>{const f=opsFlow();return `🏢 ${fmt(f.inc)}/h · 💎 ${S.gems||0}`},dept:id=>{RT.opsTab='pipe';opsModal('pipe')}})}).catch(e=>{RT.hq3=0;hq3Btn();if(!ds.auto)toast('3D: '+e.message,'warn')});break;
 case 'hq3close':RT.hq3=0;window.HQM&&HQM.closeHQ();break;case 'opstab':case 'opshire':case 'opslv':case 'opsrush':case 'opsboost':case 'opsdist':case 'opspack':case 'opspack10':opsAct(a,ds.v);break;
