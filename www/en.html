@@ -19,6 +19,37 @@ window.REAL=(function(){const R={wx:null,base:null,temp:null,ok:false,last:0,lat
   fetch('https://api.open-meteo.com/v1/forecast?latitude='+R.lat+'&longitude='+R.lon+'&current=temperature_2m,weather_code&timezone=auto').then(r=>r.json()).then(j=>{const c=j&&j.current;if(!c)return;R.wx=MAP(c.weather_code|0);R.base=BASE[R.wx]||'Clear';R.temp=Math.round(c.temperature_2m);R.ok=true}).catch(()=>{R.last=now-17*60000});
   fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+R.lat+'&longitude='+R.lon+'&current=pm10,pm2_5').then(r=>r.json()).then(j=>{const c=j&&j.current;if(!c||c.pm2_5==null)return;R.pm=Math.round(c.pm2_5);R.pm10=Math.round(c.pm10||0);R.air=R.pm<=15?'Good':R.pm<=35?'Medium':R.pm<=75?'Bad':'Very bad'}).catch(()=>{})};
  return R})();
+window.NY=(function(){const N={};
+ N.off=function(){try{return +localStorage.getItem('mumu_nyoff')||0}catch(e){return 0}};
+ N.now=function(){return new Date(Date.now()+N.off())};
+ N.T={greet:['Happy New Year to you!','Happy New Year!🎉','{y}, let’s go!💪','Safety first this year!','Had rice cake soup?🥣','Made a wish?🙏','Stay healthy!😊','Let’s do great again!'],cheer:['Woooow!🎆','So pretty~✨','Happy New Year!','Clap clap👏','Amazing!','Photo time📸','10! 9! 8!'],sun:['Sun’s up!🌅','Year’s first sun!','Let’s make a wish🙏','Hello {y}!','Best sunrise!'],cnt:['10! 9! 8!','Heart racing💓','Almost there!','5! 4! 3!'],eve:['New Year soon!','Great work this year!','Countdown time!','Party over!🍻'],banner:'🎉 Happy New Year {y} 🎉',banner2:'🎄 Happy Holidays 🎄'};
+ N.tx=function(s,st){return (s||'').replace('{y}',(st||N.state()).ny)};
+ N.state=function(){const d=N.now(),M=d.getMonth()+1,D=d.getDate(),h=d.getHours(),yr=d.getFullYear();let ph='none',left=0,ny=yr;
+  const decor=(M===12&&D>=1)||(M===1&&D<=7);
+  if(M===12&&D===31){ny=yr+1;left=Math.max(0,(new Date(yr+1,0,1).getTime()-d.getTime())/1000);ph=h>=23?'count':h>=18?'eve':'decor'}
+  else if(M===1&&D===1){if(h<1)ph='boom';else if(h>=6&&h<10)ph='sun';else ph='day1'}
+  else if(decor)ph='decor';
+  const sinceNY=(M===1&&D===1)?(h*3600+d.getMinutes()*60+d.getSeconds()+d.getMilliseconds()/1000):-1;
+  return {ph,left,ny,decor,h,sinceNY}};
+ N.fw=function(st){st=st||N.state();if(st.ph==='boom')return st.sinceNY<10?0:st.sinceNY<200?2.6:st.sinceNY<900?1.2:.6;if(st.ph==='count')return st.left<=10?0:st.left<60?.9:.35;if(st.ph==='eve')return st.h>=21?.18:.06;return 0};
+ N.crowd=function(st){st=st||N.state();return st.ph==='boom'||(st.ph==='count')||(st.ph==='eve'&&st.h>=22)};
+ let el=null,big=null,lastP='',shown=0;
+ function ui(){if(el)return;el=document.createElement('div');el.id='nyb';el.style.cssText='position:fixed;left:50%;top:54px;transform:translateX(-50%);z-index:60;pointer-events:none;background:linear-gradient(90deg,#d8303a,#ff7a3a);color:#fff8e0;font:700 15px "Do Hyeon",sans-serif;padding:6px 16px;border-radius:20px;border:2px solid #ffd84a;box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap;display:none;letter-spacing:.5px';document.body.appendChild(el);
+  big=document.createElement('div');big.id='nybig';big.style.cssText='position:fixed;inset:0;z-index:61;pointer-events:none;display:none;align-items:center;justify-content:center;flex-direction:column;font-family:"Do Hyeon",sans-serif;color:#fff;text-shadow:0 0 18px #ff6a3a,0 4px 0 #b02030;text-align:center';document.body.appendChild(big);
+  const st=document.createElement('style');st.textContent='@keyframes nyp{0%{transform:scale(2.2);opacity:0}30%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:.85}}@keyframes nyw{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}';document.head.appendChild(st)}
+ const hms=s=>{s=Math.ceil(s);const h=s/3600|0,m=s%3600/60|0,x=s%60;return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
+ N.tick=function(){ui();const st=N.state();let txt='';
+  if(st.ph==='eve'||st.ph==='count')txt='🎆 '+st.ny+' countdown '+hms(st.left);
+  else if(st.ph==='boom')txt=N.tx(N.T.banner,st)+' Happy New Year to you!';
+  else if(st.ph==='sun')txt='🌅 '+st.ny+' first sunrise';
+  else if(st.ph==='decor'&&(st.h>=17||st.h<1))txt=N.T.banner2;
+  el.style.display=txt?'block':'none';if(txt&&el.textContent!==txt)el.textContent=txt;
+  let bt='',key='';if(st.ph==='count'&&st.left<=10&&st.left>0){const n=Math.ceil(st.left);key='c'+n;bt='<div style="background:radial-gradient(closest-side,rgba(20,10,40,.5),rgba(20,10,40,0));padding:40px 50px"><div style="font-size:150px;line-height:1.05;animation:nyp .9s ease-out">'+n+'</div><div style="font-size:26px;white-space:nowrap">'+st.ny+' countdown</div></div>'}
+  else if(st.ph==='boom'&&st.sinceNY<14){key='hny';bt='<div style="background:radial-gradient(closest-side,rgba(20,10,40,.55),rgba(20,10,40,0));padding:40px 30px"><div style="font-size:30px;white-space:nowrap;animation:nyw 1.2s infinite">🎉 HAPPY NEW YEAR 🎉</div><div style="font-size:110px;line-height:1.1;margin:6px 0;animation:nyp 1.2s ease-out;color:#ffe27a">'+st.ny+'</div><div style="font-size:28px;white-space:nowrap">Happy New Year to you!</div></div>'}
+  if(key!==lastP){lastP=key;big.innerHTML=bt;big.style.display=bt?'flex':'none';if(key==='hny'&&!shown){shown=1;try{window.SND&&SND.sfx&&SND.sfx('newyear')}catch(e){}}else if(key&&key[0]==='c'){try{window.SND&&SND.sfx&&SND.sfx('tick')}catch(e){}}}
+  N.st=st};
+ setInterval(()=>{try{N.tick()}catch(e){}},250);
+ return N})();
 window.SEAI=function(){try{if(window.REAL&&REAL.on())return REAL.sea()}catch(e){}const s=window.__S&&window.__S();return s?((s.day-1)/7|0)%4:0};
 </script>
 <meta name="claude:search" content="Pixel-art police game. Run an isometric police station (build facilities, hire and promote officers, dispatch to cases) and drive a patrol car freely through a top-down GTA2-style city on field duty. Set up DUI checkpoints on any road and follow the real procedure from screening to mouth rinse, breath test and penalty; make traffic stops, chase fleeing cars, arrest and transport suspects. Mumu the white puppy mascot comes along.">
@@ -288,7 +319,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'2.14.0',date:'2026-12-31',time:'15:30',build:'128'};
+const VER={v:'2.15.0',date:'2026-12-31',time:'16:50',build:'129'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

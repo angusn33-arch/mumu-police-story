@@ -1,6 +1,7 @@
 // MUMU 3D City — renders the live field simulation (roads, buildings, traffic, pedestrians, player) in 3D with three.js
 import * as THREE from './three.module.min.js';
 import {makeCop,animCop,faceTex} from './cop3d.js';
+import {makeFest,makeTree,treeStep,bubble as fBub} from './fest.js';
 // rounded box: all edges bevelled (r), optional z squash so instance z-scale restores proportions
 function rbox(w,h,d,r,zs){r=Math.min(r,w/2-.01,h/2-.01,d/2-.01);const sh=new THREE.Shape(),x=-w/2+r,y=-h/2+r,W=w-2*r,H=h-2*r;sh.moveTo(x,y-r);sh.lineTo(x+W,y-r);sh.quadraticCurveTo(x+W+r,y-r,x+W+r,y);sh.lineTo(x+W+r,y+H);sh.quadraticCurveTo(x+W+r,y+H+r,x+W,y+H+r);sh.lineTo(x,y+H+r);sh.quadraticCurveTo(x-r,y+H+r,x-r,y+H);sh.lineTo(x-r,y);sh.quadraticCurveTo(x-r,y-r,x,y-r);
  const g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(.01,d-2*r),bevelEnabled:true,bevelThickness:r,bevelSize:r*.999,bevelSegments:3,curveSegments:3});g.translate(0,0,-(d-2*r)/2);g.computeVertexNormals();if(zs)g.scale(1,1,zs);return g}
@@ -300,7 +301,7 @@ function drawLife(T){if(JOS)return;if(!LQ)LQ=mkLQ();const Q=LQ,FS=F.FS,cnt={};co
  const P=(m,x,y,z,yaw,pitch,sx,sy,sz,c)=>{const i=cnt[m]=(cnt[m]||0);const M=Q[m];if(i>=M.instanceMatrix.count)return;tmp.position.set(x,y,z);tmp.rotation.set(pitch||0,yaw,0);tmp.scale.set(sx,sy??sx,sz??sx);tmp.updateMatrix();M.setMatrixAt(i,tmp.matrix);if(c){col.set(c);M.setColorAt(i,col)}cnt[m]=i+1};
  tmp.rotation.order='YXZ';
  // person: pose = walk|stand|sit|floor|talk|phone|camera|guitar|jump|cheer|flyer|sweep
- const person=(x,z,yaw,o)=>{const sc=o.sc||1,fx=Math.sin(yaw),fy=Math.cos(yaw),rx=fy,ry=-fx,ph=o.ph||0,pose=o.pose||'stand';const sit=pose==='sit'||pose==='floor',jump=pose==='jump'?Math.abs(Math.sin(ph*2))*3:0,yo=(pose==='floor'?-5.4:pose==='sit'?-.6:0)+jump;
+ const person=(x,z,yaw,o)=>{const nyo=NYP&&!/sit|floor|guitar|sweep|flyer/.test(o.pose||'');if(nyo)yaw=Math.atan2(NYX-x,NYZ-z);if(NYP&&NYPP.length<80)NYPP.push([x,z,o.sc||1]);const sc=o.sc||1,fx=Math.sin(yaw),fy=Math.cos(yaw),rx=fy,ry=-fx,ph=o.ph||0,pose=nyo?(NYP==='sun'?'stand':NYPOSE[(Math.abs(x*7+z*13)|0)%NYPOSE.length]):(o.pose||'stand');const sit=pose==='sit'||pose==='floor',jump=pose==='jump'?Math.abs(Math.sin(ph*2))*3:0,yo=(pose==='floor'?-5.4:pose==='sit'?-.6:0)+jump;
   P('torso',x,9.2*sc+yo,z,yaw,0,sc,sc,sc,o.shirt);P('head',x,16.4*sc+yo,z,yaw,0,sc*1.45,sc*1.45,sc*1.45,o.skin);P('hair',x-fx*.45,17*sc+yo,z-fy*.45,yaw,-.15,sc*1.45,sc*1.45,sc*1.45,o.hair);
   for(const sd of [-1,1]){P('ear',x+rx*3.55*sd*sc,16.4*sc+yo,z+ry*3.55*sd*sc,yaw,0,.7*sc,1.4*sc,1.1*sc,o.skin);
    const mv=pose==='walk'||pose==='sweep',ang=sit?Math.PI/2*.95:mv?Math.sin(ph*6+(sd>0?Math.PI:0))*.5:pose==='jump'?Math.sin(ph*2)*.25*sd:0,bend=sit?Math.PI/2*.95:.06+Math.max(0,-ang)*1.5,a2=ang-bend,lx=x+rx*1.3*sd*sc,lz=z+ry*1.3*sd*sc,kf=3*Math.sin(ang),ky=6-3*Math.cos(ang),ff=kf+3*Math.sin(a2),fy2=ky-3*Math.cos(a2);
@@ -356,7 +357,9 @@ function drawLife(T){if(JOS)return;if(!LQ)LQ=mkLQ();const Q=LQ,FS=F.FS,cnt={};co
   P('cbody',cx,2.6,cz,l.ph,0,1,st?.8:1,st?1.25:1,c);P('chead',cx+Math.cos(l.ph)*3,4+(st?-.6:0),cz-Math.sin(l.ph)*3,l.ph,0,1,1,1,c);for(const sd of [-1,1])P('cear',cx+Math.cos(l.ph)*3+Math.sin(l.ph)*.8*sd,5.3,cz-Math.sin(l.ph)*3+Math.cos(l.ph)*.8*sd,l.ph,0,1,1,1,c);
   P('ctail',cx-Math.cos(l.ph)*3,3.6,cz+Math.sin(l.ph)*3,l.ph+Math.sin(t*2+k)*.7,-.6,1,1,1,c)}}
  for(const d of DOGQ)dog(d[0],d[1],d[2],d[3],d[4]);for(const q of PHQ)P('phone',q[0],q[1],q[2],q[3],0,1);
- for(const k in Q){const m=Q[k];m.count=Math.min(cnt[k]||0,m.instanceMatrix.count);m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
+ for(const k in Q){const m=Q[k];m.count=Math.min(cnt[k]||0,m.instanceMatrix.count);m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
+ if(NYP&&NYS){const COLS=['#e85a5a','#5aa0e8','#7ad05a','#f0c040','#b05ad0','#5ad0c0','#f08a3a'];for(const sp of NYS){if(Math.hypot(sp.x-F.PL.x,sp.z-F.PL.y)>QR*.8)continue;const l={cols:COLS,ph:sp.ph};const n=sp.n;for(let i=0;i<n;i++){const ring=i<6?0:1,a=sp.ph*6+i*(ring?0.52:1.05),r=ring?17:9,px=sp.x+Math.cos(a)*r,pz=sp.z+Math.sin(a)*r;person(px,pz,0,{...pal(l,i),pose:'stand',ph:t+i,sc:i%5===4?.75:1})}}}
+}
 function syncPeds(px,py,T){if(!PX)pedInit();pedBody.count=pedHead.count=pedLeg.count=0;const FS=F.FS;let n=0,nl=0,na=0,nb=0,ne=0,nu=0,nc=0,nm=0,ndg=0;DOGQ.length=0;PHQ.length=0;tmp.rotation.order='YXZ';
  const put=(m,i,x,y,z,yaw,pitch,sc,c)=>{tmp.position.set(x,y,z);tmp.rotation.set(pitch,yaw,0);tmp.scale.set(sc,sc,sc);tmp.updateMatrix();m.setMatrixAt(i,tmp.matrix);if(c){col.set(c);m.setColorAt(i,col)}};
  for(const p of FS.peds){if(n>=Math.min(MAXP,QP))break;if(p.gone||p.inB)continue;if(Math.abs(p.x-px)>620||Math.abs(p.y-py)>620)continue;
@@ -454,6 +457,32 @@ function syncBubbles(px,py,T){let n=0;const use=(x,y,z,e,s=13)=>{if(n>=28)return
  for(let i=n;i<BUBS.length;i++)BUBS[i].visible=false;
  if(TM&&TM.visible){TM.userData.t+=1/60;TM.scale.setScalar(1+TM.userData.t*1.5);TM.material.opacity=Math.max(0,1-TM.userData.t*1.4);if(TM.userData.t>.8)TM.visible=false}}
 let camP=new THREE.Vector3(),camL=new THREE.Vector3(),first=true;
+// ===== 새해·연말 축제 (거리) =====
+let NYP=0,NYX=0,NYZ=0,NYS=null,NYPP=[],FC=null;const NYPOSE=['cheer','cheer','camera','phone','cheer'];
+function nySpots(px,py,need){if(NYS&&NYS.ref&&Math.hypot(NYS.ref[0]-px,NYS.ref[1]-py)<240)return;const out=[];out.ref=[px,py];for(let k=0;k<60&&out.length<need;k++){const a=Math.random()*6.283,r=60+Math.random()*170,x=px+Math.cos(a)*r,z=py+Math.sin(a)*r;let ok=!solidAt(x,z);for(let q=0;q<8&&ok;q++){const b=q*.785;if(solidAt(x+Math.cos(b)*22,z+Math.sin(b)*22))ok=false}if(ok&&out.every(o=>Math.hypot(o.x-x,o.z-z)>70))out.push({x,z,ph:Math.random(),n:10+(Math.random()*6|0)})}NYS=out}
+function festCity(tx,ty,dt,night){const NY=window.NY;if(!NY)return;const st=NY.st||NY.state();
+ if(!FC){FC={fw:makeFest(scene,{s:3.2,n:gqLv==='low'?1000:2000,size:1.25}),trees:[],bub:[],bubT:1,boomed:false,snd:0,sc:null,hc:null};FC.fw.onBurst=s=>{if(s.type==='text'||(++FC.snd)%2===0)try{window.SND&&SND.sfx('fw')}catch(e){}};FC.sc=sun.color.clone();FC.hc=hemi.color.clone()}
+ const dir=cam.getWorldDirection(new THREE.Vector3()),cy0=cam.position.y,H=Math.max(28,Math.min(85,cy0*.32)),dd=(cy0-H)/Math.max(.2,-dir.y),upS=new THREE.Vector3(0,1,0).applyQuaternion(cam.quaternion),fx=cam.position.x+dir.x*dd+upS.x*H*.45,fy=cam.position.y+dir.y*dd+upS.y*H*.45,fz=cam.position.z+dir.z*dd+upS.z*H*.45,crowd=NY.crowd(st)&&!JOS;
+ NYP=crowd?'ny':(st.ph==='sun'&&!JOS?'sun':0);NYX=fx;NYZ=fz;
+ if((st.decor||NYP)&&!JOS)nySpots(tx,ty,gqLv==='low'?2:3);
+ // 트리
+ const deco=st.decor&&!JOS;while(deco&&FC.trees.length<3){const tr=makeTree(64);scene.add(tr);FC.trees.push(tr)}
+ FC.trees.forEach((tr,i)=>{const sp=NYS&&NYS[i];tr.visible=!!(deco&&sp);if(tr.visible){tr.position.set(sp.x,0,sp.z);treeStep(tr,(FS0().t||0)+i,Math.max(.2,night))}});
+ // 불꽃
+ if(st.ph==='count')FC.boomed=false;
+ if(st.ph==='boom'&&st.sinceNY<4&&!FC.boomed){FC.boomed=true;FC.fw.text(fx,fy+10,fz,String(st.ny),cam);for(let i=0;i<10;i++)FC.fw.launch(fx+(Math.random()-.5)*200,fz+(Math.random()-.5)*80,null,fy*(.8+Math.random()*.4))}
+ const fl=FC.fw.step(dt,NY.fw(st)*(gqLv==='low'?.5:1),fx,fy,fz,170,cam);
+ if(fl>0){hemi.intensity+=fl*.35;scene.background.offsetHSL(0,0,Math.min(.1,fl*.05))}
+ // 해돋이 빛
+ if(st.ph==='sun'){const w=Math.min(1,Math.max(0,(st.h-6)/3));sun.color.setRGB(1,.62+w*.3,.45+w*.45);hemi.color.setRGB(1,.82+w*.15,.75+w*.2);scene.background.lerp(new THREE.Color(1,.6,.45),.35*(1-w))}else{sun.color.copy(FC.sc);hemi.color.copy(FC.hc)}
+ scene.fog.color.copy(scene.background);
+ // 인사 말풍선
+ const talk=NYP||st.ph==='day1';for(let i=FC.bub.length-1;i>=0;i--){const b=FC.bub[i];b.userData.l-=dt;b.material.opacity=Math.min(1,b.userData.l*2);b.position.y+=dt*2;if(b.userData.l<=0){scene.remove(b);b.material.map.dispose();b.material.dispose();FC.bub.splice(i,1)}}
+ if(talk&&NYPP.length){FC.bubT-=dt;if(FC.bubT<=0&&FC.bub.length<5){FC.bubT=st.ph==='boom'?.7:1.6;const T=NY.T,L=st.ph==='boom'?(Math.random()<.5?T.greet:T.cheer):st.ph==='sun'?T.sun:st.ph==='day1'?T.greet:st.ph==='count'&&st.left<15?T.cnt:T.eve;const q=NYPP[Math.random()*NYPP.length|0];const b=fBub(NY.tx(L[Math.random()*L.length|0],st),11);b.position.set(q[0],30*q[2],q[1]);b.userData.l=2.8;scene.add(b);FC.bub.push(b)}}
+ NYPP.length=0}
+function FS0(){return (F&&F.FS)||{}}
+export function _fest(){return FC?{fw:FC.fw.busy(),bursts:FC.fw.bursts,trees:FC.trees.filter(x=>x.visible).length,spots:NYS?NYS.length:0,bub:FC.bub.length,np:NYP}:null}
+
 function frame(){raf=requestAnimationFrame(frame);if(!on)return;if(host.hidden)return;const FS=F.FS,PL=F.PL,T=FS.t||0;if(F.inside&&F.inside()){try{drawInterior(PL,T)}catch(e){console.error(e)}return}
  const GQq=gqApply(ren,[sun,iLight]);gqTick(clock?clock.getDelta():1/60);QR=GQq.rad;QP=GQq.peds;const tx=PL.car?PL.car.x:PL.x,ty=PL.car?PL.car.y:PL.y;groundUpdate(tx,ty);syncBld(tx,ty);syncCars(tx,ty,T);syncPeds(tx,ty,T);try{syncScene(T)}catch(e){}try{drawLife(T)}catch(e){if(!window.__LE){window.__LE=1;console.error(e)}}syncTarget(tx,ty,T);syncDog();syncBubbles(tx,ty,T);syncBoats(tx,ty,T);const WXS=syncWeather(tx,ty,1/60);if(wTex){wTex.offset.x=(T*.012)%1;wTex.offset.y=(T*.007)%1}if(((T*10)|0)%3===0)syncSignals();if(lamps){const nt=F.night?F.night():0;lamps.h.material.color.set(nt>.15?(JOS?0xff9a4a:0xfff0c0):(JOS?0xa83a2a:0x9a9a8a))}
  plGrp.visible=!PL.car&&!PL.boat;{const lx=plGrp.position.x,lz=plGrp.position.z,mv=Math.hypot(PL.x-lx,PL.y-lz)>.15;plGrp.position.set(PL.x,0,PL.y);plGrp.rotation.y=Math.PI-(PL.ang||0);const cu=plGrp.userData.cop;if(cu){cu.userData.ph+=mv?.32:0;animCop(cu,cu.userData.ph,mv,.016)}}
@@ -465,6 +494,7 @@ function frame(){raf=requestAnimationFrame(frame);if(!on)return;if(host.hidden)r
  sun.position.set(tx+180,320,ty+120);sun.target.position.set(tx,0,ty);sun.target.updateMatrixWorld();
  try{syncFx(tx,ty,T,1/60,F.night?F.night():0)}catch(e){console.error(e)}
  const night=F.night?F.night():0;ren.toneMappingExposure=1-.42*night;if(scene.environment)scene.environmentIntensity=.75-.62*night;sun.intensity=2.4*(1-night*.85)*(WXS.cloudy?.45:1)+flash*6;if(Math.abs((frame._n||0)-night)>.02){frame._n=night;for(const m of R_SIDES)m.emissiveIntensity=JOS?0:night*1.2}hemi.intensity=1.15*(1-night*.78)*(WXS.cloudy?.85:1)+flash*3;scene.background.setRGB(.6*(1-night*.85)+.03,.78*(1-night*.85)+.04,.93*(1-night*.8)+.1);if(WXS.cloudy)scene.background.lerp(new THREE.Color(.5*(1-night*.8)+.05,.53*(1-night*.8)+.05,.58*(1-night*.8)+.08),.7);scene.fog.color.copy(scene.background);
+ try{const pn=performance.now(),fdt=Math.min(.1,Math.max(.005,(pn-(frame._fp||pn))/1000));frame._fp=pn;festCity(tx,ty,fdt,night)}catch(e){if(!window.__FCE){window.__FCE=1;console.error(e)}}
  ren.render(scene,cam)}
 function resize(){if(!ren)return;const w=host.clientWidth,h=host.clientHeight;ren.setSize(w,h,false);cam.aspect=w/Math.max(1,h);cam.updateProjectionMatrix()}
 function start(){host=document.getElementById('field');const cv2=host.querySelector('canvas.main');

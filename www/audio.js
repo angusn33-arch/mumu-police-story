@@ -95,6 +95,9 @@ function music(){
 
 /* ---------- 효과음 ---------- */
 const FX={
+ fw(){const t=now(),d=.25+Math.random()*.5,g=G(0,busS),lp=F('lowpass',900+Math.random()*900,1,g);N(t+d,.5,lp);env(g,t+d,.002,.32,.04,.5);const b=G(0,busS);O('sine',70+Math.random()*30,t+d,t+d+.35,b).frequency.exponentialRampToValueAtTime(32,t+d+.35);env(b,t+d,.002,.35,.03,.3);const c=G(0,busS);N(t+d+.15,.9,F('highpass',4200,1,c));for(let k=0;k<6;k++){const q=t+d+.15+Math.random()*.7;c.gain.setValueAtTime(.05,q);c.gain.exponentialRampToValueAtTime(.0001,q+.04)}},
+ tick(){const t=now(),g=G(0,busS);O('square',1320,t,t+.08,F('lowpass',3000,1,g));perc(g,t,.12,.08)},
+ newyear(){const t=now();[523.3,659.3,784,1046.5,784,1046.5,1318.5].forEach((f,i)=>{const s=t+i*.13+(i>4?.12:0),g=G(0,busS);O('triangle',f,s,s+.45,g);O('square',f*2,s,s+.12,G(.03,g));perc(g,s,.16,.42)});setTimeout(()=>{try{FX.fw();FX.fw()}catch(e){}},300)},
  xbell(){const t=now();[0,.3].forEach(d=>{const g=G(0,busS);O('triangle',1150,t+d,t+d+.26,g);O('sine',2310,t+d,t+d+.14,g);perc(g,t+d,.11,.24)})},
  thorn(){const t=now(),g=G(0,busS),lp=F('lowpass',1700,1,g);O('sawtooth',311,t,t+1.2,lp);O('sawtooth',370,t,t+1.2,lp);env(g,t,.06,.13,.95,.18)},
  busdoor(){const t=now(),g=G(0,busS);N(t,.4,F('highpass',1600,1,g));env(g,t,.01,.1,.18,.2)},

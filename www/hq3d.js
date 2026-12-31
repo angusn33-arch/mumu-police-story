@@ -1,6 +1,7 @@
 // MUMU 3D HQ — low-poly 3D view of the police HQ operations pipeline (three.js)
 import * as THREE from './three.module.min.js';
 import {makeCop,makeCiv,mergeKids,blinkStep} from './cop3d.js';
+import {makeFest,makeTree,treeStep,makeGarland,garlandStep,banner,makeSun} from './fest.js';
 
 let R=null,scene,cam,ren,clock,raf=0,root,ui,api,rooms=[],agents=[],cars=[],pops=[],t=0,spawnT=0,carT=0,lastLv='';
 const COL={floor:0xe9e4d8,wall:0xf4f1ea,trim:0x2c3f86,grass:0x7cc46a,road:0x4a4e57,walk:0xc9c3b6,navy:0x23336e,cap:0x1a2350,skin:0xf0c8a0,orange:0xff8a2a};
@@ -281,6 +282,44 @@ function trafficStep(dt,night){if(!TR){TR=[];const cols=[0xf2f2f2,0x2a2a2e,0x8a8
   for(const pc of cars){if(Math.abs(pc.position.z-c.position.z)<2.5&&Math.abs(pc.position.x-c.position.x-u.dir*5)<4)v*=.2}
   u.cur=v;c.position.x+=u.dir*v*dt;if(c.position.x>75)c.position.x=-75;if(c.position.x<-75)c.position.x=75;c.rotation.y=u.dir>0?0:Math.PI;
   u.hl.material.emissiveIntensity=k*2.2;u.tl.material.emissiveIntensity=.2+k*1.6+(v<u.v*.5?1.2:0);u.hb.position.set(c.position.x+u.dir*(u.L/2+4.2),.2,c.position.z);u.hb.rotation.z=u.dir>0?-Math.PI/2:Math.PI/2;u.hb.material.opacity=k*.6;u.hb.visible=k>.02}}
+// ===== 새해·연말 축제 (불꽃놀이·트리·전구·현수막·환호 인파·해돋이) =====
+let FST=null;
+function hqBub(p,txt,life){const u=p.userData;if(u.bub){p.remove(u.bub);u.bub.material.map.dispose()}const b=bubbleSprite(txt);b.position.set(0,4.2,0);p.add(b);u.bub=b;u.bubT=life||3}
+function festStep(dt,night){const NY=window.NY;if(!NY)return;const st=NY.st||NY.state();const JS=!!window.JOS;
+ if(!FST){FST={fw:makeFest(scene,{s:.5,n:gqLv==='low'?900:1700,size:1.9,spd:1.45}),trees:[],gar:null,ban:null,banK:'',crowd:[],bubT:1.5,sun:null,snd:0,boomed:false};FST.fw.onBurst=s=>{if(s.type==='text'||(++FST.snd)%2===0)try{window.SND&&SND.sfx('fw')}catch(e){}}}
+ const F=FST,deco=st.decor&&!JS;
+ if(deco&&!F.trees.length){for(const [x,z,h] of [[-7.6,13.5,4.4],[7.6,13.5,4.4],[31.5,13.6,6.8]]){const tr=makeTree(h);tr.position.set(x,.1,z);root.add(tr);F.trees.push(tr)}
+  const G=[];for(let x=-24;x<=24;x+=6)G.push([x,3.5,11.5]);F.gar=makeGarland(G,12,.55,.12);root.add(F.gar);
+  const bm=new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,fog:false});F.ban=new THREE.Mesh(new THREE.PlaneGeometry(8,1.25),bm);F.ban.position.set(0,4.9,11.7);root.add(F.ban)}
+ for(const tr of F.trees){tr.visible=deco;if(deco)treeStep(tr,t,Math.max(.25,night))}
+ if(F.gar){F.gar.visible=deco;if(deco)garlandStep(F.gar,t,Math.max(.2,night))}
+ if(F.ban){F.ban.visible=deco;const k=(st.ph==='boom'||st.ph==='day1'||st.ph==='sun'||st.ph==='count'||st.ph==='eve')?NY.tx(NY.T.banner,st):NY.T.banner2;if(deco&&k!==F.banK){F.banK=k;if(F.ban.material.map)F.ban.material.map.dispose();F.ban.material.map=banner(k);F.ban.material.needsUpdate=true}}
+ // 불꽃놀이: 카메라 반대편(경찰서 뒤 하늘)
+ const az=camT.az||0,bk=camT.dist*.04,cy=5+camT.dist*.1,cx=camT.x-Math.sin(az)*bk,cz=camT.z-Math.cos(az)*bk;
+ if(st.ph==='count')F.boomed=false;
+ if(st.ph==='boom'&&st.sinceNY<4&&!F.boomed){F.boomed=true;F.fw.text(cx,cy+2,cz,String(st.ny),cam);for(let i=0;i<8;i++)F.fw.launch(cx+(Math.random()-.5)*50,cz+(Math.random()-.5)*20,null,cy*(.8+Math.random()*.4));try{window.SND&&SND.sfx('fw')}catch(e){}}
+ const fl=F.fw.step(dt,NY.fw(st)*(gqLv==='low'?.5:1),cx,cy,cz,40,cam);
+ if(fl>0){scene.background.offsetHSL(0,0,Math.min(.12,fl*.06));scene.fog.color.copy(scene.background)}
+ // 해돋이
+ if(st.ph==='sun'){if(!F.sun){F.sun=makeSun();root.add(F.sun)}const rise=Math.min(1,Math.max(0,(st.h-6)/2+.25));F.sun.visible=true;F.sun.position.set(camT.x-Math.sin(az)*camT.dist*.14,camT.dist*(.04+rise*.07),camT.z-Math.cos(az)*camT.dist*.14);F.sun.scale.setScalar(camT.dist*.5);if(!F.sc0)F.sc0=R.sun.color.clone();R.sun.color.setRGB(1,.66+rise*.25,.48+rise*.35);if(R.hemi)R.hemi.color&&R.hemi.color.setRGB(1,.85,.78);F.warm=1;const wc=new THREE.Color(1,.6,.42);scene.background.lerp(wc,.45*(1-rise*.5));scene.fog.color.copy(scene.background)}else{if(F.sun)F.sun.visible=false;if(F.warm){F.warm=0;R.sun.color.copy(F.sc0);if(R.hemi&&R.hemi.color)R.hemi.color.setHex(0xdfefff)}}
+ // 인파: 거리에 모여 하늘 보며 환호
+ const sunC=st.ph==='sun';const want=(NY.crowd(st)||sunC)?(gqLv==='low'?8:sunC?10:18):0;
+ while(F.crowd.length<want){const cols=[0xe05a5a,0x5aa0e0,0x7ad05a,0xe0c05a,0xb05ad0,0x5ad0c0,0xf08a3a,0xffffff];const p=person('cit',cols[Math.random()*cols.length|0]);const i=F.crowd.length;p.position.set(-20+Math.random()*58,.12,15.8+Math.random()*4.4);p.userData.nyi=i;p.userData.pose=Math.random()<.65?'cheer':Math.random()<.5?'phone':'clap';F.crowd.push(p)}
+ while(F.crowd.length>want){const p=F.crowd.pop();root.remove(p)}
+ const fx=sunC&&F.sun?F.sun.position.x:cx,fz=sunC&&F.sun?F.sun.position.z:cz;
+ for(const p of F.crowd){const u=p.userData,i=u.nyi;blinkStep(p,dt);p.rotation.y=Math.atan2(fx-p.position.x,fz-p.position.z);if(!u.armL)continue;const e=k=>{const a=k.userData&&k.userData.e;return a||{rotation:{}}};
+  if(sunC){u.armL.rotation.x=-.9;u.armR.rotation.x=-.9;e(u.armL).rotation.x=-1.5;e(u.armR).rotation.x=-1.5;p.position.y=.12;continue}
+  if(u.pose==='cheer'){const w=Math.sin(t*5+i)*.35;u.armL.rotation.x=-2.75+w;u.armR.rotation.x=-2.75-w;e(u.armL).rotation.x=-.15;e(u.armR).rotation.x=-.15;p.position.y=.12+(st.ph==='boom'?Math.max(0,Math.sin(t*5+i*1.7))*.28:0)}
+  else if(u.pose==='phone'){u.armR.rotation.x=-1.5;e(u.armR).rotation.x=-1.2;u.armL.rotation.x=-1.2;e(u.armL).rotation.x=-1.3;p.position.y=.12}
+  else{const c=Math.abs(Math.sin(t*9+i))*.5;u.armL.rotation.x=-1.1;u.armR.rotation.x=-1.1;e(u.armL).rotation.x=-.6-c;e(u.armR).rotation.x=-.6-c;p.position.y=.12}
+  if(u.bub){u.bubT-=dt;u.bub.material.opacity=Math.min(1,u.bubT*2);if(u.bubT<=0){p.remove(u.bub);u.bub.material.map.dispose();u.bub=null}}}
+ // 새해 인사 말풍선
+ const talk=st.ph==='boom'||st.ph==='day1'||st.ph==='sun'||(st.ph==='eve'&&st.h>=20)||st.ph==='count';
+ if(talk){F.bubT-=dt;if(F.bubT<=0){F.bubT=st.ph==='boom'?.9:st.ph==='day1'?3.5:2;const T=NY.T,L=st.ph==='boom'?(Math.random()<.5?T.greet:T.cheer):st.ph==='sun'?T.sun:st.ph==='day1'?T.greet:st.ph==='count'&&st.left<15?T.cnt:T.eve;
+  const pool=F.crowd.length&&Math.random()<.7?F.crowd:agents.filter(a=>a.visible&&!a.userData.bub);const p=pool[Math.random()*pool.length|0];if(p)hqBub(p,NY.tx(L[Math.random()*L.length|0],st),2.8)}}
+}
+export function _fest(){return FST?{fw:FST.fw.busy(),bursts:FST.fw.bursts,crowd:FST.crowd.length,trees:FST.trees.filter(x=>x.visible).length,sun:!!(FST.sun&&FST.sun.visible),ban:FST.banK}:null}
+
 function step(dt){t+=dt;try{tapStep(dt)}catch(e){}const f=api.flow();{const S0=api.S&&api.S(),m=S0?S0.min%1440:600;if(R.clocks)for(const [h,mm] of R.clocks){h.rotation.z=-(m/720)*Math.PI*2;mm.rotation.z=-(m%60/60)*Math.PI*2}if(R.flags&&gqLv!=='low')for(const fl of R.flags){const P=fl.geometry.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i)+.45;P.setZ(i,Math.sin(t*3+x*5)*.05*x)}P.needsUpdate=true}}{const md=sched();if(md!=='roll')SLOT=0}
  spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.6,6-f.mn/40);if(agents.filter(a=>a.userData.cit).length<14)spawnCitizen()}
  carT-=dt;if(carT<=0){carT=Math.max(4,18-f.r[3]/12);if(cars.length<4)spawnCarRun()}
@@ -301,7 +340,7 @@ for(let i=agents.length-1;i>=0;i--){const p=agents[i],u=p.userData;blinkStep(p,d
  if((t*2|0)!==((t-dt)*2|0))refresh(false);
  if((t|0)!==((t-dt)|0)){for(const r of RL){const q=api.ops().st[r.id];if(r.lab&&r._r!==api.rate(r.id)+'_'+q.lv){r._r=api.rate(r.id)+'_'+q.lv;root.remove(r.lab);const d=api.OSTG.find(s=>s.id===r.id);r.lab=label(`${d.e} ${d.n}`,`Lv.${q.lv} · ${api.rate(r.id)}/h`,f.bi===RL.indexOf(r)?'#ff5a4a':'#f5c518');r.lab.position.set(r.x,4.4,r.z);root.add(r.lab)}}
   const hdr=ui.querySelector('#hq3hdr');if(hdr)hdr.textContent=api.hdr()}
- const S=api.S(),h=(S.min||480)/60,night=h>=20||h<5.5?1:h>=18?(h-18)/2:h<7?(7-h)/1.5:0;R.sun.intensity=2.6*(1-night*.8);if(scene.environment)scene.environmentIntensity=.6-.45*night;R.hemi.intensity=1.1*(1-night*.55);for(const l of R.lamps)l.intensity=night*30;if(R.panels)for(const p of R.panels)p.material.emissiveIntensity=.3+night*1.4;if(R.flag)R.flag.rotation.y=Math.sin(t*2)*.12;scene.background.setHSL(.58,.55,.72-night*.55);try{wxStep(dt,night)}catch(e){}try{nightStep(dt,night)}catch(e){}if(!window.JOS)try{trafficStep(dt,night)}catch(e){}}
+ const S=api.S(),h=(S.min||480)/60,night=h>=20||h<5.5?1:h>=18?(h-18)/2:h<7?(7-h)/1.5:0;R.sun.intensity=2.6*(1-night*.8);if(scene.environment)scene.environmentIntensity=.6-.45*night;R.hemi.intensity=1.1*(1-night*.55);for(const l of R.lamps)l.intensity=night*30;if(R.panels)for(const p of R.panels)p.material.emissiveIntensity=.3+night*1.4;if(R.flag)R.flag.rotation.y=Math.sin(t*2)*.12;scene.background.setHSL(.58,.55,.72-night*.55);try{wxStep(dt,night)}catch(e){}try{nightStep(dt,night)}catch(e){}try{festStep(dt,night)}catch(e){if(!window.__FE){window.__FE=1;console.error(e)}}if(!window.JOS)try{trafficStep(dt,night)}catch(e){}}
 
 const GQP={low:{pr:1,sh:0,rad:700,peds:70},mid:{pr:1.5,sh:1024,rad:950,peds:120},high:{pr:2,sh:2048,rad:1100,peds:160}};let gqVer=-1,gqLv='',fpsAcc=0,fpsN=0,fpsT=0,upT=0;
 function gqApply(ren,lights){const G=window.GQ;if(!G)return GQP.high;const lv=G.lv||'high';if(G.ver===gqVer&&lv===gqLv)return GQP[lv];gqVer=G.ver;gqLv=lv;const q=GQP[lv]||GQP.high;
