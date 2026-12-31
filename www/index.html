@@ -339,7 +339,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'2.21.0',date:'2027-01-01',time:'04:50',build:'135'};
+const VER={v:'2.22.0',date:'2027-01-01',time:'06:10',build:'136'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -520,7 +520,7 @@ function genOfficer(fac){
  const g=Math.random()<.45?'f':'m',st={};
  for(const k in STATN)st[k]=ri(25,58);
  const sp=pick(Object.keys(STATN));st[sp]=ri(60,80);
- return {id:S.nid++,name:pick(SUR)+pick(g==='f'?GF:GM),g,skin:ri(0,3),hair:ri(0,4),pers:pick(PERS),spec:sp,rank:0,exp:0,st,stress:ri(5,20),fatigue:ri(0,15),morale:ri(62,85),fac:fac||null,state:'work',x:14.5,y:17.5,path:[],busy:null,train:null,tmin:0,view:'f',flip:false,salute:0};
+ return {id:S.nid++,name:pick(SUR)+pick(g==='f'?GF:GM),g,skin:ri(0,3),hair:ri(0,4),pers:pick(PERS),spec:sp,rank:0,exp:0,st,stress:ri(5,20),fatigue:ri(0,15),morale:ri(62,85),aff:ri(40,60),bond:{},fac:fac||null,state:'work',x:14.5,y:17.5,path:[],busy:null,train:null,tmin:0,view:'f',flip:false,salute:0};
 }
 function rookie(){
  if(S.off.length>=STAGES[S.stage][2])return null;
@@ -943,6 +943,7 @@ function sim(dt){
  const h=S.min/60|0;if(h!==ph)hourly(h);
  S.spawnCD-=gm;if(S.spawnCD<=0)trySpawn();
  for(const c of S.cases)stepCase(c,gm);
+ try{coldStep(gm)}catch(e){}
  S.cases=S.cases.filter(c=>c.phase!=='gone');
  for(const o of S.off)stepOff(o,gm);
  S.mumu.cdP=Math.max(0,S.mumu.cdP-gm);S.mumu.cdC=Math.max(0,S.mumu.cdC-gm);
@@ -993,7 +994,7 @@ function stepCase(c,gm){
  else if(c.phase==='back'){c.pt-=gm;if(c.pt<=-120)arrive(c)}
 }
 function expire(c){
- const T=CT[c.type],d=distOf(c.dist);d.sat=clamp(d.sat-3,0,100);d.crime=clamp(d.crime+2,0,100);S.stats.expired++;S.today.expired++;c.phase='gone';
+ const T=CT[c.type],d=distOf(c.dist);if(T.d>=2)coldAdd(c,'exp');d.sat=clamp(d.sat-3,0,100);d.crime=clamp(d.crime+2,0,100);S.stats.expired++;S.today.expired++;c.phase='gone';
  toast(`출동하지 못한 신고: ${T.n} (만족도 하락)`,'bad');sfx('fail');
 }
 function travel(c){const tm=c.team.map(offById).filter(Boolean);const dr=tm.length?tm.reduce((a,o)=>a+o.st.drive,0)/tm.length:40;
@@ -1012,6 +1013,7 @@ function successP(c){
  const avg=k=>tmm.reduce((s,o)=>s+(o[k]!==undefined?o[k]:o.st[k]),0)/n;
  let p=.3+avg(opt[1])/160+opt[2]*.2+(S.fac[T.f]||0)*.05+(S.fac.forensic||0)*.03-T.d*.06+avg('morale')/600-avg('fatigue')/400;
  if(tmm.length<T.need)p-=.12*(T.need-tmm.length);
+ p+=Math.min(.08,teamBond(tmm)/900)+Math.max(-.04,(avg('aff')-50)/1200);
  if(c.mumu&&T.mumu)p+=.12+.05*S.mumu.lv;
  if(S.res.kit)p+=.08;if(S.res.drone&&(T.mumu||c.type==='disaster'))p+=.15;
  if(T.f&&!S.fac[T.f]&&T.f!=='civil')p-=.12;
@@ -1024,6 +1026,7 @@ function resolve(c){
   d.crime=clamp(d.crime-3,0,100);S.stats.solved++;S.today.solved++;if(c.mumu)S.mumu.exp+=20;}
  else{reward=T.rw*.2;satc=-T.s/2;xp=Math.round(T.x*.3);d.crime=clamp(d.crime+1,0,100);S.stats.failed++;S.today.failed++}
  d.sat=clamp(d.sat+satc,0,100);earn(Math.round(reward));
+ bondUp(tmm,ok);if(!ok&&T.d>=2)coldAdd(c,'fail');
  tmm.forEach(o=>{o.exp+=xp;o.fatigue+=ok?8:10;o.stress+=ok?2:8;o.morale+=ok?5:-6;if(ok&&Math.random()<.5){const k=T.o[c.choice][1];o.st[k]=Math.min(99,o.st[k]+1)}clampO(o)});
  addXP(xp);try{window.HQM&&HQM.mood&&HQM.mood(ok?'win':'fail')}catch(e){}
  S.reports.unshift({uid:c.uid,type:c.type,dist:c.dist,ok,reward:Math.round(reward),sat:Math.round(satc*10)/10,xp,team:tmm.map(o=>`${RANKS[o.rank]} ${o.name}`),choice:T.o[c.choice][0],p:Math.round(p*100),day:S.day,time:S.min,read:false,mumu:c.mumu});
@@ -1049,7 +1052,7 @@ function stepOff(o,gm){
  else if(o.state==='work'&&!o.busy){o.fatigue+=hr*.8;o.stress+=hr*.15*(o.fac?1:.3);if(o.fatigue>88&&S.fac.lounge){o.state='rest';goPost(o)}}
  clampO(o);
 }
-function endDay(){
+function endDay(){try{coldTips()}catch(e){}S.story=S.story||{};S.story.due=1;
  const grant=Math.round((400+S.stage*260+S.sat*6)*(1+.08*(S.fac.chief||0)));
  const sal=S.off.reduce((a,o)=>a+PAY[o.rank],0);
  const upk=Math.round(FAC.reduce((a,f)=>a+(S.fac[f.id]?f.u*S.fac[f.id]:0),0)*(S.res.eco?.85:1));
@@ -1072,6 +1075,47 @@ function endDay(){
 }
 
 /* ================= UI ================= */
+
+/* ===== officer affinity, talks, promotion ceremony, cold cases, story events ===== */
+function teamBond(t){let s=0,n=0;for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){s+=((t[i].bond||{})[t[j].id]||0)+((t[j].bond||{})[t[i].id]||0);n+=2}return n?s/n:0}
+function bondUp(t,ok){for(const a of t){a.bond=a.bond||{};a.aff=clamp((a.aff??50)+(ok?1.5:0),0,100);for(const b of t)if(a!==b)a.bond[b.id]=clamp((a.bond[b.id]||0)+(ok?4:1.5),0,100)}}
+function bestPal(o){let b=null,v=0;for(const k in (o.bond||{})){const x=offById(+k);if(x&&o.bond[k]>v){v=o.bond[k];b=x}}return b?[b,Math.round(v)]:null}
+function affRow(o){const a=Math.round(o.aff??50),pal=bestPal(o),h=a>=80?'💖':a>=60?'😊':a>=40?'🙂':a>=20?'😐':'😞';return `<div class="bars"><span>친밀도</span><span class="bar"><span style="width:${a}%;background:#ff8fb1"></span></span><b>${h} ${a}</b><span>스트레스</span><span class="bar"><span style="width:${Math.round(o.stress)}%;background:#ff9a4a"></span></span><b>${Math.round(o.stress)}</b></div><p class="mut">${pal?`🤝 단짝: ${RANKS[pal[0].rank]} ${esc(pal[0].name)} (호흡 ${pal[1]}) — 함께 출동하면 성공률↑`:'🤝 아직 단짝이 없어요 — 같은 팀으로 출동하면 호흡이 쌓입니다'}</p>`}
+const TALK={'성실함':['요즘 서류가 많긴 한데, 끝까지 해내겠습니다.','오늘도 맡은 일은 다 했습니다!'],'열정적':['더 큰 사건 맡겨 주세요! 자신 있습니다!','현장 나가면 심장이 뛰어요!'],'침착함':['급할수록 천천히, 그게 제 원칙입니다.','어제 신고는 차분히 정리됐습니다.'],'유쾌함':['서장님 오늘 넥타이 멋지신데요? 😄','무무가 제 도시락 노렸어요 ㅋㅋ'],'꼼꼼함':['보고서 오탈자 세 번 확인했습니다.','증거 목록 다시 정리해 뒀어요.'],'다정함':['동료들이 요즘 지쳐 보여서 간식 돌렸어요.','민원인 할머니께 귤 받았어요 🍊'],'과묵함':['…괜찮습니다. 감사합니다.','…(고개를 끄덕인다)']};
+function talkTo(o){o.talkD=S.day;const hi=o.stress>60,tired=o.fatigue>70;o.aff=clamp((o.aff??50)+(hi?12:8),0,100);o.stress=clamp(o.stress-(hi?14:8),0,100);o.morale=clamp(o.morale+6,0,100);o.happy=5;
+ const L=TALK[o.pers]||TALK['성실함'],line=hi?'솔직히 요즘 많이 지쳤어요… 이야기 들어 주셔서 감사합니다.':tired?'조금 피곤하지만 괜찮아요. 쉬는 날 기대하고 있어요!':L[Math.random()*L.length|0];
+ sfx('click');openModal(`<div class="row"><img class="por" src="${thumb(lookOf(o),'salute')}" width="48" height="72" alt=""><div><h3 class="dh">💬 ${RANKS[o.rank]} ${esc(o.name)}과(와) 면담</h3><p style="font-size:16px">"${line}"</p><p class="mut">친밀도 ${Math.round(o.aff)} · 스트레스 −${hi?14:8} · 사기 +6</p></div></div><div class="row"><button class="btn pri" data-a="cer2" data-id="${o.id}">돌아가기</button></div>`);try{window.HQM&&HQM.mood&&HQM.mood('win')}catch(e){}}
+function ceremony(o){const ch=S.off.filter(x=>x!==o).sort((a,b)=>b.rank-a.rank)[0],r=RANKS[o.rank],pal=bestPal(o);
+ const lines=[`🎖 ${S.day}일차, 경찰서 대회의실. ${RANKS[Math.max(0,o.rank-1)]} ${esc(o.name)}의 승진식이 열렸습니다.`,`👮 서장: "${esc(o.name)} 경찰관은 그동안 시민의 안전을 위해 헌신했습니다. 오늘부로 ${r}(으)로 임명합니다!"`,`${esc(o.name)}: "충성! 더 낮은 곳에서 시민의 곁을 지키겠습니다."`,pal?`🤝 단짝 ${esc(pal[0].name)}이(가) 가장 먼저 꽃다발을 건넵니다. 💐`:`👏 동료들이 박수를 보냅니다.`,`🐶 무무가 꼬리를 흔들며 새 계급장 냄새를 맡습니다.`];
+ o.aff=clamp((o.aff??50)+10,0,100);S.off.forEach(x=>{if(x!==o)x.morale=clamp(x.morale+3,0,100)});
+ openModal(`<h3 class="dh">🎖 승진식</h3><div style="text-align:center;margin:6px 0"><img class="por" src="${thumb(lookOf(o),'salute')}" width="64" height="96" alt=""><div style="font-size:22px;font-weight:800">${r} ${esc(o.name)}</div></div>${lines.map((l,i)=>`<p style="animation:cutePop .4s ${i*.35}s both">${l}</p>`).join('')}<p class="mut">전 직원 사기 +3 · 친밀도 +10</p><div class="row"><button class="btn pri" data-a="cer2" data-id="${o.id}">축하합니다! 🎉</button></div>`);
+ try{window.HQM&&HQM.mood&&HQM.mood('win')}catch(e){}try{setTimeout(()=>sfx('fanfare'),900)}catch(e){}}
+function coldAdd(c,why){if(!S.cold)S.cold=[];if(S.cold.length>=30)S.cold.shift();S.cold.push({u:c.uid,type:c.type,dist:c.dist,day:S.day,clue:0,why,by:null,left:0});}
+function coldTips(){for(const k of (S.cold||[])){if(k.by)continue;if(S.day-k.day>=1&&Math.random()<.3&&k.clue<5){k.clue++;k.tip=1}}const n=(S.cold||[]).filter(k=>k.tip).length;if(n)setTimeout(()=>toast(`🗂 장기 미제 사건 ${n}건에 새 제보가 들어왔습니다`,'warn'),1500);(S.cold||[]).forEach(k=>k.tip=0)}
+function coldBoard(){const L=(S.cold||[]);if(!L.length)return `<div id="coldB" class="cd" style="margin-top:10px"><h4>🗂 장기 미제 사건</h4><p class="mut">아직 없습니다. 만료되거나 해결하지 못한 어려운 사건이 이곳에 쌓이고, 시간이 지나면 새 제보가 들어옵니다.</p></div>`;
+ return `<div id="coldB" class="cd" style="margin-top:10px"><h4>🗂 장기 미제 사건 ${L.length}건</h4><p class="mut">제보(🔎)가 쌓일수록 재수사 성공률이 올라갑니다. 수사력 높은 경찰관이 자동 배정됩니다.</p>${L.map((k,i)=>{const T=CT[k.type]||{n:k.type,d:3,rw:300};const pr=Math.round(coldP(k)*100);return `<div class="pick"><span style="flex:1"><b>${T.n}</b> <small class="mut">${distOf(k.dist).n} · ${S.day-k.day}일 경과 · ${k.why==='fail'?'수사 실패':'출동 불가'}</small><br><small>🔎 제보 ${'●'.repeat(k.clue)}${'○'.repeat(5-k.clue)} · 예상 성공률 ${pr}%</small></span>${k.by?`<span class="tag">재수사 중 ${tm(k.left)}</span>`:`<button class="btn pri" data-a="coldgo" data-i="${i}">재수사</button>`}</div>`}).join('')}</div>`}
+function coldInv(){return S.off.filter(o=>!o.busy&&!o.train).sort((a,b)=>b.st.invest-a.st.invest)[0]}
+function coldP(k){const o=coldInv(),T=CT[k.type]||{d:3};return clamp(.18+k.clue*.12+(o?o.st.invest/250:0)+(S.fac.forensic||0)*.05+(S.fac.evidence||0)*.03-T.d*.04,.05,.92)}
+function coldGo(i){const k=(S.cold||[])[i];if(!k||k.by)return;const o=coldInv();if(!o){toast('재수사할 수 있는 경찰관이 없습니다','bad');return}k.p=coldP(k);k.by=o.id;k.left=240;o.busy='cold';sfx('radio');toast(`🗂 ${RANKS[o.rank]} ${o.name}, 미제 사건 재수사 착수`,'good');fillSheet()}
+function coldStep(gm){for(let i=(S.cold||[]).length-1;i>=0;i--){const k=S.cold[i];if(!k.by)continue;k.left-=gm;if(k.left>0)continue;const o=offById(k.by),T=CT[k.type]||{n:'사건',rw:300,x:30,s:2};if(o&&o.busy==='cold')o.busy=null;const ok=Math.random()<(k.p||.3);
+  if(ok){const rw=Math.round((T.rw||300)*2.5);earn(rw);S.stats.solved++;S.stats.cold=(S.stats.cold||0)+1;const d=distOf(k.dist);d.sat=clamp(d.sat+5,0,100);if(o){o.exp+=(T.x||30)*2;o.morale=clamp(o.morale+15,0,100);o.aff=clamp((o.aff??50)+6,0,100)}S.cold.splice(i,1);
+   openModal(`<h3 class="dh">🗂 미제 사건 해결!</h3><p>${S.day-k.day}일 동안 풀리지 않던 <b>${T.n}</b> 사건이 ${o?RANKS[o.rank]+' '+esc(o.name)+'의 끈질긴 재수사로':'재수사로'} 마침내 해결되었습니다.</p><p>피해자 가족이 경찰서를 찾아와 눈물로 감사 인사를 전했습니다. 🙏</p><p class="mut">보상 ${fmt(rw)} · 지역 만족도 +5 · 경험치 2배</p><div class="row"><button class="btn pri" data-a="mclose">확인</button></div>`);sfx('fanfare');try{window.HQM&&HQM.mood&&HQM.mood('win')}catch(e){}}
+  else{k.by=null;k.clue=Math.max(0,k.clue-1);if(o)o.stress=clamp(o.stress+6,0,100);toast(`🗂 재수사 결과 결정적 증거 부족 — 제보를 더 모아 다시 시도하세요`,'warn')}}}
+const STORIES=[
+ {t:'👧 길 잃은 아이',b:'민원실에 울먹이는 다섯 살 아이가 들어왔습니다. 엄마 손을 놓쳤대요.',o:[['무무와 함께 동네를 돌며 찾는다',{sat:4,mor:4,txt:'골목 끝에서 애타게 찾던 엄마를 만났습니다. 아이가 무무를 꼭 안아 주었어요. 💛'}],['안내 방송을 하고 민원실에서 돌본다',{sat:2,bud:0,txt:'30분 뒤 엄마가 달려왔습니다. 아이가 경찰관에게 그린 그림을 선물했어요. 🖍'}]]},
+ {t:'👵 치매 어르신',b:'새벽에 한 어르신이 집을 찾지 못하고 공원 벤치에 앉아 계신다는 신고입니다.',o:[['따뜻한 차를 드리고 신원을 확인한다',{sat:4,mor:3,txt:'목걸이 인식표로 가족과 연락이 닿았습니다. 따님이 감사 편지를 보내왔어요. ✉'}],['순찰차로 동네를 함께 돌아본다',{sat:3,txt:'"저기가 우리 집이야!" 어르신이 활짝 웃으셨습니다. 🏠'}]]},
+ {t:'🐕 우물에 빠진 강아지',b:'공사장 배수로에 강아지가 빠져 낑낑댄다는 신고입니다.',o:[['직접 내려가 구조한다',{sat:5,mor:5,fat:8,txt:'흙투성이가 됐지만 강아지가 얼굴을 핥아 주었습니다. 주인이 울며 고마워했어요. 🐶'}],['119와 합동 구조',{sat:3,txt:'안전하게 구조 완료! 동네 아이들이 박수를 쳤습니다. 👏'}]]},
+ {t:'✉ 시민의 감사 편지',b:'작년에 도움을 받았던 시민이 손편지와 떡을 보내왔습니다.',o:[['편지를 전 직원 앞에서 읽어 준다',{mor:8,txt:'몇몇 경찰관이 몰래 눈물을 훔쳤습니다. 오늘 경찰서 분위기 최고! 💌'}],['게시판에 붙이고 떡을 나눈다',{mor:5,txt:'휴게실이 웃음소리로 가득합니다. 🍡'}]]},
+ {t:'👮 은퇴 경찰관의 마지막 근무',b:'30년을 근무한 선배 경찰관이 오늘 마지막 순찰을 나갑니다.',o:[['전 직원이 정문에서 배웅한다',{mor:10,bud:-100,txt:'"후배들아, 시민 곁을 지켜다오." 경례 속에 선배가 떠났습니다. 🫡'}],['기념패와 함께 조촐한 송별회',{mor:6,bud:-60,txt:'선배가 쓰던 무전기를 신입에게 물려주었습니다. 📻'}]]},
+ {t:'🎒 신입 경찰관 교육',b:'신입 순경이 첫 현장에 나가기 전 긴장하고 있습니다.',o:[['베테랑과 짝을 지어 동행시킨다',{mor:4,exp:30,txt:'첫 출동을 무사히 마치고 하이파이브! ✋'}],['서장이 직접 격려한다',{mor:6,txt:'"실수해도 괜찮아. 시민을 먼저 생각하면 돼." 신입의 눈이 반짝였습니다. ✨'}]]},
+ {t:'🎁 동네 상인들의 선물',b:'시장 상인회가 야간 순찰에 고맙다며 간식을 보내왔습니다.',o:[['정중히 감사하고 다 함께 나눈다',{mor:5,sat:2,txt:'"덕분에 밤에도 안심하고 장사해요!" 🍢'}],['마음만 받고 지역 아동센터에 기부한다',{sat:5,txt:'아동센터 아이들의 감사 영상이 도착했습니다. 🎥'}]]},
+ {t:'🌧 폭우 속 귀가 지원',b:'폭우에 버스가 끊겨 학생들이 정류장에 갇혀 있다는 연락입니다.',o:[['순찰차로 안전하게 귀가시킨다',{sat:5,fat:6,txt:'학부모들이 경찰서 SNS에 감사 글을 남겼습니다. 📱'}],['경찰서 민원실을 임시 대피소로',{sat:3,mor:2,txt:'따뜻한 코코아를 나누며 비가 그치길 기다렸습니다. ☕'}]]}];
+function storyMaybe(){if(!S.story||!S.story.due)return;if(document.querySelector('#modal:not([hidden])'))return;S.story.due=0;if(Math.random()>.55)return;const i=Math.random()*STORIES.length|0;S.story.cur=i;const E=STORIES[i];
+ openModal(`<h3 class="dh">${E.t}</h3><p style="font-size:15px">${E.b}</p><div class="lst">${E.o.map((q,j)=>`<button class="opt" data-a="stev" data-i="${j}">${q[0]}</button>`).join('')}</div>`);sfx('radio')}
+function storyPick(j){S.story=S.story||{};const E=STORIES[S.story.cur];if(!E)return closeModal();const r=E.o[j][1];if(r.sat)S.dist.forEach(d=>d.sat=clamp(d.sat+r.sat*.5,0,100));if(r.bud)S.budget+=r.bud;S.off.forEach(o=>{if(r.mor)o.morale=clamp(o.morale+r.mor,0,100);if(r.fat)o.fatigue=clamp(o.fatigue+r.fat*.3,0,100);if(r.exp)o.exp+=Math.round(r.exp/3);o.aff=clamp((o.aff??50)+1,0,100)});S.stats.story=(S.stats.story||0)+1;
+ openModal(`<h3 class="dh">${E.t}</h3><p style="font-size:16px">${r.txt}</p><p class="mut">${[r.sat?'시민 만족도 +'+r.sat:'',r.mor?'직원 사기 +'+r.mor:'',r.bud?'예산 '+r.bud:'',r.fat?'피로 +'+r.fat:''].filter(Boolean).join(' · ')}</p><div class="row"><button class="btn pri" data-a="mclose">마음이 따뜻해졌다 💛</button></div>`);sfx('fanfare');try{window.HQM&&HQM.mood&&HQM.mood('win')}catch(e){}}
+setInterval(()=>{try{storyMaybe()}catch(e){}},4000);
+
 function toast(m,k){const d=document.createElement('div');d.className='toast '+(k||'');d.textContent=m;const t=$('toasts');t.appendChild(d);while(t.children.length>3)t.firstChild.remove();setTimeout(()=>d.remove(),3200)}
 
 const SHOP=[
@@ -1131,7 +1175,7 @@ function bars(o){return `<div class="bars">${Object.keys(STATN).map(k=>`<span>${
  <span>스트레스</span><span class="bar"><span style="width:${o.stress}%;background:#d98a4a"></span></span><b>${Math.round(o.stress)}</b>
  <span>사기</span><span class="bar"><span style="width:${o.morale}%;background:var(--g)"></span></span><b>${Math.round(o.morale)}</b></div>`}
 const STN={work:'근무',rest:'휴식',eat:'식사',train:'교육',board:'출동 준비',out:'출동 중'};
-function offState(o){return o.busy?'출동 중':STN[o.state]||'근무'}
+function offState(o){return o.busy==='cold'?'🗂 재수사 중':o.busy?'출동 중':STN[o.state]||'근무'}
 function sheet(t){RT.tab=t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
  const ttl={build:'건설',staff:'인사',disp:'출동',city:'도시',res:'연구',set:'설정'};$('shT').textContent=ttl[t];$('sheet').hidden=false;fillSheet()}
 function closeSheet(){$('sheet').hidden=true;RT.tab=null;document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'))}
@@ -1148,7 +1192,7 @@ function fillSheet(){
  if(t==='staff'){const mx=STAGES[S.stage][2];
   h=`<div class="row" style="margin-bottom:8px"><b class="dh" style="font-size:18px">경찰관 ${S.off.length}/${mx}명</b><button class="btn pri" data-a="hire">채용 공고 보기</button></div><div class="grid">`+
   S.off.map(o=>`<button class="cd oc" data-a="off" data-id="${o.id}"><img src="${thumb(lookOf(o))}" width="36" height="54" alt=""><span style="flex:1"><b class="dh" style="font-size:18px">${RANKS[o.rank]} ${esc(o.name)}</b><br><span class="tag">${o.fac?FM[o.fac].n:'미배치'}</span> <span class="tag">${offState(o)}</span><br><small class="mut">피로 ${Math.round(o.fatigue)} · 사기 ${Math.round(o.morale)} · 특기 ${STATN[o.spec]}</small></span></button>`).join('')+'</div>'}
- if(t==='disp'){const act=S.cases.filter(c=>c.phase!=='gone');
+ if(t==='disp'){const act=S.cases.filter(c=>c.phase!=='gone');setTimeout(()=>{try{const B2=$('shB');if(B2&&RT.tab==='disp'&&!B2.querySelector('#coldB')){B2.insertAdjacentHTML('beforeend',coldBoard())}}catch(e){}},0);
   h=`<p>출동 가능 차량 <b>${carsTotal()-carsOut()}/${carsTotal()}</b>대 · 대기 경찰관 <b>${S.off.filter(o=>!o.busy&&!o.train).length}</b>명</p><div class="grid">`+
   (act.length?act.map(c=>{const T=CT[c.type];return `<div class="cd"><h4><span>${T.n}</span><span class="tag">${PH[c.phase]}</span></h4><p>${distOf(c.dist).n} · 난이도 ${T.d} · 필요 ${T.need}명 · 보상 ${fmt(T.rw)}</p><p>${c.phase==='new'?'남은 시간 '+tm(c.left):c.team.map(id=>{const o=offById(id);return o?o.name:''}).join(', ')}</p><div class="row"><button class="btn ${c.phase==='new'||c.phase==='scene'?'pri':''}" data-a="case" data-u="${c.uid}">${c.phase==='new'?'출동 지령':c.phase==='scene'?'현장 판단':'상황 보기'}</button></div></div>`}).join(''):'<p class="mut">현재 접수된 신고가 없습니다. 도시가 평화로워요.</p>')+'</div>'+
   (S.reports.length?`<h4 class="dh" style="font-size:19px;margin:12px 0 6px">최근 보고서</h4><div class="lst">${S.reports.slice(0,8).map(r=>`<button class="opt" data-a="report" data-u="${r.uid}">${CT[r.type].n} · ${distOf(r.dist).n} <b class="${r.ok?'ok':'ng'}">${r.ok?'해결':'미해결'}</b><small>${r.day}일차 · 보상 ${fmt(r.reward)}</small></button>`).join('')}</div>`:'')}
@@ -1177,10 +1221,10 @@ function officerModal(id){
  const opts=`<option value="">미배치</option>`+built.map(f=>{const n=S.off.filter(x=>x.fac===f.id&&x!==o).length;return `<option value="${f.id}" ${o.fac===f.id?'selected':''} ${n>=f.cap&&o.fac!==f.id?'disabled':''}>${f.n} (${n}/${f.cap})</option>`}).join('');
  const canP=o.exp>=promoNeed(o)&&o.rank<maxRank(),free=!o.busy&&!o.train;
  openModal(`<div class="row"><img class="por" src="${thumb(lookOf(o),'salute')}" width="48" height="72" alt=""><div><h3 class="dh">${RANKS[o.rank]} ${esc(o.name)}</h3><p class="mut">${o.g==='f'?'여':'남'} · ${o.pers} · 특기 ${STATN[o.spec]} · ${offState(o)}</p><p class="mut">경험 ${o.exp}/${promoNeed(o)} · 일급 ${PAY[o.rank]}</p></div></div>
- ${bars(o)}
+ ${bars(o)}${affRow(o)}
  <div class="row"><select id="selFac" aria-label="근무 배치">${opts}</select><button class="btn" data-a="assign" data-id="${o.id}" ${free?'':'disabled'}>배치</button></div>
  <div class="row"><select id="selTr" aria-label="교육 과목">${Object.keys(STATN).map(k=>`<option value="${k}">${STATN[k]}</option>`).join('')}</select><button class="btn" data-a="train" data-id="${o.id}" ${free?'':'disabled'}>교육 150</button></div>
- <div class="row"><button class="btn" data-a="rest" data-id="${o.id}" ${free?'':'disabled'}>휴식</button><button class="btn" data-a="reward" data-id="${o.id}">포상 120</button><button class="btn pri" data-a="promote" data-id="${o.id}" ${canP?'':'disabled'}>${o.rank>=maxRank()?'승진 한도':'승진 '+fmt(promoCost(o))}</button><button class="btn red" data-a="fire" data-id="${o.id}" ${free?'':'disabled'}>전보</button></div>
+ <div class="row"><button class="btn" data-a="talk" data-id="${o.id}" ${o.talkD===S.day?'disabled':''}>💬 면담</button><button class="btn" data-a="rest" data-id="${o.id}" ${free?'':'disabled'}>휴식</button><button class="btn" data-a="reward" data-id="${o.id}">포상 120</button><button class="btn pri" data-a="promote" data-id="${o.id}" ${canP?'':'disabled'}>${o.rank>=maxRank()?'승진 한도':'승진 '+fmt(promoCost(o))}</button><button class="btn red" data-a="fire" data-id="${o.id}" ${free?'':'disabled'}>전보</button></div>
  <div class="row"><button class="btn" data-a="mclose">닫기</button></div>`);
  sfx('click');
 }
@@ -1272,8 +1316,12 @@ function act(a,ds){
  case 'assign':{const o=offById(+id),v=$('selFac').value||null;if(!o)break;o.fac=v;if(o.state!=='rest')o.state='work';S.off.forEach(goPostIfIdle);toast(`${o.name}: ${v?FM[v].n:'미배치'}`,'good');officerModal(o.id);fillSheet();break}
  case 'train':{const o=offById(+id),k=$('selTr').value;if(!o||o.busy||o.train)break;if(!spend(150))break;o.train=k;o.tmin=120;o.state='train';goPost(o);toast(`${o.name} ${STATN[k]} 교육 시작 (2시간)`,'good');closeModal();fillSheet();break}
  case 'rest':{const o=offById(+id);if(!o||o.busy)break;o.state='rest';goPost(o);toast(`${o.name} 휴식`,'good');closeModal();fillSheet();break}
- case 'reward':{const o=offById(+id);if(!o)break;if(!spend(120))break;o.morale+=20;o.stress-=10;o.happy=6;o.salute=2;clampO(o);sfx('coin');officerModal(o.id);break}
- case 'promote':{const o=offById(+id);if(!o||o.exp<promoNeed(o)||o.rank>=maxRank())break;if(!spend(promoCost(o)))break;o.exp-=promoNeed(o);o.rank++;o.morale=100;o.salute=3;SC.clear();TC.clear();sfx('fanfare');toast(`${o.name} ${RANKS[o.rank]} 승진!`,'good');checkQA();officerModal(o.id);fillSheet();break}
+ case 'talk':{const o=offById(+id);if(!o||o.talkD===S.day)break;talkTo(o);break}
+case 'cer2':{closeModal();const o=offById(+id);if(o)officerModal(o.id);break}
+case 'coldgo':{coldGo(+ds.i);break}
+case 'stev':{storyPick(+ds.i);break}
+case 'reward':{const o=offById(+id);if(!o)break;if(!spend(120))break;o.morale+=20;o.stress-=10;o.happy=6;o.salute=2;clampO(o);sfx('coin');officerModal(o.id);break}
+ case 'promote':{const o=offById(+id);if(!o||o.exp<promoNeed(o)||o.rank>=maxRank())break;if(!spend(promoCost(o)))break;o.exp-=promoNeed(o);o.rank++;o.morale=100;o.salute=3;SC.clear();TC.clear();sfx('fanfare');toast(`${o.name} ${RANKS[o.rank]} 승진!`,'good');checkQA();fillSheet();ceremony(o);break}
  case 'fire':{const o=offById(+id);if(!o)break;openModal(`<h3 class="dh">${esc(o.name)} 전보</h3><p>다른 경찰서로 전보하면 되돌릴 수 없습니다.</p><div class="row"><button class="btn red" data-a="fireok" data-id="${o.id}">전보 확정</button><button class="btn" data-a="off" data-id="${o.id}">취소</button></div>`);break}
  case 'fireok':{const o=offById(+id);if(!o||o.busy)break;S.off=S.off.filter(x=>x!==o);toast(`${o.name} 전보 완료`);closeModal();fillSheet();break}
  case 'case':caseModal(uid);break;
@@ -1370,7 +1418,7 @@ function fix(d){const n=newState();for(const k in n)if(d[k]===undefined)d[k]=n[k
  const NW=(v,cur,ko,en)=>{let i=ko.indexOf(v);if(i<0)i=en.indexOf(v);return i>=0?cur[i]:v};
  d.weather=NW(d.weather,['맑음','흐림','비','눈','안개'],['\uB9D1\uC74C','\uD750\uB9BC','\uBE44','\uB208','\uC548\uAC1C'],['Clear','Cloudy','Rain','Snow','Fog']);
  d.dist.forEach(x=>{const z=DIST.find(q=>q[0]===x.id);if(z)x.n=z[1]});d.cands=[];
- d.off.forEach(o=>{o.pers=NW(o.pers,PERS,['\uC131\uC2E4\uD568','\uC5F4\uC815\uC801','\uCE68\uCC29\uD568','\uC720\uCF8C\uD568','\uAF3C\uAF3C\uD568','\uB2E4\uC815\uD568','\uACFC\uBB35\uD568'],['Diligent','Passionate','Calm','Cheerful','Meticulous','Kind','Reserved']);o.name=fixName(o.name)});d.off.forEach(o=>{o.path=o.path||[];if(o.state==='board'||(o.state==='out'&&!o.busy)){o.state='work'}});
+ d.off.forEach(o=>{o.pers=NW(o.pers,PERS,['\uC131\uC2E4\uD568','\uC5F4\uC815\uC801','\uCE68\uCC29\uD568','\uC720\uCF8C\uD568','\uAF3C\uAF3C\uD568','\uB2E4\uC815\uD568','\uACFC\uBB35\uD568'],['Diligent','Passionate','Calm','Cheerful','Meticulous','Kind','Reserved']);o.name=fixName(o.name)});d.cold=d.cold||[];d.story=d.story||{};d.off.forEach(o=>{o.aff=o.aff??50;o.bond=o.bond||{};});d.off.forEach(o=>{o.path=o.path||[];if(o.state==='board'||(o.state==='out'&&!o.busy)){o.state='work'}});
  d.cases.forEach(c=>{if(c.phase==='go'&&c.car==='wait')c.car='wait';if(c.car==='out'||c.car==='in')c.car=c.phase==='back'?'gone':'gone'});return d}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&d.v===1&&d.off)return fix(d)}}catch(e){}return null}
 function newGame(){
@@ -1562,7 +1610,7 @@ function frame(now){
 let softT=0;function fillSheetSoft(){softT++;if(softT%7===0)fillSheet()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 function backToStation(){RT.field=false;const n=S.pendingDays||0;S.pendingDays=0;for(let i=0;i<n;i++)endDay();resize();hud();alerts();badges()}
-window.MUMU={gem,sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
+window.MUMU={_st:()=>({officerModal,talkTo,ceremony,coldAdd,coldBoard,coldGo,coldStep,storyMaybe,storyPick}),gem,sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(d=>boot(d)):boot(window.claude?.hot?.data??null);
 }

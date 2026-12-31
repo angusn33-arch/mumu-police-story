@@ -180,6 +180,7 @@ function loops(){
  // NPC siren (도플러) + crowd murmur
  L.nsG=G(0,busS);send(L.nsG,.6);const nbp=F('bandpass',1100,1.2,L.nsG);L.ns=AC.createOscillator();L.ns.type='sawtooth';L.ns.frequency.value=950;L.ns.connect(nbp);L.ns.start();L.ns2=AC.createOscillator();L.ns2.type='square';L.ns2.frequency.value=950;L.ns2.detune.value=-18;L.ns2.connect(G(.6,nbp));L.ns2.start();L.nlfo=AC.createOscillator();L.nlfo.type='triangle';L.nlfo.frequency.value=.5;L.nlfoG=G(340,null);L.nlfo.connect(L.nlfoG);L.nlfoG.connect(L.ns.frequency);L.nlfoG.connect(L.ns2.frequency);L.nlfo.start();L.nsLP=F('lowpass',6000,.7,null);
  L.crG=G(0,busA);const cr=AC.createBufferSource();cr.buffer=noiseBuf;cr.loop=true;const cf1=F('bandpass',520,1.6,null),cf2=F('bandpass',1250,2.2,null);cr.connect(cf1);cr.connect(cf2);const cam=G(.5,L.crG);cf1.connect(cam);cf2.connect(G(.5,cam));const clfo=AC.createOscillator();clfo.frequency.value=3.1;const clg=G(.35,null);clfo.connect(clg);clg.connect(cam.gain);clfo.start();cr.start();
+ L.roG=G(0,busS);const ro=AC.createBufferSource();ro.buffer=brownBuf;ro.loop=true;const rbp=F('lowpass',300,1.4,null);ro.connect(rbp);const ram=G(.5,L.roG);rbp.connect(ram);const rl=AC.createOscillator();rl.frequency.value=11;const rlg=G(.5,null);rl.connect(rlg);rlg.connect(ram.gain);rl.start();ro.start();
  void t;
 }
 let amb={mode:'off',night:false,weather:'맑음'},ambT=2;
@@ -193,8 +194,9 @@ function skid(a){if(!AC)return;setT(L.skG.gain,Math.max(0,Math.min(1,a))*.09,.05
 function setAmb(mode,night,weather){amb={mode,night:!!night,weather:weather||'맑음'};if(!AC)return;
  setT(L.cityG.gain,mode==='city'?(night?.28:.42):0,.6);setT(L.offG.gain,mode==='station'?.22:0,.6);setT(L.rainG.gain,(mode!=='off'&&weather==='비')?(mode==='city'?.12:.06):0,.8)}
 function npcSiren(k,vr,kind){if(!AC||!L.nsG)return;if(!k||JOS){setT(L.nsG.gain,0,.2);return}const sc=Math.max(.75,Math.min(1.3,900/(900-Math.max(-500,Math.min(500,vr||0))))),ct=1200*Math.log2(sc);setT(L.ns.detune,ct,.08);setT(L.ns2.detune,ct-18,.08);setT(L.nlfo.frequency,kind==='amb'?2.8:kind==='fire'?.32:.5,.3);setT(L.nsG.gain,.11*k*k,.15)}
+function rotor(k){if(!AC||!L.roG)return;setT(L.roG.gain,k?.35:0,.3)}
 function crowd(k){if(!AC||!L.crG)return;setT(L.crG.gain,Math.max(0,Math.min(1,k))*.09,.6)}
-function stopLoops(){if(!AC)return;siren(false);engine(0,0,false);skid(0);npcSiren(0);crowd(0)}
+function stopLoops(){if(!AC)return;siren(false);engine(0,0,false);skid(0);npcSiren(0);crowd(0);rotor(0)}
 function ambEvents(){
  ambT-=.05;if(ambT>0||amb.mode==='off')return;ambT=1+Math.random()*3;const t=now();
  if(amb.mode==='city'&&!amb.night&&amb.weather!=='비'&&Math.random()<.5){for(let i=0;i<3;i++){const s=t+i*.13,g=G(0,busA),o=O('sine',3200+Math.random()*900,s,s+.1,g);o.frequency.exponentialRampToValueAtTime(4600,s+.07);perc(g,s,.05,.08)}}
@@ -284,5 +286,5 @@ function paSay(text){if(!AC)return;const t=now();
   const g=G(0,busS);N(t+.7,1.6,F('bandpass',1500,.6,g));env(g,t+.7,.05,.03*vol.s,1.4,.1);return}catch(e){}}
  const d=speak(t+.75,text);void d}
 document.addEventListener('visibilitychange',()=>{try{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()}catch(e){}});
-window.SND={npcSiren,crowd,paSay,radioVoice,init,setVol,sfx,track:n=>{if(TR[n])want=n},siren,engine,skid,amb:setAmb,stopLoops,get ready(){return !!AC},_TR:TR};
+window.SND={rotor,npcSiren,crowd,paSay,radioVoice,init,setVol,sfx,track:n=>{if(TR[n])want=n},siren,engine,skid,amb:setAmb,stopLoops,get ready(){return !!AC},_TR:TR};
 }

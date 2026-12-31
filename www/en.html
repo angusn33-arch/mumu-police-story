@@ -339,7 +339,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'2.21.0',date:'2027-01-01',time:'04:50',build:'135'};
+const VER={v:'2.22.0',date:'2027-01-01',time:'06:10',build:'136'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -520,7 +520,7 @@ function genOfficer(fac){
  const g=Math.random()<.45?'f':'m',st={};
  for(const k in STATN)st[k]=ri(25,58);
  const sp=pick(Object.keys(STATN));st[sp]=ri(60,80);
- return {id:S.nid++,name:pick(SUR)+' '+pick(g==='f'?GF:GM),g,skin:ri(0,3),hair:ri(0,4),pers:pick(PERS),spec:sp,rank:0,exp:0,st,stress:ri(5,20),fatigue:ri(0,15),morale:ri(62,85),fac:fac||null,state:'work',x:14.5,y:17.5,path:[],busy:null,train:null,tmin:0,view:'f',flip:false,salute:0};
+ return {id:S.nid++,name:pick(SUR)+' '+pick(g==='f'?GF:GM),g,skin:ri(0,3),hair:ri(0,4),pers:pick(PERS),spec:sp,rank:0,exp:0,st,stress:ri(5,20),fatigue:ri(0,15),morale:ri(62,85),aff:ri(40,60),bond:{},fac:fac||null,state:'work',x:14.5,y:17.5,path:[],busy:null,train:null,tmin:0,view:'f',flip:false,salute:0};
 }
 function rookie(){
  if(S.off.length>=STAGES[S.stage][2])return null;
@@ -943,6 +943,7 @@ function sim(dt){
  const h=S.min/60|0;if(h!==ph)hourly(h);
  S.spawnCD-=gm;if(S.spawnCD<=0)trySpawn();
  for(const c of S.cases)stepCase(c,gm);
+ try{coldStep(gm)}catch(e){}
  S.cases=S.cases.filter(c=>c.phase!=='gone');
  for(const o of S.off)stepOff(o,gm);
  S.mumu.cdP=Math.max(0,S.mumu.cdP-gm);S.mumu.cdC=Math.max(0,S.mumu.cdC-gm);
@@ -993,7 +994,7 @@ function stepCase(c,gm){
  else if(c.phase==='back'){c.pt-=gm;if(c.pt<=-120)arrive(c)}
 }
 function expire(c){
- const T=CT[c.type],d=distOf(c.dist);d.sat=clamp(d.sat-3,0,100);d.crime=clamp(d.crime+2,0,100);S.stats.expired++;S.today.expired++;c.phase='gone';
+ const T=CT[c.type],d=distOf(c.dist);if(T.d>=2)coldAdd(c,'exp');d.sat=clamp(d.sat-3,0,100);d.crime=clamp(d.crime+2,0,100);S.stats.expired++;S.today.expired++;c.phase='gone';
  toast(`Call not answered: ${T.n} (satisfaction down)`,'bad');sfx('fail');
 }
 function travel(c){const tm=c.team.map(offById).filter(Boolean);const dr=tm.length?tm.reduce((a,o)=>a+o.st.drive,0)/tm.length:40;
@@ -1012,6 +1013,7 @@ function successP(c){
  const avg=k=>tmm.reduce((s,o)=>s+(o[k]!==undefined?o[k]:o.st[k]),0)/n;
  let p=.3+avg(opt[1])/160+opt[2]*.2+(S.fac[T.f]||0)*.05+(S.fac.forensic||0)*.03-T.d*.06+avg('morale')/600-avg('fatigue')/400;
  if(tmm.length<T.need)p-=.12*(T.need-tmm.length);
+ p+=Math.min(.08,teamBond(tmm)/900)+Math.max(-.04,(avg('aff')-50)/1200);
  if(c.mumu&&T.mumu)p+=.12+.05*S.mumu.lv;
  if(S.res.kit)p+=.08;if(S.res.drone&&(T.mumu||c.type==='disaster'))p+=.15;
  if(T.f&&!S.fac[T.f]&&T.f!=='civil')p-=.12;
@@ -1024,6 +1026,7 @@ function resolve(c){
   d.crime=clamp(d.crime-3,0,100);S.stats.solved++;S.today.solved++;if(c.mumu)S.mumu.exp+=20;}
  else{reward=T.rw*.2;satc=-T.s/2;xp=Math.round(T.x*.3);d.crime=clamp(d.crime+1,0,100);S.stats.failed++;S.today.failed++}
  d.sat=clamp(d.sat+satc,0,100);earn(Math.round(reward));
+ bondUp(tmm,ok);if(!ok&&T.d>=2)coldAdd(c,'fail');
  tmm.forEach(o=>{o.exp+=xp;o.fatigue+=ok?8:10;o.stress+=ok?2:8;o.morale+=ok?5:-6;if(ok&&Math.random()<.5){const k=T.o[c.choice][1];o.st[k]=Math.min(99,o.st[k]+1)}clampO(o)});
  addXP(xp);try{window.HQM&&HQM.mood&&HQM.mood(ok?'win':'fail')}catch(e){}
  S.reports.unshift({uid:c.uid,type:c.type,dist:c.dist,ok,reward:Math.round(reward),sat:Math.round(satc*10)/10,xp,team:tmm.map(o=>`${RANKS[o.rank]} ${o.name}`),choice:T.o[c.choice][0],p:Math.round(p*100),day:S.day,time:S.min,read:false,mumu:c.mumu});
@@ -1049,7 +1052,7 @@ function stepOff(o,gm){
  else if(o.state==='work'&&!o.busy){o.fatigue+=hr*.8;o.stress+=hr*.15*(o.fac?1:.3);if(o.fatigue>88&&S.fac.lounge){o.state='rest';goPost(o)}}
  clampO(o);
 }
-function endDay(){
+function endDay(){try{coldTips()}catch(e){}S.story=S.story||{};S.story.due=1;
  const grant=Math.round((400+S.stage*260+S.sat*6)*(1+.08*(S.fac.chief||0)));
  const sal=S.off.reduce((a,o)=>a+PAY[o.rank],0);
  const upk=Math.round(FAC.reduce((a,f)=>a+(S.fac[f.id]?f.u*S.fac[f.id]:0),0)*(S.res.eco?.85:1));
@@ -1072,6 +1075,47 @@ function endDay(){
 }
 
 /* ================= UI ================= */
+
+/* ===== officer affinity, talks, promotion ceremony, cold cases, story events ===== */
+function teamBond(t){let s=0,n=0;for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){s+=((t[i].bond||{})[t[j].id]||0)+((t[j].bond||{})[t[i].id]||0);n+=2}return n?s/n:0}
+function bondUp(t,ok){for(const a of t){a.bond=a.bond||{};a.aff=clamp((a.aff??50)+(ok?1.5:0),0,100);for(const b of t)if(a!==b)a.bond[b.id]=clamp((a.bond[b.id]||0)+(ok?4:1.5),0,100)}}
+function bestPal(o){let b=null,v=0;for(const k in (o.bond||{})){const x=offById(+k);if(x&&o.bond[k]>v){v=o.bond[k];b=x}}return b?[b,Math.round(v)]:null}
+function affRow(o){const a=Math.round(o.aff??50),pal=bestPal(o),h=a>=80?'💖':a>=60?'😊':a>=40?'🙂':a>=20?'😐':'😞';return `<div class="bars"><span>Affinity</span><span class="bar"><span style="width:${a}%;background:#ff8fb1"></span></span><b>${h} ${a}</b><span>Stress</span><span class="bar"><span style="width:${Math.round(o.stress)}%;background:#ff9a4a"></span></span><b>${Math.round(o.stress)}</b></div><p class="mut">${pal?`🤝 Partner: ${RANKS[pal[0].rank]} ${esc(pal[0].name)} (sync ${pal[1]}) — higher success when dispatched together`:'🤝 No partner yet — dispatch together to build sync'}</p>`}
+const TALK={'Diligent':['Lots of paperwork lately, but I’ll see it through.','Finished all my tasks today!'],'Passionate':['Give me bigger cases! I’m ready!','My heart races out in the field!'],'Calm':['The more urgent, the calmer. That is my rule.','Yesterday’s calls are all wrapped up.'],'Cheerful':['Nice tie today, Chief! 😄','Mumu tried to steal my lunch lol'],'Meticulous':['Checked the report for typos three times.','I reorganized the evidence list.'],'Kind':['Everyone looked tired so I handed out snacks.','A grandma visitor gave me tangerines 🍊'],'Reserved':['…I’m fine. Thank you.','…(nods quietly)']};
+function talkTo(o){o.talkD=S.day;const hi=o.stress>60,tired=o.fatigue>70;o.aff=clamp((o.aff??50)+(hi?12:8),0,100);o.stress=clamp(o.stress-(hi?14:8),0,100);o.morale=clamp(o.morale+6,0,100);o.happy=5;
+ const L=TALK[o.pers]||TALK['Diligent'],line=hi?'Honestly I’ve been worn out… thanks for listening.':tired?'A bit tired but okay. Looking forward to my day off!':L[Math.random()*L.length|0];
+ sfx('click');openModal(`<div class="row"><img class="por" src="${thumb(lookOf(o),'salute')}" width="48" height="72" alt=""><div><h3 class="dh">💬 ${RANKS[o.rank]} ${esc(o.name)}— one-on-one talk</h3><p style="font-size:16px">"${line}"</p><p class="mut">Affinity ${Math.round(o.aff)} · Stress −${hi?14:8} · Morale +6</p></div></div><div class="row"><button class="btn pri" data-a="cer2" data-id="${o.id}">Back</button></div>`);try{window.HQM&&HQM.mood&&HQM.mood('win')}catch(e){}}
+function ceremony(o){const ch=S.off.filter(x=>x!==o).sort((a,b)=>b.rank-a.rank)[0],r=RANKS[o.rank],pal=bestPal(o);
+ const lines=[`🎖 Day ${S.day}, station main hall. ${RANKS[Math.max(0,o.rank-1)]} ${esc(o.name)} — promotion ceremony.`,`👮 Chief: "${esc(o.name)} has served the safety of our citizens with devotion. As of today, promoted to ${r}."`,`${esc(o.name)}: "Salute! I will stay close to the people I serve."`,pal?`🤝 Partner ${esc(pal[0].name)} is the first to hand over flowers. 💐`:`👏 Colleagues applaud.`,`🐶 Mumu wags and sniffs the new insignia.`];
+ o.aff=clamp((o.aff??50)+10,0,100);S.off.forEach(x=>{if(x!==o)x.morale=clamp(x.morale+3,0,100)});
+ openModal(`<h3 class="dh">🎖 Promotion Ceremony</h3><div style="text-align:center;margin:6px 0"><img class="por" src="${thumb(lookOf(o),'salute')}" width="64" height="96" alt=""><div style="font-size:22px;font-weight:800">${r} ${esc(o.name)}</div></div>${lines.map((l,i)=>`<p style="animation:cutePop .4s ${i*.35}s both">${l}</p>`).join('')}<p class="mut">All staff morale +3 · Affinity +10</p><div class="row"><button class="btn pri" data-a="cer2" data-id="${o.id}">Congratulations! 🎉</button></div>`);
+ try{window.HQM&&HQM.mood&&HQM.mood('win')}catch(e){}try{setTimeout(()=>sfx('fanfare'),900)}catch(e){}}
+function coldAdd(c,why){if(!S.cold)S.cold=[];if(S.cold.length>=30)S.cold.shift();S.cold.push({u:c.uid,type:c.type,dist:c.dist,day:S.day,clue:0,why,by:null,left:0});}
+function coldTips(){for(const k of (S.cold||[])){if(k.by)continue;if(S.day-k.day>=1&&Math.random()<.3&&k.clue<5){k.clue++;k.tip=1}}const n=(S.cold||[]).filter(k=>k.tip).length;if(n)setTimeout(()=>toast(`🗂 Cold Cases ${n}got new tips`,'warn'),1500);(S.cold||[]).forEach(k=>k.tip=0)}
+function coldBoard(){const L=(S.cold||[]);if(!L.length)return `<div id="coldB" class="cd" style="margin-top:10px"><h4>🗂 Cold Cases</h4><p class="mut">None yet. Hard cases that expire or fail pile up here, and new tips arrive over time.</p></div>`;
+ return `<div id="coldB" class="cd" style="margin-top:10px"><h4>🗂 Cold Cases ${L.length}</h4><p class="mut">More tips (🔎) raise the reinvestigation success rate. The best investigator is assigned automatically.</p>${L.map((k,i)=>{const T=CT[k.type]||{n:k.type,d:3,rw:300};const pr=Math.round(coldP(k)*100);return `<div class="pick"><span style="flex:1"><b>${T.n}</b> <small class="mut">${distOf(k.dist).n} · D${S.day-k.day} elapsed · ${k.why==='fail'?'Investigation failed':'No dispatch'}</small><br><small>🔎 Tips ${'●'.repeat(k.clue)}${'○'.repeat(5-k.clue)} · Est. success ${pr}%</small></span>${k.by?`<span class="tag">Reopened ${tm(k.left)}</span>`:`<button class="btn pri" data-a="coldgo" data-i="${i}">Reopen</button>`}</div>`}).join('')}</div>`}
+function coldInv(){return S.off.filter(o=>!o.busy&&!o.train).sort((a,b)=>b.st.invest-a.st.invest)[0]}
+function coldP(k){const o=coldInv(),T=CT[k.type]||{d:3};return clamp(.18+k.clue*.12+(o?o.st.invest/250:0)+(S.fac.forensic||0)*.05+(S.fac.evidence||0)*.03-T.d*.04,.05,.92)}
+function coldGo(i){const k=(S.cold||[])[i];if(!k||k.by)return;const o=coldInv();if(!o){toast('No officer available to reopen it','bad');return}k.p=coldP(k);k.by=o.id;k.left=240;o.busy='cold';sfx('radio');toast(`🗂 ${RANKS[o.rank]} ${o.name}, reopening a cold case`,'good');fillSheet()}
+function coldStep(gm){for(let i=(S.cold||[]).length-1;i>=0;i--){const k=S.cold[i];if(!k.by)continue;k.left-=gm;if(k.left>0)continue;const o=offById(k.by),T=CT[k.type]||{n:'Case',rw:300,x:30,s:2};if(o&&o.busy==='cold')o.busy=null;const ok=Math.random()<(k.p||.3);
+  if(ok){const rw=Math.round((T.rw||300)*2.5);earn(rw);S.stats.solved++;S.stats.cold=(S.stats.cold||0)+1;const d=distOf(k.dist);d.sat=clamp(d.sat+5,0,100);if(o){o.exp+=(T.x||30)*2;o.morale=clamp(o.morale+15,0,100);o.aff=clamp((o.aff??50)+6,0,100)}S.cold.splice(i,1);
+   openModal(`<h3 class="dh">🗂 Cold Case Solved!</h3><p>D${S.day-k.day} days unsolved, <b>${T.n}</b> case ${o?RANKS[o.rank]+' '+esc(o.name)+'’s persistent reinvestigation':'reinvestigation'} is finally solved.</p><p>The victim’s family came to the station and thanked us in tears. 🙏</p><p class="mut">Reward ${fmt(rw)} · District satisfaction +5 · Double XP</p><div class="row"><button class="btn pri" data-a="mclose">OK</button></div>`);sfx('fanfare');try{window.HQM&&HQM.mood&&HQM.mood('win')}catch(e){}}
+  else{k.by=null;k.clue=Math.max(0,k.clue-1);if(o)o.stress=clamp(o.stress+6,0,100);toast(`🗂 Not enough evidence — gather more tips and try again`,'warn')}}}
+const STORIES=[
+ {t:'👧 A Lost Child',b:'A teary five-year-old walked into the lobby. Lost mom’s hand.',o:[['Search the neighborhood with Mumu',{sat:4,mor:4,txt:'They found the worried mom at the end of the alley. The child hugged Mumu tight. 💛'}],['Make an announcement and look after them',{sat:2,bud:0,txt:'Mom came running 30 minutes later. The child gave the officer a drawing. 🖍'}]]},
+ {t:'👵 A Confused Elder',b:'An elderly man can’t find his way home and is sitting on a park bench at dawn.',o:[['Offer warm tea and check ID',{sat:4,mor:3,txt:'An ID pendant reached the family. The daughter sent a thank-you letter. ✉'}],['Drive around the area together',{sat:3,txt:'"That’s my house!" he smiled brightly. 🏠'}]]},
+ {t:'🐕 Puppy in a Drain',b:'A puppy fell into a drain at a construction site and is whimpering.',o:[['Climb down and rescue it',{sat:5,mor:5,fat:8,txt:'Covered in mud, but the puppy licked our face. The owner cried with thanks. 🐶'}],['Joint rescue with 119',{sat:3,txt:'Rescued safely! Local kids cheered. 👏'}]]},
+ {t:'✉ A Thank-You Letter',b:'A citizen we helped last year sent a handwritten letter and rice cakes.',o:[['Read it aloud to all staff',{mor:8,txt:'A few officers quietly wiped tears. Best mood at the station! 💌'}],['Pin it up and share the rice cakes',{mor:5,txt:'The break room is full of laughter. 🍡'}]]},
+ {t:'👮 A Retiree’s Last Shift',b:'A senior officer with 30 years of service heads out on a final patrol today.',o:[['All staff see them off at the gate',{mor:10,bud:-100,txt:'"Juniors, take care of our citizens." The senior leaves amid salutes. 🫡'}],['A small farewell with a plaque',{mor:6,bud:-60,txt:'The senior handed their radio to a rookie. 📻'}]]},
+ {t:'🎒 Training a Rookie',b:'A rookie officer is nervous before their first call.',o:[['Pair them with a veteran',{mor:4,exp:30,txt:'First call done safely — high five! ✋'}],['The chief encourages them',{mor:6,txt:'"It’s okay to make mistakes. Just put citizens first." The rookie’s eyes lit up. ✨'}]]},
+ {t:'🎁 A Gift from Local Shops',b:'The market association sent snacks to thank the night patrol.',o:[['Thank them politely and share',{mor:5,sat:2,txt:'"Thanks to you we feel safe at night!" 🍢'}],['Thank them and donate it to the kids’ center',{sat:5,txt:'A thank-you video arrived from the kids’ center. 🎥'}]]},
+ {t:'🌧 Getting Home in the Storm',b:'Buses stopped in the downpour and students are stranded at a stop.',o:[['Drive them home safely',{sat:5,fat:6,txt:'Parents left thank-you posts on the station’s social page. 📱'}],['Open the lobby as a shelter',{sat:3,mor:2,txt:'They shared hot cocoa while waiting out the rain. ☕'}]]}];
+function storyMaybe(){if(!S.story||!S.story.due)return;if(document.querySelector('#modal:not([hidden])'))return;S.story.due=0;if(Math.random()>.55)return;const i=Math.random()*STORIES.length|0;S.story.cur=i;const E=STORIES[i];
+ openModal(`<h3 class="dh">${E.t}</h3><p style="font-size:15px">${E.b}</p><div class="lst">${E.o.map((q,j)=>`<button class="opt" data-a="stev" data-i="${j}">${q[0]}</button>`).join('')}</div>`);sfx('radio')}
+function storyPick(j){S.story=S.story||{};const E=STORIES[S.story.cur];if(!E)return closeModal();const r=E.o[j][1];if(r.sat)S.dist.forEach(d=>d.sat=clamp(d.sat+r.sat*.5,0,100));if(r.bud)S.budget+=r.bud;S.off.forEach(o=>{if(r.mor)o.morale=clamp(o.morale+r.mor,0,100);if(r.fat)o.fatigue=clamp(o.fatigue+r.fat*.3,0,100);if(r.exp)o.exp+=Math.round(r.exp/3);o.aff=clamp((o.aff??50)+1,0,100)});S.stats.story=(S.stats.story||0)+1;
+ openModal(`<h3 class="dh">${E.t}</h3><p style="font-size:16px">${r.txt}</p><p class="mut">${[r.sat?'Citizen satisfaction +'+r.sat:'',r.mor?'Staff morale +'+r.mor:'',r.bud?'Budget '+r.bud:'',r.fat?'Fatigue +'+r.fat:''].filter(Boolean).join(' · ')}</p><div class="row"><button class="btn pri" data-a="mclose">That warmed my heart 💛</button></div>`);sfx('fanfare');try{window.HQM&&HQM.mood&&HQM.mood('win')}catch(e){}}
+setInterval(()=>{try{storyMaybe()}catch(e){}},4000);
+
 function toast(m,k){const d=document.createElement('div');d.className='toast '+(k||'');d.textContent=m;const t=$('toasts');t.appendChild(d);while(t.children.length>3)t.firstChild.remove();setTimeout(()=>d.remove(),3200)}
 
 const SHOP=[
@@ -1131,7 +1175,7 @@ function bars(o){return `<div class="bars">${Object.keys(STATN).map(k=>`<span>${
  <span>Stress</span><span class="bar"><span style="width:${o.stress}%;background:#d98a4a"></span></span><b>${Math.round(o.stress)}</b>
  <span>Morale</span><span class="bar"><span style="width:${o.morale}%;background:var(--g)"></span></span><b>${Math.round(o.morale)}</b></div>`}
 const STN={work:'On duty',rest:'Resting',eat:'Eating',train:'Training',board:'Boarding',out:'En route'};
-function offState(o){return o.busy?'En route':STN[o.state]||'On duty'}
+function offState(o){return o.busy==='cold'?'🗂 Reinvestigating':o.busy?'En route':STN[o.state]||'On duty'}
 function sheet(t){RT.tab=t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
  const ttl={build:'Build',staff:'Staff',disp:'Response',city:'City',res:'Research',set:'Settings'};$('shT').textContent=ttl[t];$('sheet').hidden=false;fillSheet()}
 function closeSheet(){$('sheet').hidden=true;RT.tab=null;document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'))}
@@ -1148,7 +1192,7 @@ function fillSheet(){
  if(t==='staff'){const mx=STAGES[S.stage][2];
   h=`<div class="row" style="margin-bottom:8px"><b class="dh" style="font-size:18px">Officers ${S.off.length}/${mx}</b><button class="btn pri" data-a="hire">View job posting</button></div><div class="grid">`+
   S.off.map(o=>`<button class="cd oc" data-a="off" data-id="${o.id}"><img src="${thumb(lookOf(o))}" width="36" height="54" alt=""><span style="flex:1"><b class="dh" style="font-size:18px">${RANKS[o.rank]} ${esc(o.name)}</b><br><span class="tag">${o.fac?FM[o.fac].n:'Unassigned'}</span> <span class="tag">${offState(o)}</span><br><small class="mut">Fatigue ${Math.round(o.fatigue)} · Morale ${Math.round(o.morale)} · Specialty ${STATN[o.spec]}</small></span></button>`).join('')+'</div>'}
- if(t==='disp'){const act=S.cases.filter(c=>c.phase!=='gone');
+ if(t==='disp'){const act=S.cases.filter(c=>c.phase!=='gone');setTimeout(()=>{try{const B2=$('shB');if(B2&&RT.tab==='disp'&&!B2.querySelector('#coldB')){B2.insertAdjacentHTML('beforeend',coldBoard())}}catch(e){}},0);
   h=`<p>Cars available <b>${carsTotal()-carsOut()}/${carsTotal()}</b> · Officers on standby <b>${S.off.filter(o=>!o.busy&&!o.train).length}</b> </p><div class="grid">`+
   (act.length?act.map(c=>{const T=CT[c.type];return `<div class="cd"><h4><span>${T.n}</span><span class="tag">${PH[c.phase]}</span></h4><p>${distOf(c.dist).n} · Difficulty ${T.d} · Needs ${T.need} · Reward ${fmt(T.rw)}</p><p>${c.phase==='new'?'Time left '+tm(c.left):c.team.map(id=>{const o=offById(id);return o?o.name:''}).join(', ')}</p><div class="row"><button class="btn ${c.phase==='new'||c.phase==='scene'?'pri':''}" data-a="case" data-u="${c.uid}">${c.phase==='new'?'Dispatch':c.phase==='scene'?'Make decision':'View status'}</button></div></div>`}).join(''):'<p class="mut">No calls right now. The city is peaceful.</p>')+'</div>'+
   (S.reports.length?`<h4 class="dh" style="font-size:19px;margin:12px 0 6px">Recent reports</h4><div class="lst">${S.reports.slice(0,8).map(r=>`<button class="opt" data-a="report" data-u="${r.uid}">${CT[r.type].n} · ${distOf(r.dist).n} <b class="${r.ok?'ok':'ng'}">${r.ok?'Solved':'Unsolved'}</b><small>Day ${r.day} · Reward ${fmt(r.reward)}</small></button>`).join('')}</div>`:'')}
@@ -1177,10 +1221,10 @@ function officerModal(id){
  const opts=`<option value="">Unassigned</option>`+built.map(f=>{const n=S.off.filter(x=>x.fac===f.id&&x!==o).length;return `<option value="${f.id}" ${o.fac===f.id?'selected':''} ${n>=f.cap&&o.fac!==f.id?'disabled':''}>${f.n} (${n}/${f.cap})</option>`}).join('');
  const canP=o.exp>=promoNeed(o)&&o.rank<maxRank(),free=!o.busy&&!o.train;
  openModal(`<div class="row"><img class="por" src="${thumb(lookOf(o),'salute')}" width="48" height="72" alt=""><div><h3 class="dh">${RANKS[o.rank]} ${esc(o.name)}</h3><p class="mut">${o.g==='f'?'F':'M'} · ${o.pers} · Specialty ${STATN[o.spec]} · ${offState(o)}</p><p class="mut">EXP ${o.exp}/${promoNeed(o)} · Daily pay ${PAY[o.rank]}</p></div></div>
- ${bars(o)}
+ ${bars(o)}${affRow(o)}
  <div class="row"><select id="selFac" aria-label="Assignment">${opts}</select><button class="btn" data-a="assign" data-id="${o.id}" ${free?'':'disabled'}>Assign</button></div>
  <div class="row"><select id="selTr" aria-label="Training subject">${Object.keys(STATN).map(k=>`<option value="${k}">${STATN[k]}</option>`).join('')}</select><button class="btn" data-a="train" data-id="${o.id}" ${free?'':'disabled'}>Train 150</button></div>
- <div class="row"><button class="btn" data-a="rest" data-id="${o.id}" ${free?'':'disabled'}>Resting</button><button class="btn" data-a="reward" data-id="${o.id}">Reward 120</button><button class="btn pri" data-a="promote" data-id="${o.id}" ${canP?'':'disabled'}>${o.rank>=maxRank()?'Rank cap':'Promote '+fmt(promoCost(o))}</button><button class="btn red" data-a="fire" data-id="${o.id}" ${free?'':'disabled'}>Transfer</button></div>
+ <div class="row"><button class="btn" data-a="talk" data-id="${o.id}" ${o.talkD===S.day?'disabled':''}>💬 Talk</button><button class="btn" data-a="rest" data-id="${o.id}" ${free?'':'disabled'}>Resting</button><button class="btn" data-a="reward" data-id="${o.id}">Reward 120</button><button class="btn pri" data-a="promote" data-id="${o.id}" ${canP?'':'disabled'}>${o.rank>=maxRank()?'Rank cap':'Promote '+fmt(promoCost(o))}</button><button class="btn red" data-a="fire" data-id="${o.id}" ${free?'':'disabled'}>Transfer</button></div>
  <div class="row"><button class="btn" data-a="mclose">Close</button></div>`);
  sfx('click');
 }
@@ -1272,8 +1316,12 @@ function act(a,ds){
  case 'assign':{const o=offById(+id),v=$('selFac').value||null;if(!o)break;o.fac=v;if(o.state!=='rest')o.state='work';S.off.forEach(goPostIfIdle);toast(`${o.name}: ${v?FM[v].n:'Unassigned'}`,'good');officerModal(o.id);fillSheet();break}
  case 'train':{const o=offById(+id),k=$('selTr').value;if(!o||o.busy||o.train)break;if(!spend(150))break;o.train=k;o.tmin=120;o.state='train';goPost(o);toast(`${o.name} ${STATN[k]} training started (2h)`,'good');closeModal();fillSheet();break}
  case 'rest':{const o=offById(+id);if(!o||o.busy)break;o.state='rest';goPost(o);toast(`${o.name} Resting`,'good');closeModal();fillSheet();break}
- case 'reward':{const o=offById(+id);if(!o)break;if(!spend(120))break;o.morale+=20;o.stress-=10;o.happy=6;o.salute=2;clampO(o);sfx('coin');officerModal(o.id);break}
- case 'promote':{const o=offById(+id);if(!o||o.exp<promoNeed(o)||o.rank>=maxRank())break;if(!spend(promoCost(o)))break;o.exp-=promoNeed(o);o.rank++;o.morale=100;o.salute=3;SC.clear();TC.clear();sfx('fanfare');toast(`${o.name} ${RANKS[o.rank]} promoted!`,'good');checkQA();officerModal(o.id);fillSheet();break}
+ case 'talk':{const o=offById(+id);if(!o||o.talkD===S.day)break;talkTo(o);break}
+case 'cer2':{closeModal();const o=offById(+id);if(o)officerModal(o.id);break}
+case 'coldgo':{coldGo(+ds.i);break}
+case 'stev':{storyPick(+ds.i);break}
+case 'reward':{const o=offById(+id);if(!o)break;if(!spend(120))break;o.morale+=20;o.stress-=10;o.happy=6;o.salute=2;clampO(o);sfx('coin');officerModal(o.id);break}
+ case 'promote':{const o=offById(+id);if(!o||o.exp<promoNeed(o)||o.rank>=maxRank())break;if(!spend(promoCost(o)))break;o.exp-=promoNeed(o);o.rank++;o.morale=100;o.salute=3;SC.clear();TC.clear();sfx('fanfare');toast(`${o.name} ${RANKS[o.rank]} promoted!`,'good');checkQA();fillSheet();ceremony(o);break}
  case 'fire':{const o=offById(+id);if(!o)break;openModal(`<h3 class="dh">${esc(o.name)} Transfer</h3><p>Transferring an officer to another station cannot be undone.</p><div class="row"><button class="btn red" data-a="fireok" data-id="${o.id}">Confirm transfer</button><button class="btn" data-a="off" data-id="${o.id}">Cancel</button></div>`);break}
  case 'fireok':{const o=offById(+id);if(!o||o.busy)break;S.off=S.off.filter(x=>x!==o);toast(`${o.name} transferred`);closeModal();fillSheet();break}
  case 'case':caseModal(uid);break;
@@ -1370,7 +1418,7 @@ function fix(d){const n=newState();for(const k in n)if(d[k]===undefined)d[k]=n[k
  const NW=(v,cur,ko,en)=>{let i=ko.indexOf(v);if(i<0)i=en.indexOf(v);return i>=0?cur[i]:v};
  d.weather=NW(d.weather,['Clear','Cloudy','Rain','Snow','Fog'],['\uB9D1\uC74C','\uD750\uB9BC','\uBE44','\uB208','\uC548\uAC1C'],['Clear','Cloudy','Rain','Snow','Fog']);
  d.dist.forEach(x=>{const z=DIST.find(q=>q[0]===x.id);if(z)x.n=z[1]});d.cands=[];
- d.off.forEach(o=>{o.pers=NW(o.pers,PERS,['\uC131\uC2E4\uD568','\uC5F4\uC815\uC801','\uCE68\uCC29\uD568','\uC720\uCF8C\uD568','\uAF3C\uAF3C\uD568','\uB2E4\uC815\uD568','\uACFC\uBB35\uD568'],['Diligent','Passionate','Calm','Cheerful','Meticulous','Kind','Reserved']);o.name=fixName(o.name)});d.off.forEach(o=>{o.path=o.path||[];if(o.state==='board'||(o.state==='out'&&!o.busy)){o.state='work'}});
+ d.off.forEach(o=>{o.pers=NW(o.pers,PERS,['\uC131\uC2E4\uD568','\uC5F4\uC815\uC801','\uCE68\uCC29\uD568','\uC720\uCF8C\uD568','\uAF3C\uAF3C\uD568','\uB2E4\uC815\uD568','\uACFC\uBB35\uD568'],['Diligent','Passionate','Calm','Cheerful','Meticulous','Kind','Reserved']);o.name=fixName(o.name)});d.cold=d.cold||[];d.story=d.story||{};d.off.forEach(o=>{o.aff=o.aff??50;o.bond=o.bond||{};});d.off.forEach(o=>{o.path=o.path||[];if(o.state==='board'||(o.state==='out'&&!o.busy)){o.state='work'}});
  d.cases.forEach(c=>{if(c.phase==='go'&&c.car==='wait')c.car='wait';if(c.car==='out'||c.car==='in')c.car=c.phase==='back'?'gone':'gone'});return d}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&d.v===1&&d.off)return fix(d)}}catch(e){}return null}
 function newGame(){
@@ -1562,7 +1610,7 @@ function frame(now){
 let softT=0;function fillSheetSoft(){softT++;if(softT%7===0)fillSheet()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 function backToStation(){RT.field=false;const n=S.pendingDays||0;S.pendingDays=0;for(let i=0;i<n;i++)endDay();resize();hud();alerts();badges()}
-window.MUMU={gem,sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
+window.MUMU={_st:()=>({officerModal,talkTo,ceremony,coldAdd,coldBoard,coldGo,coldStep,storyMaybe,storyPick}),gem,sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(d=>boot(d)):boot(window.claude?.hot?.data??null);
 }

@@ -1563,7 +1563,7 @@ function pedAI(p,dt){
 /* ================= PLAYER ================= */
 const keys=new Set();let joy={x:0,y:0};
 function input(){let x=joy.x,y=joy.y;if(keys.has('ArrowLeft')||keys.has('a'))x-=1;if(keys.has('ArrowRight')||keys.has('d'))x+=1;if(keys.has('ArrowUp')||keys.has('w'))y-=1;if(keys.has('ArrowDown')||keys.has('s'))y+=1;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}return [x,y]}
-function carHits(c,x,y,a){const fx=Math.sin(a),fy=-Math.cos(a),rx2=Math.cos(a),ry2=Math.sin(a),hl=c.l/2-1,hw=c.w/2-1;
+function carHits(c,x,y,a){if(c.vt==='heli')return false;const fx=Math.sin(a),fy=-Math.cos(a),rx2=Math.cos(a),ry2=Math.sin(a),hl=c.l/2-1,hw=c.w/2-1;
  for(const [u,w] of [[hl,hw],[hl,-hw],[-hl,hw],[-hl,-hw],[0,hw],[0,-hw]])if(solid(x+fx*u+rx2*w,y+fy*u+ry2*w))return true;return false}
 function drive(c,dt,ix,iy){
  const a=c.ang,fx=Math.sin(a),fy=-Math.cos(a),rxa=Math.cos(a),rya=Math.sin(a);
@@ -1572,7 +1572,8 @@ function drive(c,dt,ix,iy){
  else if(thr<-.1){if(v>5)v+=thr*(snow?170:wet?260:330)*dt;else v+=thr*90*dt}
  else v-=Math.sign(v)*Math.min(Math.abs(v),50*dt);
  v=clamp(v,-70,MAX);
- lat*=Math.pow(snow?(Math.abs(v)>90?.5:.15):wet?(Math.abs(v)>120?.25:.03):(Math.abs(v)>150?.1:.002),dt);
+ if(VP.fly){c.alt=(c.alt||0)+((c===PL.car?72:0)-(c.alt||0))*Math.min(1,dt*1.6);if((c.alt||0)<20&&c===PL.car){v*=.9}}
+ lat*=VP.fly?Math.pow(.05,dt):1;lat*=Math.pow(snow?(Math.abs(v)>90?.5:.15):wet?(Math.abs(v)>120?.25:.03):(Math.abs(v)>150?.1:.002),dt);
  const pa=c.ang;c.ang+=ix*2.7*VP.turn*(c===PL.car&&(SK().drive||0)>=70?1.1:1)*clamp(Math.abs(v)/70,0,1)*(v<0?-1:1)*dt;if(carHits(c,c.x,c.y,c.ang)){let fixed=false;for(const [ox,oy] of [[2,0],[-2,0],[0,2],[0,-2],[2,2],[-2,-2],[2,-2],[-2,2]])if(!carHits(c,c.x+ox,c.y+oy,c.ang)){c.x+=ox;c.y+=oy;fixed=true;break}if(!fixed)c.ang=pa}
  const nfx=Math.sin(c.ang),nfy=-Math.cos(c.ang),nrx=Math.cos(c.ang),nry=Math.sin(c.ang);
  c.vx=nfx*v+nrx*lat;c.vy=nfy*v+nry*lat;c.spd=v;c.lat=lat;c.thr=Math.max(0,thr);
@@ -1651,7 +1652,7 @@ function boardAny(){if(FS.inside)inExit();if(FS.proc){M.RT.lock=false;FS.proc=nu
  const [rx,ry,ra]=nearRoad(PL.x,PL.y),c=mkCar({x:rx,y:ry,ang:ra,kind:'police',col:'#f2f4f8',model:'순찰차',plate:`경찰 ${ri(10,99)}-${ri(10,99)}`,state:'parked',spd:0});FS.cars.push(c);
  ftoast('예비 순찰차 배차 — 바로 탑승','good');radio('상황실, 무무 1호. 예비 순찰차 배차 바람.','warn','상황실 확인. 예비 차량 현위치 배차.');enter(c)}
 function enter(c){if(!c||c.dead)return;PL.car=c;c.state='player';c.siren=false;M.sfx('door');if(FS.mumuOn)ftoast('무무도 함께 탔어요')}
-function exitCar(){const c=PL.car;if(!c)return;if(Math.hypot(c.vx,c.vy)>25){ftoast('차를 먼저 세우세요','warn');return}
+function exitCar(){const c=PL.car;if(!c)return;if(Math.hypot(c.vx,c.vy)>25){ftoast('차를 먼저 세우세요','warn');return}if(c.vt==='heli'){if(solid(c.x,c.y)){const r=nearRoad(c.x,c.y);c.x=r[0];c.y=r[1]}c.alt=0;ftoast('🚁 헬기 착륙','good')}
  const a=c.ang,lx=c.x-Math.cos(a)*14,ly=c.y-Math.sin(a)*14;PL.x=solid(lx,ly)?c.x+Math.cos(a)*14:lx;PL.y=solid(lx,ly)?c.y+Math.sin(a)*14:ly;
  c.state='parked';c.vx=c.vy=0;c.spd=0;PL.car=null;MU.x=PL.x+6;MU.y=PL.y+6;M.sfx('door');
  const nearLot=Math.hypot(c.x-(PLOT.x+PLOT.w/2),c.y-(PLOT.y+PLOT.h/2))<260||Math.hypot(c.x-(STN.x+96),c.y-(STN.y+96))<220;
@@ -2414,11 +2415,12 @@ function dailyPanel(){const f=S().field,d=daily();show(`<h3 class="dh">📋 오�
 /* ---------- 경찰 차량 배정 ---------- */
 const VTP={sedan:{n:'순찰차 (중형 세단)',max:1,acc:1,turn:1,d:'기본 순찰차. 4인 탑승',need:0},suv:{n:'순찰 SUV',max:.96,acc:.95,turn:.92,snow:1,d:'눈길에 강함, 차체가 튼튼해 들이받기 유리',need:1},
  moto:{n:'경찰 오토바이',max:1.15,acc:1.45,turn:1.35,d:'가속·회전 최고, 정체 구간 통과. 1인 탑승 — 동료는 도보',need:1},unmark:{n:'암행 순찰차',max:1.06,acc:1.08,turn:1,col:'#22252c',d:'일반 차처럼 보이는 단속 차량. 경광등은 사이렌 켤 때만',need:2},
+ heli:{n:'경찰 헬기',max:1.75,acc:1.25,turn:1.25,fly:1,d:'건물 위를 날아 추격·수색. 밤엔 탐조등. 착륙은 도로 위에서 (경위 이상)',need:3},
  rbus:{n:'기동대 버스',max:.72,acc:.6,turn:.7,d:'대원 10명 수송, 느림. 집회·대형 행사용 (경감 이상)',need:4},kcsi:{n:'과학수사 차량',max:.9,acc:.85,turn:.9,d:'감식 장비 탑재 — 과학수사팀 보직',need:2,post:'csi'}};
 function vehPanel(){const r=prank(),cur=PL.car?(PL.car.vt||'sedan'):'';show(`<h3 class="dh">🚓 차량 배정</h3><p class="mut">${PL.car?'지금 탄 차량을 교체합니다.':'바로 옆에 배정 차량을 가져다 놓습니다.'}</p><div class="lst">${Object.entries(VTP).map(([k,v])=>(r>=v.need&&(!v.post||F0().post===v.post||r>=6))?opt('vt-'+k,(cur===k?'● ':'')+v.n,v.d):`<div class="clue mut">🔒 ${v.n} — ${PRANK[v.need]}${v.post?' · 과학수사팀':''}</div>`).join('')}${opt('close','닫기')}</div>`);FS.proc={kind:'veh'}}
 function vehPick(k){const V=VTP[k];if(!V)return;M.sfx('door');
- if(PL.car){PL.car.vt=k==='sedan'?undefined:k;PL.car.col=V.col||'#f2f4f8';PL.car.l=k==='rbus'?40:k==='moto'?14:k==='suv'?26:24;PL.car.w=k==='moto'?6:12;ftoast(`${V.n}(으)로 교체`,'good');return}
- const a=PL.ang,x=PL.x+Math.cos(a)*16,y=PL.y+Math.sin(a)*16;const c=mkCar({x,y,ang:a,kind:'police',col:V.col||'#f2f4f8',model:V.n,plate:`경찰 ${ri(10,99)}-${ri(10,99)}`,state:'parked',spd:0});c.vt=k==='sedan'?undefined:k;c.l=k==='rbus'?40:k==='moto'?14:k==='suv'?26:24;c.w=k==='moto'?6:12;
+ if(PL.car){PL.car.vt=k==='sedan'?undefined:k;PL.car.col=V.col||'#f2f4f8';PL.car.l=k==='heli'?34:k==='rbus'?40:k==='moto'?14:k==='suv'?26:24;PL.car.w=k==='heli'?14:k==='moto'?6:12;ftoast(`${V.n}(으)로 교체`,'good');return}
+ const a=PL.ang,x=PL.x+Math.cos(a)*16,y=PL.y+Math.sin(a)*16;const c=mkCar({x,y,ang:a,kind:'police',col:V.col||'#f2f4f8',model:V.n,plate:`경찰 ${ri(10,99)}-${ri(10,99)}`,state:'parked',spd:0});c.vt=k==='sedan'?undefined:k;c.l=k==='heli'?34:k==='rbus'?40:k==='moto'?14:k==='suv'?26:24;c.w=k==='heli'?14:k==='moto'?6:12;if(k==='heli')c.alt=0;
  if(carHits(c,c.x,c.y,c.ang)){const r=nearRoad(PL.x,PL.y);c.x=r[0];c.y=r[1];c.ang=r[2]}FS.cars.push(c);ftoast(`${V.n} 배정 완료 — 옆에 있습니다`,'good');radio(`무무 1호, ${V.n} 배정 완료.`,'good')}
 /* ---------- 119 소방·구급 · 병원 · 헬기 ---------- */
 function preOk(m,p){return p==='kcsi'?!!(m.kcsi&&m.kcsi.done):p==='arrest'?!!m.arrested:p==='amb'?!!m.ambArr:p==='fireout'?!m.fire:!!m.done[p]}
@@ -3714,13 +3716,13 @@ function npcSirenStep(dt){const SN=window.SND;if(!SN||!SN.npcSiren)return;if(S()
 function update(dt){
  const s=S();if(window.REAL&&REAL.on()){const rm=REAL.min();if(rm<s.min-720)s.pendingDays=(s.pendingDays||0)+1;s.min=rm;REAL.fetch()}else{s.min+=dt*2;if(s.min>=1440){s.min-=1440;s.pendingDays=(s.pendingDays||0)+1}}
  FS.t+=dt;
- let [ix,iy]=input();
+ let [ix,iy]=input();if(FS._tin&&FS._tin[2]>FS.t){ix=FS._tin[0];iy=FS._tin[1]}
  if(FS.inside){inUpdate(dt,ix,iy);if(window.SND){SND.engine(0,0,false);SND.skid(0);SND.npcSiren&&SND.npcSiren(0);SND.crowd&&SND.crowd(.12)}return}
  if(Math.hypot(ix,iy)>.15){if(AP.on)apStop();if(AD.on)AD.pause=FS.t+5}
  adUpdate(dt);try{npcSirenStep(dt)}catch(e){}
  if(AP.on){const r=apStep(dt);if(r){ix=r[0];iy=r[1]}}
  if(PL.boat){boatDrive(dt,ix,iy)}else if(PL.car){const c=PL.car;drive(c,dt,ix,iy);PL.x=c.x;PL.y=c.y;
-  const SN=window.SND;if(SN&&S().set.sfx>0){SN.engine(c.spd,c.thr||0,true);SN.skid((Math.abs(c.lat||0)-35)/110+(iy>.5&&c.spd>60?.5:0));SN.siren(!!c.siren,FS.suspect&&FS.suspect.state==='flee'?'yelp':'wail')}
+  const SN=window.SND;if(SN&&S().set.sfx>0){if(c.vt==='heli'){SN.engine(60+Math.abs(c.spd)*.4,.6,true);SN.skid(0);SN.rotor&&SN.rotor(1)}else{SN.rotor&&SN.rotor(0);SN.engine(c.spd,c.thr||0,true);SN.skid((Math.abs(c.lat||0)-35)/110+(iy>.5&&c.spd>60?.5:0))}SN.siren(!!c.siren,FS.suspect&&FS.suspect.state==='flee'?'yelp':'wail')}
   if(c.siren){
    const resp=FS.dis||FS.footSus||(FS.suspect&&FS.suspect.state==='flee')||FS.calls.some(k=>k.type!=='bolo'&&!k.arr&&Math.hypot(k.x-PL.x,k.y-PL.y)>150);
    if(!FS.pull){const fx=Math.sin(c.ang),fy=-Math.cos(c.ang);for(const o of FS.cars){if(resp&&!(o.viol||o.speed||o.spdV||o.wanted||o===AP.follow))continue;if(o.state!=='drive'||o.kind==='bus'||o.kind==='police'||o.kind==='plow'||o.wanted)continue;const dx=o.x-c.x,dy=o.y-c.y,al=dx*fx+dy*fy,lat=Math.abs(dx*fy-dy*fx);
@@ -4306,5 +4308,5 @@ function leave(){if(window.SND)SND.stopLoops();on=false;F.hidden=true;M.RT.field
 }
 function c3dApi(){return {FS,PL,BLD,_G:()=>G,night:()=>Math.min(1,M.dark()/.48),fz:()=>FZ,inside:()=>!!FS.inside,tap:(wx2,wy2)=>{if(FS.inside)return;if(FS.sqPick){FS.sqPick=0;if((FS.sqPick2||'').startsWith('unit:')){unitSend(FS.sqPick2.slice(5),wx2,wy2,'\uC9C0\uC815 \uC9C0\uC810');return}sqOrder(FS.sqPick2||'move',wx2,wy2);return}tapWorld(wx2,wy2)},setFZ:v=>setFZ(v),TT,ti,MT,TS,LAMPS,life:()=>FS.life||[],MU,mumuOn:()=>!!FS.mumuOn,sig,sigLeft:(i,j,v)=>sigLeft(i,j,v),NB,BW,BSTOPS,TSTANDS,MTN,weather:()=>S().weather||'',budget:()=>S().budget,day:()=>(S()&&S().day)||1,solid:(x,y)=>solid(x,y),recInterior:()=>{const I=FS.inside;if(!I)return null;const R={b:[],f:[]};window.__REC=R;ctx.save();try{inRenderIso(FS.t||0)}catch(e){console.error(e)}finally{ctx.restore();window.__REC=null}return R},simTick:dt=>{const I=FS.inside;if(I&&I.D)simTick(I,I.D,dt)},target:()=>{const t=FS.target;if(!t)return null;const r=t.ref&&!t.ref.gone?t.ref:t;return {x:r.x,y:r.y,label:t.label||'',sus:!!t.ref}}}}
 function c3dToggle(auto){import('./city3d.js').then(m=>{const on=m.toggle(c3dApi());const b=document.getElementById('fC3');if(b)b.textContent=on?'2D':'3D';if(!auto)try{localStorage.setItem('mumu_view3',on?'3d':'2d')}catch(e){}}).catch(e=>{if(!auto)M.toast&&M.toast('3D: '+e.message)})}
-window.FIELD={_life:()=>FS.life,_fs:()=>FS,c3dToggle,_inb:()=>FS.inb,lifeUpdate,transitUpdate,rtsTap,rtsCmd,rtsSet,rtsUnits,rtsSelBox,riotTap,_am:()=>({APX,APY,APW,APH,RIDES,INFO,AGATE}),amuseInit,acDone,context,regionMenu,boardBoat,leaveBoat,dongAt,isW,_mar:()=>({PIERS,MTN,BRIDGES,RIV,SEAY,COAST,DONGS,DCEN,CPX}),_tz:()=>({BSTOPS,TSTANDS,RAIL,TFX}),transitCtx,transMenu,trainUpdate,unitMenu,unitFx,unitSend,_units:()=>FS.units,cpTypeFx,cpResolve,cctvPanel,cctvFx,cpValid,_cps:()=>FS.cps,PUBK,BLD,inEnter,inAct,_inside:()=>FS.inside,sqCmd,sqOrder,_order:()=>FS.order,riotCmd,riotBar,boardMenu,boardFx,mafiaUpdate,_ext:()=>FS.extort,carSpr,startFlee,enter,dutyMenu,dutyFx,_duty:()=>FS.duty,civTask,civFx,_civ:()=>FS.civP,_flex:()=>FS.flex,_look:()=>FS.look,hotTasks,wantAdd,_hot:()=>FS.hot,_want:()=>FS.wanted,miStart,miMenu,miFx,miTasks,miEnd,_mi:()=>FS.mi,earnF,_rev:()=>FS.rev,riotWeapon,riotDeploy,rallyBroadcast,rallyStart,reqSWAT,SWB,escalate,brawlStart,fighters,PH,bikeDeploy,_bikes:()=>FS.bikes,inBFS,missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
+window.FIELD={_life:()=>FS.life,_fs:()=>FS,_veh:k=>{vehPick(k);const c=FS.cars[FS.cars.length-1];if(c&&c.vt===k){PL.car=c;c.state="drive"}return !!PL.car},_drive:(ix,iy,t)=>{FS._tin=[ix,iy,t]},c3dToggle,_inb:()=>FS.inb,lifeUpdate,transitUpdate,rtsTap,rtsCmd,rtsSet,rtsUnits,rtsSelBox,riotTap,_am:()=>({APX,APY,APW,APH,RIDES,INFO,AGATE}),amuseInit,acDone,context,regionMenu,boardBoat,leaveBoat,dongAt,isW,_mar:()=>({PIERS,MTN,BRIDGES,RIV,SEAY,COAST,DONGS,DCEN,CPX}),_tz:()=>({BSTOPS,TSTANDS,RAIL,TFX}),transitCtx,transMenu,trainUpdate,unitMenu,unitFx,unitSend,_units:()=>FS.units,cpTypeFx,cpResolve,cctvPanel,cctvFx,cpValid,_cps:()=>FS.cps,PUBK,BLD,inEnter,inAct,_inside:()=>FS.inside,sqCmd,sqOrder,_order:()=>FS.order,riotCmd,riotBar,boardMenu,boardFx,mafiaUpdate,_ext:()=>FS.extort,carSpr,startFlee,enter,dutyMenu,dutyFx,_duty:()=>FS.duty,civTask,civFx,_civ:()=>FS.civP,_flex:()=>FS.flex,_look:()=>FS.look,hotTasks,wantAdd,_hot:()=>FS.hot,_want:()=>FS.wanted,miStart,miMenu,miFx,miTasks,miEnd,_mi:()=>FS.mi,earnF,_rev:()=>FS.rev,riotWeapon,riotDeploy,rallyBroadcast,rallyStart,reqSWAT,SWB,escalate,brawlStart,fighters,PH,bikeDeploy,_bikes:()=>FS.bikes,inBFS,missStart,_miss:()=>FS.miss,missTasks,spawnPed,disStart,_dis:()=>FS.dis,disTasks,startCall,karma,KAR,bribeOffer,iaCheck,gangOffer,adSet,_AD:()=>AD,GANG,boardAny,stopPed,spawnIllegal,drugTip,drugFx,_drug:()=>FS.drugOp,drugNear,drugGrab,INMAP,_raidAct:(h,k)=>raidAct(h,k),_sap:p=>startArrestPed(p),raidStart,raidFx,gangIntel,_raid:()=>FS.raid,ghqPos,xferStart,lockupStart,inmates,_cells:()=>FS.cells,rallyFx:(v)=>rallyFx(v),rallyMenu,inEnter,inExit,_in:()=>FS.inside,_tr:()=>TR,trOpen,trEnd,trMenu,trTap:(x,y)=>trTap(x,y),vehPick,vehPanel,svcSpawn,callHeli,addFire,gearBuy,droneUp,taser,dailyPanel,gearPanel,intgStart,F0,promote,entryPanel,fxh,MAJ,majAct,majPanel,AD,adSet,AP,reqSupport,dispatchCall,prank,AS,cmdPanel,autoPanel,apGo,_v:()=>({vx0,vy0,Z}),newRally,newFest,newPlow,open,FS,PL,btn,startDUI,newCall,_dbg:{spawnCiv,cpValid}};
 }
