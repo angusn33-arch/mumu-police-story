@@ -13,16 +13,17 @@ function badgeTex(){if(BT)return BT;const c=document.createElement('canvas');c.w
 
 const FT=new Map();
 // face texture for a SphereGeometry head: front (+z) is u=.25 → canvas x=W/4
-export function faceTex(skin='#ffffff',fem=false,tint=false,closed=false){const k=skin+fem+tint+'c'+closed;if(FT.has(k))return FT.get(k);const W=512,H=256,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),cx=W/4;
+export function faceTex(skin='#ffffff',fem=false,tint=false,closed=false,mood=''){const k=skin+fem+tint+'c'+closed+mood;if(mood&&mood!=='blink')closed=mood==='happy'||mood==='sleepy';if(FT.has(k))return FT.get(k);const W=512,H=256,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),cx=W/4;
  g.fillStyle=skin;g.fillRect(0,0,W,H);
  // big rosy cheeks
  for(const s of [-1,1]){const gr=g.createRadialGradient(cx+s*36,150,1,cx+s*36,150,17);gr.addColorStop(0,fem?'rgba(255,120,140,.6)':'rgba(255,130,130,.45)');gr.addColorStop(1,'rgba(255,130,130,0)');g.fillStyle=gr;g.beginPath();g.ellipse(cx+s*36,150,18,12,0,0,7);g.fill()}
  // soft short brows
- g.strokeStyle='#3a2416';g.lineCap='round';g.lineWidth=fem?3:4;for(const s of [-1,1]){g.beginPath();g.moveTo(cx+s*16,98);g.quadraticCurveTo(cx+s*25,93,cx+s*34,97);g.stroke()}
+ g.strokeStyle='#3a2416';g.lineCap='round';g.lineWidth=fem?3:4;for(const s of [-1,1]){g.beginPath();if(mood==='angry'){g.moveTo(cx+s*12,104);g.lineTo(cx+s*35,92)}else if(mood==='sad'||mood==='cry'){g.moveTo(cx+s*12,93);g.lineTo(cx+s*34,101)}else if(mood==='surprise'){g.moveTo(cx+s*15,86);g.quadraticCurveTo(cx+s*25,78,cx+s*35,85)}else{g.moveTo(cx+s*16,98);g.quadraticCurveTo(cx+s*25,93,cx+s*34,97)}g.stroke()}
  // big glossy eyes (or happy closed arcs for blinking)
- if(closed){g.strokeStyle='#1a0f0a';g.lineWidth=3.4;g.lineCap='round';for(const s of [-1,1]){g.beginPath();g.arc(cx+s*25,128,10,Math.PI*1.12,Math.PI*1.88);g.stroke()}}
+ if(closed){g.strokeStyle='#1a0f0a';g.lineWidth=3.4;g.lineCap='round';for(const s of [-1,1]){g.beginPath();if(mood==='sleepy'){g.moveTo(cx+s*15,130);g.quadraticCurveTo(cx+s*25,135,cx+s*35,130)}else if(mood==='happy'){g.lineWidth=4.2;g.arc(cx+s*25,132,10,Math.PI*1.08,Math.PI*1.92)}else g.arc(cx+s*25,128,10,Math.PI*1.12,Math.PI*1.88);g.stroke()}}
  for(const s of (closed?[]:[-1,1])){const ex=cx+s*25,ey=124;
   if(!tint){g.fillStyle='#ffffff';g.beginPath();g.ellipse(ex,ey,12,15,0,0,7);g.fill()}
+  if(mood==='surprise'){g.fillStyle='#0a0604';g.beginPath();g.arc(ex,ey+1,4.5,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(ex+1.5,ey-1,1.6,0,7);g.fill();g.strokeStyle='#1a0f0a';g.lineWidth=2.4;g.beginPath();g.ellipse(ex,ey,12.5,15.5,0,0,7);g.stroke();continue}
   const ig=g.createLinearGradient(0,ey-14,0,ey+14);ig.addColorStop(0,'#1a0f0a');ig.addColorStop(.6,'#4a2a18');ig.addColorStop(1,'#8a5a30');g.fillStyle=ig;g.beginPath();g.ellipse(ex,ey+1,10,13.5,0,0,7);g.fill();
   g.fillStyle='#0a0604';g.beginPath();g.ellipse(ex,ey+1,5,7,0,0,7);g.fill();
   g.fillStyle='#ffffff';g.beginPath();g.ellipse(ex+3.5,ey-5,3.6,4.4,0,0,7);g.fill();g.beginPath();g.arc(ex-4,ey+6,1.8,0,7);g.fill();
@@ -30,7 +31,14 @@ export function faceTex(skin='#ffffff',fem=false,tint=false,closed=false){const 
   if(fem){g.lineWidth=2;for(let q=0;q<3;q++){g.beginPath();g.moveTo(ex+s*(7+q*2.6),ey-11+q*2);g.lineTo(ex+s*(11+q*3),ey-15+q*2);g.stroke()}}}
  // tiny nose dot + small smile
  g.fillStyle='rgba(180,100,80,.45)';g.beginPath();g.ellipse(cx,146,2.4,1.6,0,0,7);g.fill();
- g.strokeStyle='#8a3a30';g.lineWidth=2.6;g.lineCap='round';g.beginPath();g.moveTo(cx-6,160);g.quadraticCurveTo(cx,166,cx+6,160);g.stroke();
+ g.strokeStyle='#8a3a30';g.lineWidth=2.6;g.lineCap='round';
+ if(mood==='happy'){g.fillStyle='#7a2a28';g.beginPath();g.moveTo(cx-10,157);g.quadraticCurveTo(cx,176,cx+10,157);g.closePath();g.fill();g.fillStyle='#ff8a90';g.beginPath();g.ellipse(cx,166,5,3,0,0,7);g.fill()}
+ else if(mood==='surprise'){g.fillStyle='#6a2424';g.beginPath();g.ellipse(cx,165,5,7,0,0,7);g.fill()}
+ else if(mood==='angry'){g.beginPath();g.moveTo(cx-8,166);g.quadraticCurveTo(cx,158,cx+8,166);g.stroke();g.strokeStyle='#e0303a';g.lineWidth=3;const vx=cx+44,vy=78;for(const [a,b,c2,d] of [[-6,-2,-2,-6],[2,-6,6,-2],[6,2,2,6],[-2,6,-6,2]]){g.beginPath();g.moveTo(vx+a,vy+b);g.quadraticCurveTo(vx,vy,vx+c2,vy+d);g.stroke()}}
+ else if(mood==='sad'||mood==='cry'){g.beginPath();g.moveTo(cx-7,166);g.quadraticCurveTo(cx,159,cx+7,166);g.stroke();if(mood==='cry'){g.fillStyle='rgba(90,170,255,.85)';for(const s2 of [-1,1]){g.beginPath();g.moveTo(cx+s2*22,138);g.quadraticCurveTo(cx+s2*28,160,cx+s2*24,182);g.lineTo(cx+s2*18,182);g.quadraticCurveTo(cx+s2*16,160,cx+s2*22,138);g.fill()}}}
+ else if(mood==='sleepy'){g.fillStyle='#6a2424';g.beginPath();g.ellipse(cx,163,3.5,4.5,0,0,7);g.fill()}
+ else{g.beginPath();g.moveTo(cx-6,160);g.quadraticCurveTo(cx,166,cx+6,160);g.stroke()}
+ if(mood==='angry'){g.fillStyle='rgba(255,60,60,.18)';g.fillRect(0,60,W/2,40)}
  if(fem){g.fillStyle='rgba(230,90,110,.5)';g.beginPath();g.ellipse(cx,162,3.5,2,0,0,7);g.fill()}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;FT.set(k,t);return t}
 let NT=null;function nameTex(){if(NT)return NT;const c=document.createElement('canvas');c.width=128;c.height=32;const g=c.getContext('2d');g.fillStyle='#f4f4f0';g.fillRect(0,0,128,32);g.fillStyle='#1d2a55';g.fillRect(0,0,22,32);g.fillStyle='#d8a828';g.beginPath();g.arc(11,16,6,0,7);g.fill();g.fillStyle='#111';g.font='bold 18px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('\uACBD\uCC30 \uBB34\uBB34',76,17);NT=new THREE.CanvasTexture(c);NT.colorSpace=THREE.SRGBColorSpace;return NT}
@@ -116,7 +124,7 @@ export function makeCop(opts={}){const g=new THREE.Group(),role=opts.role||'patr
   return pv};
  const armL=mkArm(-1),armR=mkArm(1);
  // neck/head
- C(g,.13,.14,.14,SKIN,0,1.86,0);const FO=faceTex('#f0c8a0',!!opts.female),FC=faceTex('#f0c8a0',!!opts.female,false,true),FM=new THREE.MeshStandardMaterial({map:FO,roughness:.7});g.userData.fm=FM;g.userData.fo=FO;g.userData.fc=FC;const head=new THREE.Mesh(new THREE.SphereGeometry(.3,32,20),FM);head.position.y=2.1;head.scale.set(1,1.08,1);head.castShadow=true;g.add(head);
+ C(g,.13,.14,.14,SKIN,0,1.86,0);const FO=faceTex('#f0c8a0',!!opts.female),FC=faceTex('#f0c8a0',!!opts.female,false,true),FM=new THREE.MeshStandardMaterial({map:FO,roughness:.7});g.userData.fm=FM;g.userData.fsk='#f0c8a0';g.userData.ffm=!!opts.female;g.userData.fo=FO;g.userData.fc=FC;const head=new THREE.Mesh(new THREE.SphereGeometry(.3,32,20),FM);head.position.y=2.1;head.scale.set(1,1.08,1);head.castShadow=true;g.add(head);
  
  for(const sd of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat(SKIN));e.scale.set(.45,1,.8);e.position.set(sd*.3,2.1,-.01);g.add(e);const ei=new THREE.Mesh(new THREE.SphereGeometry(.04,8,6),mat(0xc8946e));ei.scale.set(.3,1,.7);ei.position.set(sd*.325,2.1,0);g.add(ei)}
  const HC=opts.female?0x2a1f18:0x15110d;const hairM=mat(HC,{roughness:.9});const hc=new THREE.Mesh(new THREE.SphereGeometry(.315,24,12,0,Math.PI*2,0,Math.PI*.42),hairM);hc.position.set(0,2.12,-.02);hc.scale.set(1,1.1,1.04);g.add(hc);
@@ -148,7 +156,7 @@ export function makeCiv(o={}){const g=new THREE.Group(),SK=o.skin||0xf0c8a0,SH=o
  if(o.crim){B(torso,.5,.08,.2,0xaaaaaa,0,.12,.28,{metalness:.8,roughness:.25})}else if(o.female&&!o.joseon){const sk=new THREE.Mesh(new THREE.CylinderGeometry(.34,.44,.42,14),mat(PA));sk.position.y=-.08;torso.add(sk)}
  if(o.bag){B(torso,.46,.56,.18,o.bag,0,.5,-.3);B(torso,.06,.5,.06,0x222222,-.2,.75,-.12)}
  C(torso,.13,.14,.14,SK,0,.94,0);
- const FO=faceTex('#f0c8a0',!!o.female),FC=faceTex('#f0c8a0',!!o.female,false,true),FM=new THREE.MeshStandardMaterial({map:FO,roughness:.7});g.userData.fm=FM;g.userData.fo=FO;g.userData.fc=FC;const head=new THREE.Mesh(new THREE.SphereGeometry(.3,32,20),FM);head.position.y=1.18;head.scale.set(1,1.08,1);head.castShadow=true;torso.add(head);
+ const FO=faceTex('#f0c8a0',!!o.female),FC=faceTex('#f0c8a0',!!o.female,false,true),FM=new THREE.MeshStandardMaterial({map:FO,roughness:.7});g.userData.fm=FM;g.userData.fsk='#f0c8a0';g.userData.ffm=!!o.female;g.userData.fo=FO;g.userData.fc=FC;const head=new THREE.Mesh(new THREE.SphereGeometry(.3,32,20),FM);head.position.y=1.18;head.scale.set(1,1.08,1);head.castShadow=true;torso.add(head);
  
  for(const sd of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat(SK));e.scale.set(.45,1,.8);e.position.set(sd*.3,1.18,-.01);torso.add(e)}
  const hm=mat(HC,{roughness:.9}),hc=new THREE.Mesh(new THREE.SphereGeometry(.315,24,12,0,Math.PI*2,0,Math.PI*(o.crim?.3:.45)),hm);hc.position.set(0,1.2,-.02);hc.scale.set(1,1.1,1.04);torso.add(hc);
@@ -169,4 +177,5 @@ export function makeCiv(o={}){const g=new THREE.Group(),SK=o.skin||0xf0c8a0,SH=o
  g.userData={...g.userData,legL,legR,armL,armR,torso,ph:Math.random()*6,tb:torso.position.y};return g}
 
 // call every frame: occasional blink by swapping the face texture
-export function blinkStep(g,dt){const u=g.userData;if(!u.fm)return;u.bk=(u.bk??(1+Math.random()*4))-dt;if(u.bk<=0){if(u.fm.map!==u.fc){u.fm.map=u.fc;u.bk=.13}else{u.fm.map=u.fo;u.bk=2+Math.random()*4}}}
+export function setMood(g,mood,dur){const u=g.userData;if(!u.fm)return;if(!mood){u.mood=null;u.fm.map=u.fo;return}const fo=u.fo;u.mood=mood;u.mt=dur||3;u.fm.map=faceTex(u.fsk||'#f0c8a0',!!u.ffm,!!u.ftn,false,mood);u.fm.needsUpdate=true}
+export function blinkStep(g,dt){const u=g.userData;if(!u.fm)return;if(u.mood){u.mt-=dt;if(u.mt>0)return;u.mood=null;u.fm.map=u.fo;u.bk=1+Math.random()*3}u.bk=(u.bk??(1+Math.random()*4))-dt;if(u.bk<=0){if(u.fm.map!==u.fc){u.fm.map=u.fc;u.bk=.13}else{u.fm.map=u.fo;u.bk=2+Math.random()*4}}}

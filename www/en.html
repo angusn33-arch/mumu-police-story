@@ -329,7 +329,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'2.17.0',date:'2026-12-31',time:'19:40',build:'131'};
+const VER={v:'2.18.0',date:'2026-12-31',time:'20:50',build:'132'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1015,7 +1015,7 @@ function resolve(c){
  else{reward=T.rw*.2;satc=-T.s/2;xp=Math.round(T.x*.3);d.crime=clamp(d.crime+1,0,100);S.stats.failed++;S.today.failed++}
  d.sat=clamp(d.sat+satc,0,100);earn(Math.round(reward));
  tmm.forEach(o=>{o.exp+=xp;o.fatigue+=ok?8:10;o.stress+=ok?2:8;o.morale+=ok?5:-6;if(ok&&Math.random()<.5){const k=T.o[c.choice][1];o.st[k]=Math.min(99,o.st[k]+1)}clampO(o)});
- addXP(xp);
+ addXP(xp);try{window.HQM&&HQM.mood&&HQM.mood(ok?'win':'fail')}catch(e){}
  S.reports.unshift({uid:c.uid,type:c.type,dist:c.dist,ok,reward:Math.round(reward),sat:Math.round(satc*10)/10,xp,team:tmm.map(o=>`${RANKS[o.rank]} ${o.name}`),choice:T.o[c.choice][0],p:Math.round(p*100),day:S.day,time:S.min,read:false,mumu:c.mumu});
  S.reports=S.reports.slice(0,30);
  c.phase='back';c.pt=25;c.ok=ok;
