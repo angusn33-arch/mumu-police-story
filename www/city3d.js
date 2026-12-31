@@ -276,8 +276,10 @@ function mkLQ(){const MX=260,mkI=(g,c,k,mat)=>{const m=IMk(g,mat||new THREE.Mesh
   bench:mkI(rbox(18,1.2,5,.5),0x8a5a34,.15),benchL:mkI(rbox(1,4.6,4,.3),0x3a3a3a,.3),cart:mkI(rbox(12,7,7,1),0xffffff,.1),umb:mkI(new THREE.ConeGeometry(9,3,12,1,true),0xffffff,.1),pole:mkI(new THREE.CylinderGeometry(.3,.3,12,6),0x444444,.1),
   gtr:mkI(rbox(3.2,4.4,1.2,.8),0xb8702a,.1),neck:mkI(new THREE.BoxGeometry(.7,5,.5),0x3a2410,.1),cam:mkI(rbox(2.4,1.6,1.4,.4),0x1a1a1a,.1),mat:mkI(new THREE.BoxGeometry(22,.3,16),0xffffff,.1),broom:mkI(new THREE.CylinderGeometry(.25,.25,13,5),0xb88a4a,.1),bristle:mkI(rbox(3.4,1.6,1.2,.4),0xd8c070,.1),paper:mkI(new THREE.BoxGeometry(1.8,2.4,.15),0xffffff,.2),case:mkI(rbox(6,1,2.4,.4),0x2a2a2a,.1),
   dbody:mkI(new THREE.CapsuleGeometry(1.5,2.8,4,10),0xffffff,1),dhead:mkI(new THREE.SphereGeometry(1.5,12,10),0xffffff,1),dsnout:mkI(new THREE.SphereGeometry(.8,10,8),0xffffff,1),dear:mkI(new THREE.SphereGeometry(.6,8,6),0xffffff,2),dleg:mkI(new THREE.CapsuleGeometry(.42,1.2,3,6),0xffffff,4),dtail:mkI(new THREE.CapsuleGeometry(.3,1.6,3,6),0xffffff,1),dnose:mkI(new THREE.SphereGeometry(.32,8,6),0x111111,1),
-  phone:mkI(rbox(1,1.8,.3,.15),0x1a1a1e,1)};
- Q.head.material.map=faceTex('#ffffff',false,true);Q.head.material.needsUpdate=true;Q.umb.material.side=THREE.DoubleSide;Q.dbody.geometry.rotateX(Math.PI/2);Q.dtail.geometry.rotateX(-.8);return Q}
+  phone:mkI(rbox(1,1.8,.3,.15),0x1a1a1e,1),door:mkI(rbox(4.6,8,.4,.3),0x9ac0dc,.2,new THREE.MeshStandardMaterial({color:0x9ac0dc,metalness:.5,roughness:.1,transparent:true,opacity:.55})),
+  pbody:mkI(new THREE.SphereGeometry(1.1,10,8),0xffffff,.5),phead:mkI(new THREE.SphereGeometry(.6,8,6),0x5a5e6a,.5),pwing:mkI(new THREE.BoxGeometry(1.8,.15,1),0x7a7e8a,1),
+  cbody:mkI(new THREE.CapsuleGeometry(1.4,2.4,4,10),0xffffff,.1),chead:mkI(new THREE.SphereGeometry(1.4,12,10),0xffffff,.1),cear:mkI(new THREE.ConeGeometry(.5,1,4),0xffffff,.1),ctail:mkI(new THREE.CapsuleGeometry(.3,2.6,3,6),0xffffff,.1)};
+ Q.head.material.map=faceTex('#ffffff',false,true);Q.head.material.needsUpdate=true;Q.umb.material.side=THREE.DoubleSide;Q.dbody.geometry.rotateX(Math.PI/2);Q.cbody.geometry.rotateZ(Math.PI/2);Q.pbody.geometry.scale(1.3,.9,1);Q.dtail.geometry.rotateX(-.8);return Q}
 
 // ===== incident scenes: police tape ring once a unit is on scene, flashing beacons; siren flares above patrol cars
 let SCN=null;
@@ -336,6 +338,23 @@ function drawLife(T){if(JOS)return;if(!LQ)LQ=mkLQ();const Q=LQ,FS=F.FS,cnt={};co
   for(let i=0;i<Math.min(6,st.wait||0);i++){let px=st.sx+(v?0:(i-1.5)*7),pz=st.sy+(v?(i-1.5)*7:0),pose=i%3===1?'phone':'stand',yw=face;
    if(bus&&i===0){const k2=Math.min(1,(4-bus.stopT)/2.5);if(k2>0){px+=(bus.x-px)*k2;pz+=(bus.y-pz)*k2;pose='walk';yw=Math.atan2(bus.x-st.sx,bus.y-st.sy);if(k2>.9)continue}}
    const sd=st.id*7+i;person(px,pz,yw,{shirt:['#e05a5a','#5a8ad0','#7ac05a','#e0c05a','#2a2a2a','#f2f2f2'][sd%6],skin:SKINS[sd%SKINS.length],hair:HAIRS[(sd*3)%HAIRS.length],pant:PANTS[(sd*5)%PANTS.length],pose,ph:t+i})}}
+
+ // shoppers: walk from the sidewalk to a shop door, auto doors slide open, go in, come back out later
+ {const SHX=/^(house|police|prison|factory|palace|swat|academy|school|hospital|phosp|fire)$/;let k=0;
+  for(const o of (F.BLD||[])){if(k>=18)break;if(SHX.test(o.kind||'')||o.w<26)continue;const cx=o.x+o.w/2,cz=o.y+o.h+.4;if(Math.hypot(cx-F.PL.x,cz-F.PL.y)>QR*.55)continue;k++;
+   const seed=((o.x*13+o.y*7)|0)%997,cyc=(t*.08+seed*.013)%1,sx=cx+((seed%5)-2)*9,sz=cz+20;let px,pz,pose='walk',yw,vis=true,open=0;
+   if(cyc<.3){const f=cyc/.3;px=sx+(cx-sx)*f;pz=sz+(cz+2-sz)*f;yw=Math.atan2(cx-sx,cz-sz)}else if(cyc<.36){px=cx;pz=cz+2;yw=Math.PI;open=1;if(cyc>.33)vis=false}
+   else if(cyc<.62){vis=false;open=0}else if(cyc<.68){px=cx;pz=cz+2;yw=0;open=1;vis=cyc>.64}else{const f=(cyc-.68)/.32;px=cx+(sx+14-cx)*f;pz=cz+2+(sz-cz-2)*f;yw=Math.atan2(sx+14-cx,sz-cz-2)}
+   const op=open?Math.min(1,open*2):0;P('door',cx-2.4-op*2.3,4.2,cz,0,0,1);P('door',cx+2.4+op*2.3,4.2,cz,0,0,1);P('mat',cx,.25,cz+3,0,0,.3,1,.25,'#3a3a44');
+   if(vis&&px!=null){const sd=seed;person(px,pz,yw,{shirt:['#e05a5a','#5a8ad0','#7ac05a','#e0c05a','#b05ad0','#f2f2f2'][sd%6],skin:SKINS[sd%SKINS.length],hair:HAIRS[(sd*3)%HAIRS.length],pant:PANTS[(sd*5)%PANTS.length],pose,ph:t+sd});if(cyc>.6)P('paper',px+Math.cos(yw)*3,7,pz-Math.sin(yw)*3,yw,0,1.6,1.4,1.2,['#e8402a','#2a8ae8','#f2f2f2'][sd%3])}}}
+ // pigeons pecking on plazas/sidewalks; scatter and fly up when the player walks close
+ {let k=0;for(const l of (F.FS.life||[])){if(k>=8)break;if(Math.hypot(l.x-F.PL.x,l.y-F.PL.y)>QR*.5)continue;k++;const bx=l.x+30,bz=l.y+18;const nd=Math.hypot(bx-F.PL.x,bz-F.PL.y),fly=Math.max(0,1-nd/45);
+  for(let i=0;i<6;i++){const a=i*1.1+l.ph*5,r=3+i*1.3,px=bx+Math.cos(a)*r,pz=bz+Math.sin(a)*r,peck=Math.max(0,Math.sin(t*6+i*2))*.5,fy=fly*(12+i*3+Math.sin(t*8+i)*2);
+   P('pbody',px,1.6+fy,pz,a,peck,1,1,1,['#8a8e9a','#6a6e7a','#a8acb4'][i%3]);P('phead',px+Math.cos(a)*1.3,2.6+fy-peck*1.4,pz-Math.sin(a)*1.3,a,0,1);if(fly>.2)for(const sd of [-1,1])P('pwing',px+Math.sin(a)*1.3*sd,2+fy,pz+Math.cos(a)*1.3*sd,a,Math.sin(t*30+i)*.9*sd,1)}}}
+ // cats lounging on benches / walls, tail swishing, occasional stretch
+ {let k=0;for(const l of (F.FS.life||[])){if(l.k!=='bench'&&l.k!=='smoke')continue;if(k>=5||Math.hypot(l.x-F.PL.x,l.y-F.PL.y)>QR*.5)continue;k++;const cx=l.x-16,cz=l.y+10,c=['#f0a040','#2a2420','#f4f0e8','#9a9aa0'][k%4],st=Math.max(0,Math.sin(t*.4+k))>.95;
+  P('cbody',cx,2.6,cz,l.ph,0,1,st?.8:1,st?1.25:1,c);P('chead',cx+Math.cos(l.ph)*3,4+(st?-.6:0),cz-Math.sin(l.ph)*3,l.ph,0,1,1,1,c);for(const sd of [-1,1])P('cear',cx+Math.cos(l.ph)*3+Math.sin(l.ph)*.8*sd,5.3,cz-Math.sin(l.ph)*3+Math.cos(l.ph)*.8*sd,l.ph,0,1,1,1,c);
+  P('ctail',cx-Math.cos(l.ph)*3,3.6,cz+Math.sin(l.ph)*3,l.ph+Math.sin(t*2+k)*.7,-.6,1,1,1,c)}}
  for(const d of DOGQ)dog(d[0],d[1],d[2],d[3],d[4]);for(const q of PHQ)P('phone',q[0],q[1],q[2],q[3],0,1);
  for(const k in Q){const m=Q[k];m.count=Math.min(cnt[k]||0,m.instanceMatrix.count);m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
 function syncPeds(px,py,T){if(!PX)pedInit();pedBody.count=pedHead.count=pedLeg.count=0;const FS=F.FS;let n=0,nl=0,na=0,nb=0,ne=0,nu=0,nc=0,nm=0,ndg=0;DOGQ.length=0;PHQ.length=0;tmp.rotation.order='YXZ';
