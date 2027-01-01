@@ -119,7 +119,8 @@ button:active,.btn:active{transform:scale(.9) translateY(2px)!important;filter:b
 .badge,.dot,[class*=badge]{animation:cuteBob 1.6s ease-in-out infinite}
 #hud .pill,.pill{border-radius:999px!important}
 #nyb{border-radius:999px!important}
-</style></head>
+</style><style id="landscape">@media (orientation:landscape) and (max-height:560px){#fbtns{grid-template-columns:repeat(6,50px)!important;gap:4px!important}#fbtns button{min-height:42px!important;font-size:11px!important;padding:2px!important}#fbtns button::before{font-size:16px!important}#ftoasts{bottom:auto!important;top:calc(46px + env(safe-area-inset-top))!important;width:min(44%,380px)!important}#fbig{width:auto!important;height:min(58vh,260px)!important;display:block;margin:0 auto}#fver{font-size:9.5px!important}}</style>
+</head>
 <body>
 <div id="app">
 <style>
@@ -339,7 +340,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'2.27.0',date:'2027-01-02',time:'01:20',build:'141'};
+const VER={v:'2.28.0',date:'2027-01-02',time:'04:50',build:'142'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1095,6 +1096,23 @@ const EQP=[
  {id:'speedcam',i:'📸',n:'Speed Enforcement Camera',c:3500,d:'Fine income +250 daily',daily:250},
  {id:'breath',i:'🧪',n:'Breathalyzer',c:800,d:'DUI income +15%, traffic cases +2%',f:{traffic:.02},dui:.15},
  {id:'speedgun',i:'🔦',n:'Speed Gun',c:900,d:'Speeding fine income +15%',speed:.15}];
+const EQI={
+radio:'<rect x="15" y="12" width="18" height="28" rx="4" fill="#2b2f3a"/><rect x="28" y="4" width="3" height="10" rx="1.5" fill="#2b2f3a"/><rect x="18" y="16" width="12" height="8" rx="1.5" fill="#7fe0a0"/><circle cx="20" cy="30" r="2" fill="#f5c518"/><circle cx="28" cy="30" r="2" fill="#ef5350"/><rect x="18" y="35" width="12" height="2" rx="1" fill="#555c6e"/>',
+cuffs:'<circle cx="16" cy="28" r="8" fill="none" stroke="#c9d1dc" stroke-width="4"/><circle cx="32" cy="28" r="8" fill="none" stroke="#c9d1dc" stroke-width="4"/><rect x="21" y="18" width="6" height="4" rx="2" fill="#9aa4b2"/><circle cx="16" cy="28" r="8" fill="none" stroke="#fff" stroke-width="1" opacity=".5"/>',
+taser:'<path d="M8 20h24l6 4v4H22l-3 10h-7l2-10H8z" fill="#f5c518" stroke="#3a3000" stroke-width="1.5"/><path d="M38 14l-4 8h4l-4 8" fill="none" stroke="#6ad0ff" stroke-width="2.5" stroke-linejoin="round"/>',
+pistol:'<path d="M7 17h30v7H20l-2 14h-8l2-14H7z" fill="#3a3f4c"/><rect x="30" y="19" width="10" height="3" fill="#6a7080"/><rect x="7" y="17" width="30" height="2" fill="#8a91a3"/><circle cx="14" cy="30" r="1.5" fill="#f5c518"/>',
+bodycam:'<rect x="12" y="10" width="24" height="28" rx="5" fill="#1d2230"/><circle cx="24" cy="22" r="7" fill="#3a5a8a"/><circle cx="24" cy="22" r="3.5" fill="#0b1020"/><circle cx="26" cy="20" r="1.2" fill="#fff"/><circle cx="31" cy="14" r="2" fill="#ef5350"/><rect x="16" y="32" width="16" height="3" rx="1.5" fill="#f5c518"/>',
+kit:'<rect x="8" y="16" width="32" height="22" rx="4" fill="#d9a441"/><rect x="18" y="10" width="12" height="7" rx="2" fill="none" stroke="#7a5a1a" stroke-width="3"/><rect x="8" y="24" width="32" height="3" fill="#7a5a1a"/><rect x="21" y="22" width="6" height="7" rx="1" fill="#f5e6b0"/>',
+finger:'<g fill="none" stroke="#7ad0ff" stroke-width="2.4" stroke-linecap="round"><path d="M14 30c0-8 4-14 10-14s10 6 10 14"/><path d="M18 34c0-10 2-14 6-14s6 4 6 14"/><path d="M22 38c0-8 0-14 2-14s2 6 2 14"/><path d="M10 26c1-10 7-16 14-16s13 6 14 16"/></g>',
+drone:'<rect x="18" y="20" width="12" height="8" rx="3" fill="#e6ebf2"/><g stroke="#8a93a6" stroke-width="2.5"><path d="M18 22l-8-6M30 22l8-6M18 26l-8 6M30 26l8 6"/></g><g fill="#6ad0ff" opacity=".85"><ellipse cx="10" cy="16" rx="6" ry="2"/><ellipse cx="38" cy="16" rx="6" ry="2"/><ellipse cx="10" cy="32" rx="6" ry="2"/><ellipse cx="38" cy="32" rx="6" ry="2"/></g><circle cx="24" cy="29" r="2.2" fill="#1d2230"/>',
+dashcam:'<rect x="8" y="14" width="26" height="18" rx="4" fill="#20263a"/><circle cx="21" cy="23" r="6" fill="#3a5a8a"/><circle cx="21" cy="23" r="3" fill="#0b1020"/><path d="M34 18l7-4v18l-7-4z" fill="#20263a"/><circle cx="12" cy="17" r="1.5" fill="#ef5350"/><rect x="18" y="32" width="6" height="6" fill="#555c6e"/>',
+camera:'<rect x="7" y="16" width="34" height="22" rx="4" fill="#2b3142"/><rect x="15" y="11" width="10" height="6" rx="2" fill="#2b3142"/><circle cx="24" cy="27" r="8" fill="#c9d1dc"/><circle cx="24" cy="27" r="5" fill="#1a2a4a"/><circle cx="35" cy="20" r="1.8" fill="#f5c518"/>',
+barricade:'<rect x="6" y="16" width="36" height="9" rx="2" fill="#fff"/><g fill="#ef5350"><path d="M8 16h6l-5 9H6z"/><path d="M19 16h6l-5 9h-6z"/><path d="M30 16h6l-5 9h-6z"/><path d="M41 16h1v9h-6z"/></g><rect x="10" y="25" width="3" height="14" fill="#6a7080"/><rect x="35" y="25" width="3" height="14" fill="#6a7080"/><circle cx="12" cy="13" r="2.5" fill="#f5c518"/><circle cx="36" cy="13" r="2.5" fill="#f5c518"/>',
+spike:'<rect x="6" y="28" width="36" height="6" rx="2" fill="#3a3f4c"/><g fill="#c9d1dc"><path d="M8 28l3-9 3 9z"/><path d="M15 28l3-9 3 9z"/><path d="M22 28l3-9 3 9z"/><path d="M29 28l3-9 3 9z"/><path d="M36 28l3-9 3 9z"/></g><rect x="6" y="34" width="36" height="2" fill="#f5c518"/>',
+speedcam:'<rect x="22" y="22" width="4" height="20" fill="#8a93a6"/><rect x="10" y="10" width="28" height="14" rx="3" fill="#f5f5f5" stroke="#3a3f4c" stroke-width="2"/><circle cx="18" cy="17" r="4" fill="#1a2a4a"/><rect x="25" y="14" width="10" height="6" rx="1" fill="#ef5350"/>',
+breath:'<rect x="15" y="8" width="16" height="32" rx="5" fill="#eef2f7" stroke="#3a3f4c" stroke-width="2"/><rect x="18" y="12" width="10" height="8" rx="1.5" fill="#123a2a"/><text x="23" y="19" font-size="6" font-family="monospace" text-anchor="middle" fill="#7fe0a0">0.03</text><circle cx="23" cy="28" r="3" fill="#ef5350"/><rect x="21" y="3" width="4" height="6" rx="1" fill="#6ad0ff"/>',
+speedgun:'<path d="M8 14h22a4 4 0 0 1 4 4v6H8z" fill="#2b3142"/><circle cx="34" cy="19" r="5" fill="#3a5a8a"/><path d="M14 24h8l-2 14h-7z" fill="#2b3142"/><rect x="11" y="17" width="12" height="4" rx="1" fill="#f5c518"/><path d="M40 13l4-3M41 19h4M40 25l4 3" stroke="#ef5350" stroke-width="2" stroke-linecap="round"/>'};
+function eqIcon(e,sz){const p=EQI[e.id];if(!p)return e.i;return `<svg class="eqi" width="${sz||40}" height="${sz||40}" viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="11" fill="#17224a" stroke="#f5c518" stroke-width="1.5"/>${p}</svg>`}
 const VUP=[{lv:1,n:'Basic Patrol Car',c:0,d:'Base performance'},{lv:2,n:'Performance Tune',c:4000,d:'Speed & durability +10%, success +1%'},{lv:3,n:'Equipment Pack',c:12000,d:'Dashcam & bodycam link, speed +18%, success +2%'},{lv:4,n:'Special Patrol Car',c:30000,d:'Pursuit & ops support, speed +28%, success +4%'}];
 
 /* ===== police academy & police hospital ===== */
@@ -1135,7 +1153,7 @@ function eqRw(){let m=1;if(eqOwn('camera'))m+=.08;return m}
 function eqDaily(){let n=0;for(const e of EQP)if(eqOwn(e.id)&&e.daily)n+=e.daily;if(n){earn(n);toast(`📸 Speed camera fine income +${fmt(n)}`,'good')}}
 function armoryHTML(){S.eq=S.eq||{};const vl=S.vlv||1,nx=VUP[vl];return `<div id="armB" class="cd" style="margin-top:10px"><h4>🧰 Armory · Vehicle Shop</h4>
  <div class="pick" style="background:rgba(120,170,255,.12);border:2px solid #6a9aff;border-radius:14px;padding:8px"><span style="flex:1"><b>🚓 Patrol Car Lv.${vl} — ${VUP[vl-1].n}</b><br><small class="mut">${VUP[vl-1].d}</small>${nx?`<br><small>Next: Lv.${nx.lv} ${nx.n} — ${nx.d}</small>`:''}</span>${nx?`<button class="btn pri" data-a="vup" ${S.budget<nx.c?'disabled':''}>⬆ ${fmt(nx.c)}</button>`:'<span class="tag">Max grade ✨</span>'}</div>
- <div class="eqg" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px">${EQP.map(e=>{const own=eqOwn(e.id);return `<button class="opt" data-a="eqbuy" data-v="${e.id}" ${own||S.budget<e.c?'disabled':''} style="${own?'border:2px solid #6ad08a;background:rgba(106,208,138,.12)':''}"><b style="font-size:22px">${e.i}</b> <b>${e.n}</b><small>${e.d}</small><small>${own?'✅ Issued':'💰 '+fmt(e.c)}</small></button>`}).join('')}</div></div>`}
+ <div class="eqg" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px">${EQP.map(e=>{const own=eqOwn(e.id);return `<button class="opt" data-a="eqbuy" data-v="${e.id}" ${own||S.budget<e.c?'disabled':''} style="${own?'border:2px solid #6ad08a;background:rgba(106,208,138,.12)':''}"><span style="display:flex;align-items:center;gap:8px">${eqIcon(e,40)}<b>${e.n}</b></span><small>${e.d}</small><small>${own?'✅ Issued':'💰 '+fmt(e.c)}</small></button>`}).join('')}</div></div>`}
 function eqBuy(id){const e=EQP.find(x=>x.id===id);S.eq=S.eq||{};if(!e||S.eq[id]||S.budget<e.c)return;S.budget-=e.c;S.eq[id]=1;sfx('buy');toast(`${e.i} ${e.n} issued!`,'good');try{window.HQM&&HQM.mood&&HQM.mood('win')}catch(x){}save();fillSheet()}
 function vUp(){const vl=S.vlv||1,nx=VUP[vl];if(!nx||S.budget<nx.c)return;S.budget-=nx.c;S.vlv=nx.lv;sfx('fanfare');toast(`🚓 Patrol Car Lv.${nx.lv} ${nx.n} upgrade!`,'good');save();fillSheet()}
 

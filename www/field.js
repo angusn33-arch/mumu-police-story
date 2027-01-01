@@ -4075,7 +4075,7 @@ function minimap(){
  x.fillStyle='#fff';x.save();x.translate(c.width/2,c.height/2);x.rotate(PL.car?PL.car.ang:PL.ang);x.beginPath();x.moveTo(0,-5);x.lineTo(4,4);x.lineTo(-4,4);x.closePath();x.fill();x.restore();
 }
 function bigMap(){
- show(`<h3 class="dh">도시 지도</h3><p class="mut">원하는 곳을 누르면 GPS 목적지로 지정돼요. 노란 점 = 신고, 빨강 = 수배 차량, 주황 = 음주단속 지점.</p><canvas id="fbig" width="348" height="348" style="width:100%;image-rendering:pixelated;border-radius:6px;touch-action:none"></canvas><div class="row">${opt('wpclear','목적지 해제')}${opt('close','닫기')}</div>`);
+ show(`<h3 class="dh">도시 지도</h3><p class="mut">원하는 곳을 누르면 GPS 목적지로 지정돼요. 노란 점 = 신고, 빨강 = 수배 차량, 주황 = 음주단속 지점.</p><canvas id="fbig" width="348" height="348" style="width:100%;image-rendering:pixelated;border-radius:6px;touch-action:none"></canvas><div class="row">${opt('wp-stn','🏢 경찰서')}${window.__INST&&window.__INST.acad?opt('wp-acad','🏫 경찰교육원'):''}${window.__INST&&window.__INST.hosp?opt('wp-hosp','🏥 경찰병원'):''}</div><div class="row">${opt('wpclear','목적지 해제')}${opt('close','닫기')}</div>`);
  FS.proc={kind:'map'};
  const c=$('fbig'),x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(MMc,0,0,348,348);const s=348/MPX;
  x.font='bold 11px "Noto Sans KR",sans-serif';x.textAlign='center';
@@ -4083,7 +4083,7 @@ function bigMap(){
  const dot=(wx,wy,col,r)=>{x.fillStyle=col;x.fillRect(wx*s-r,wy*s-r,r*2,r*2)};
  for(const k of FS.calls)if(k.type!=='bolo')dot(k.x,k.y,'#f5c518',4);if(FS.suspect)dot(FS.suspect.x,FS.suspect.y,'#ef5350',4);if(FS.waypoint)dot(FS.waypoint.x,FS.waypoint.y,'#4ab0d9',4);
  if(FS.cp)dot(FS.cp.axis==='v'?FS.cp.road*BW+80:FS.cp.pos,FS.cp.axis==='v'?FS.cp.pos:FS.cp.road*BW+80,'#f07a24',4);for(const c of FS.cps||[]){const [x,y]=cpCenter(c);dot(x,y,'#f0b424',4)}
- dot(PL.x,PL.y,'#fff',4);
+ dot(PL.x,PL.y,'#fff',4);{const I=window.__INST;x.font='16px sans-serif';if(I&&I.acad)x.fillText('🏫',I.acad.position.x*s,I.acad.position.z*s+6);if(I&&I.hosp)x.fillText('🏥',I.hosp.position.x*s,I.hosp.position.z*s+6)}
  c.addEventListener('click',e=>{const r=c.getBoundingClientRect(),wx=(e.clientX-r.left)/r.width*MPX,wy=(e.clientY-r.top)/r.height*MPX;FS.waypoint={x:wx,y:wy,label:'목적지'};FS.target=FS.waypoint;FS.proc=null;M.RT.lock=false;M.closeModal();if(apGo(wx,wy))ftoast(`${dname(distAt(wx,wy))}(으)로 ${PL.car?'자동 운전':'이동'} 시작`)});
 }
 function cmdPanel(){const r=prank(),A=AS(),f=F0(),nx=PTH[r+1],od=(FS.order&&FS.order.k)||'follow';
@@ -4147,6 +4147,7 @@ const css=document.createElement('style');css.textContent=`
 #fAD[hidden]{display:none}
 #fbtns button.duty{background:#1d5a2c;border-color:#3ccf6a}
 #fver{position:absolute;left:0;right:0;bottom:0;font-size:13px;color:#8d97bd;text-align:center;padding:2px 6px env(safe-area-inset-bottom);background:rgba(7,11,26,.8)}
+@media (orientation:landscape) and (max-height:560px){#fhud{padding:calc(3px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 3px calc(8px + env(safe-area-inset-left));gap:4px}#fhud .chip{min-height:24px;font-size:13px;padding:2px 8px}#fmis{top:calc(44px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));max-width:min(32%,280px);font-size:12px;padding:4px 6px}#fmm{top:calc(44px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:92px;height:92px}#fzm{top:calc(140px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right))}#fzm button{width:44px;height:30px;font-size:17px}#fbtns{grid-template-columns:repeat(6,48px);gap:4px;bottom:calc(18px + env(safe-area-inset-bottom));right:calc(8px + env(safe-area-inset-right))}#fbtns button{min-height:40px;font-size:11px;padding:2px}#fjoy{width:108px;height:108px;left:calc(16px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom))}#fknob{left:29px;top:29px}#ftoasts{bottom:calc(20px + env(safe-area-inset-bottom));width:min(40%,360px)}#fver{font-size:10px;padding:0 6px}#fdist{top:52px}}
 .fsb{background:var(--y);color:#1b1400;border-radius:6px;padding:4px 10px;min-height:32px;font-family:'Do Hyeon';font-size:16px}
 `;document.head.appendChild(css);
 const F=document.createElement('div');F.id='field';F.hidden=true;F.innerHTML=`
@@ -4181,7 +4182,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
 function fxh(v){
  if(FS.rtP&&v==='close'&&!$('fCase').hidden){FS.proc=null;$('fCase').hidden=true;$('fCase').innerHTML='';FS.rtP=null;return}
  const P=FS.proc;
- if(P&&P.kind==='map'){if(v==='wpclear'){FS.waypoint=null;FS.target=FS.calls.find(c=>c.type!=='bolo')||null}FS.proc=null;M.RT.lock=false;M.closeModal();return}
+ if(P&&P.kind==='map'){const I=window.__INST,QD={'wp-stn':[STN.x+96,STN.y+150,'경찰서'],'wp-acad':I&&I.acad&&[I.acad.position.x,I.acad.position.z+70,'경찰교육원'],'wp-hosp':I&&I.hosp&&[I.hosp.position.x,I.hosp.position.z+50,'경찰병원']};if(QD[v]){const [wx,wy,lb]=QD[v];FS.waypoint={x:wx,y:wy,label:lb};FS.target=FS.waypoint;FS.proc=null;M.RT.lock=false;M.closeModal();if(apGo(wx,wy))ftoast(`${lb}(으)로 ${PL.car?'자동 운전':'이동'} 시작`);else ftoast(`📍 ${lb} GPS 설정`);return}if(v==='wpclear'){FS.waypoint=null;FS.target=FS.calls.find(c=>c.type!=='bolo')||null}FS.proc=null;M.RT.lock=false;M.closeModal();return}
  if(v==='bike'){FS.proc=null;M.RT.lock=false;M.closeModal();bikeDeploy();return}
  if(v==='unit'){FS.proc=null;M.RT.lock=false;M.closeModal();later(.2,unitMenu);return}
  if(v==='cctv'){FS.proc=null;M.RT.lock=false;M.closeModal();later(.2,cctvPanel);return}

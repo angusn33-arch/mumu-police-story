@@ -1074,7 +1074,7 @@
 "경찰관 부상! 경찰병원으로 이송": "officer injured! Transporting to the police hospital",
 "경찰관 치료 끝 — 복귀": "officer treated — back on duty",
 "경찰관 치료 완료, 현장 복귀합니다.": "officer treated and returning to duty.",
-"경찰병원": "Police Hosp.",
+"경찰병원": "Police Hospital",
 "도주 용의자": "fleeing suspect",
 "무무 1호 부상! 무무 1호 부상! 경찰병원 긴급 이송!": "Mumu 1 is down! Mumu 1 is down! Rush to the police hospital!",
 "무무 1호, 동료 경찰관 부상! 구급차 요청, 무무 경찰병원 이송 바람.": "Mumu 1, officer injured! Request ambulance to Mumu Police Hospital.",
@@ -2957,5 +2957,10 @@
 "🐶 무무 경찰관으로 변신! 다시 불러옵니다…": "🐶 Transforming into Officer Mumu! Reloading…",
 "🐶 주인공": "🐶 Hero",
 "👮 경찰관": "👮 Officer",
-"👮 경찰관으로 변경! 다시 불러옵니다…": "👮 Switched to human officer! Reloading…"
+"👮 경찰관으로 변경! 다시 불러옵니다…": "👮 Switched to human officer! Reloading…",
+"🏢 경찰서": "🏢 Station",
+"🏫 경찰교육원": "🏫 Police Academy",
+"경찰서": "Police station",
+"경찰교육원": "Police Academy",
+"GPS 설정": "GPS set"
 }

@@ -1,3 +1,8 @@
+## v2.28.0 (build 142) — 2027-01-02
+- 📱 Landscape field HUD: compact top bar, 6-column action grid, smaller minimap/joystick, toasts moved to top, map fits screen
+- 🗺 City map quick destinations: Station / Police Academy / Police Hospital (GPS + auto-drive), academy/hospital markers on map
+- 🧰 Original SVG icons for all 15 armory equipment items (replacing emoji)
+
 ## v2.27.0 (build 141) — 2027-01-02
 - 🐶 Playable hero Mumu: dog-head police avatar (white fluffy head, floppy ears, snout, tongue, cheeks, tail, '무무' name tag); Settings → 주인공 toggle
 - 🏫 Police Academy 3D (main hall, blue roof, running track, hurdles, flag, jogging cadets) and 🏥 Police Hospital 3D (blue cross, helipad, ambulance) appear in the city when built
