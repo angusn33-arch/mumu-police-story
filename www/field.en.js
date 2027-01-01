@@ -1567,7 +1567,7 @@ function carHits(c,x,y,a){if(c.vt==='heli')return false;const fx=Math.sin(a),fy=
  for(const [u,w] of [[hl,hw],[hl,-hw],[-hl,hw],[-hl,-hw],[0,hw],[0,-hw]])if(solid(x+fx*u+rx2*w,y+fy*u+ry2*w))return true;return false}
 function drive(c,dt,ix,iy){
  const a=c.ang,fx=Math.sin(a),fy=-Math.cos(a),rxa=Math.cos(a),rya=Math.sin(a);
- let v=c.vx*fx+c.vy*fy,lat=c.vx*rxa+c.vy*rya;const thr=-iy,wx=S().weather,VP=VTP[c.vt]||VTP.sedan,snow=wx==='Snow'&&!(VP.snow&&Math.random()<.5),wet=wx==='Rain',MAX=(c.siren?240:195)*(snow?.8:1)*(c===PL.car&&GR('car')?1.15:1)*(c===PL.car&&(S().items||{}).car?1.2:1)*VP.max;
+ let v=c.vx*fx+c.vy*fy,lat=c.vx*rxa+c.vy*rya;const thr=-iy,wx=S().weather,VP=VTP[c.vt]||VTP.sedan,snow=wx==='Snow'&&!(VP.snow&&Math.random()<.5),wet=wx==='Rain',MAX=(c.siren?240:195)*(snow?.8:1)*(c===PL.car&&c.vt!=='heli'?[1,1,1.1,1.18,1.28][S().vlv||1]:1)*(c===PL.car&&GR('car')?1.15:1)*(c===PL.car&&(S().items||{}).car?1.2:1)*VP.max;
  if(thr>.1){if(v<-5)v+=thr*320*dt;else v+=thr*(snow?105:150)*(c===PL.car&&GR('car')?1.15:1)*(c===PL.car&&(S().items||{}).car?1.2:1)*VP.acc*dt*(1-Math.max(0,v)/MAX*.55)}
  else if(thr<-.1){if(v>5)v+=thr*(snow?170:wet?260:330)*dt;else v+=thr*90*dt}
  else v-=Math.sign(v)*Math.min(Math.abs(v),50*dt);

@@ -339,7 +339,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'2.23.0',date:'2027-01-01',time:'11:00',build:'137'};
+const VER={v:'2.24.0',date:'2027-01-01',time:'12:40',build:'138'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1013,7 +1013,7 @@ function successP(c){
  const avg=k=>tmm.reduce((s,o)=>s+(o[k]!==undefined?o[k]:o.st[k]),0)/n;
  let p=.3+avg(opt[1])/160+opt[2]*.2+(S.fac[T.f]||0)*.05+(S.fac.forensic||0)*.03-T.d*.06+avg('morale')/600-avg('fatigue')/400;
  if(tmm.length<T.need)p-=.12*(T.need-tmm.length);
- p+=Math.min(.08,teamBond(tmm)/900)+Math.max(-.04,(avg('aff')-50)/1200);
+ p+=Math.min(.08,teamBond(tmm)/900)+Math.max(-.04,(avg('aff')-50)/1200);try{p+=eqBonus(c,T)}catch(e){}
  if(c.mumu&&T.mumu)p+=.12+.05*S.mumu.lv;
  if(S.res.kit)p+=.08;if(S.res.drone&&(T.mumu||c.type==='disaster'))p+=.15;
  if(T.f&&!S.fac[T.f]&&T.f!=='civil')p-=.12;
@@ -1022,11 +1022,11 @@ function successP(c){
 function resolve(c){
  const T=CT[c.type],d=distOf(c.dist),p=successP(c),ok=Math.random()<p,tmm=c.team.map(offById).filter(Boolean);
  let reward=0,satc=0,xp=0;
- if(ok){reward=T.rw*(1+.05*(S.fac.evidence||0))*((S.fac.cell&&(c.type==='theft'||c.type==='fraud'))?1.15:1);satc=T.s*(S.res.kind?1.2:1);xp=T.x;
+ if(ok){reward=T.rw*(1+.05*(S.fac.evidence||0))*((S.fac.cell&&(c.type==='theft'||c.type==='fraud'))?1.15:1);satc=T.s*(S.res.kind?1.2:1)+(eqOwn('bodycam')?1:0);reward*=eqRw();xp=T.x;
   d.crime=clamp(d.crime-3,0,100);S.stats.solved++;S.today.solved++;if(c.mumu)S.mumu.exp+=20;}
  else{reward=T.rw*.2;satc=-T.s/2;xp=Math.round(T.x*.3);d.crime=clamp(d.crime+1,0,100);S.stats.failed++;S.today.failed++}
  d.sat=clamp(d.sat+satc,0,100);earn(Math.round(reward));
- bondUp(tmm,ok);if(!ok&&T.d>=2)coldAdd(c,'fail');
+ bondUp(tmm,ok);if(!ok&&T.d>=2)coldAdd(c,'fail');try{injure(tmm,T,ok)}catch(e){}
  tmm.forEach(o=>{o.exp+=xp;o.fatigue+=ok?8:10;o.stress+=ok?2:8;o.morale+=ok?5:-6;if(ok&&Math.random()<.5){const k=T.o[c.choice][1];o.st[k]=Math.min(99,o.st[k]+1)}clampO(o)});
  addXP(xp);try{window.HQM&&HQM.mood&&HQM.mood(ok?'win':'fail')}catch(e){}
  S.reports.unshift({uid:c.uid,type:c.type,dist:c.dist,ok,reward:Math.round(reward),sat:Math.round(satc*10)/10,xp,team:tmm.map(o=>`${RANKS[o.rank]} ${o.name}`),choice:T.o[c.choice][0],p:Math.round(p*100),day:S.day,time:S.min,read:false,mumu:c.mumu});
@@ -1037,7 +1037,7 @@ function resolve(c){
 }
 function arrive(c){
  if(c.phase==='gone')return;
- c.team.forEach(id=>{const o=offById(id);if(!o)return;o.busy=null;o.state=o.fatigue>85&&S.fac.lounge?'rest':'work';o.x=14.5;o.y=14.2;o.path=[];if(c.ok)o.happy=8;goPost(o)});
+ c.team.forEach(id=>{const o=offById(id);if(!o)return;o.busy=o.inj>0?'hosp':null;o.state=o.inj>0||o.fatigue>85&&S.fac.lounge?'rest':'work';o.x=14.5;o.y=14.2;o.path=[];if(c.ok)o.happy=8;goPost(o)});
  if(c.mumu){S.mumu.busy=null;RT.mumu.x=14;RT.mumu.y=14.4;RT.mumu.path=[]}
  RT.cars=RT.cars.filter(k=>k.uid!==c.uid);
  c.phase='gone';sfx('door');
@@ -1052,7 +1052,7 @@ function stepOff(o,gm){
  else if(o.state==='work'&&!o.busy){o.fatigue+=hr*.8;o.stress+=hr*.15*(o.fac?1:.3);if(o.fatigue>88&&S.fac.lounge){o.state='rest';goPost(o)}}
  clampO(o);
 }
-function endDay(){try{coldTips()}catch(e){}S.story=S.story||{};S.story.due=1;
+function endDay(){try{coldTips()}catch(e){}try{acadDay();hospDay()}catch(e){console.error(e)}try{eqDaily()}catch(e){}S.story=S.story||{};S.story.due=1;
  const grant=Math.round((400+S.stage*260+S.sat*6)*(1+.08*(S.fac.chief||0)));
  const sal=S.off.reduce((a,o)=>a+PAY[o.rank],0);
  const upk=Math.round(FAC.reduce((a,f)=>a+(S.fac[f.id]?f.u*S.fac[f.id]:0),0)*(S.res.eco?.85:1));
@@ -1077,6 +1077,60 @@ function endDay(){try{coldTips()}catch(e){}S.story=S.story||{};S.story.due=1;
 /* ================= UI ================= */
 
 /* ===== officer affinity, talks, promotion ceremony, cold cases, story events ===== */
+
+/* ===== equipment armory & vehicle upgrades ===== */
+const EQP=[
+ {id:'radio',i:'📻',n:'디지털 무전기',c:800,d:'모든 사건 성공률 +2%, 출동 지령 빨라짐',all:.02},
+ {id:'cuffs',i:'⛓',n:'신형 수갑',c:600,d:'형사과 사건(절도·실종) 성공률 +4%',f:{detective:.04}},
+ {id:'taser',i:'⚡',n:'테이저건 보급',c:1500,d:'난이도 3 이상 위험 사건 성공률 +4%, 부상 위험 ↓',hard:.04},
+ {id:'pistol',i:'🔫',n:'비살상 권총',c:2500,d:'난이도 4 이상 중대 사건 성공률 +5%',vhard:.05},
+ {id:'bodycam',i:'📹',n:'바디캠',c:1200,d:'사건 해결 시 지역 만족도 +1, 민원 감소',sat:1},
+ {id:'kit',i:'🧰',n:'증거 수집 키트',c:1000,d:'수사과 사건(사기·피싱) 성공률 +4%',f:{investigation:.04}},
+ {id:'finger',i:'🖐',n:'지문 채취기',c:1800,d:'장기 미제 재수사 성공률 +10%',cold:.1},
+ {id:'drone',i:'🛸',n:'수색 드론',c:3000,d:'실종·길 잃은 어린이 사건 +8%',ids:['missing','child'],idp:.08},
+ {id:'dashcam',i:'🎥',n:'차량 블랙박스',c:900,d:'교통과 사건 성공률 +4%',f:{traffic:.04}},
+ {id:'camera',i:'📷',n:'현장 카메라',c:1100,d:'사건 해결 보상 +8%',rw:.08},
+ {id:'barricade',i:'🚧',n:'차단봉·바리케이드',c:700,d:'교통 통제 사건 +6%',ids:['control'],idp:.06},
+ {id:'spike',i:'⛔',n:'스파이크 매트',c:2000,d:'추격·도주 차량 사건 +8%, 현장 추격 차량 정지',hard:.02,chase:1},
+ {id:'speedcam',i:'📸',n:'무인 단속 카메라',c:3500,d:'매일 과태료 수입 +250',daily:250},
+ {id:'breath',i:'🧪',n:'음주측정기',c:800,d:'음주 단속 수입 +15%, 교통 사건 +2%',f:{traffic:.02},dui:.15},
+ {id:'speedgun',i:'🔦',n:'속도측정기',c:900,d:'과속 단속 수입 +15%',speed:.15}];
+const VUP=[{lv:1,n:'기본 순찰차',c:0,d:'기본 성능'},{lv:2,n:'성능 강화',c:4000,d:'속도·내구 +10%, 출동 성공률 +1%'},{lv:3,n:'장비 확장',c:12000,d:'블랙박스·바디캠 연동, 속도 +18%, 성공률 +2%'},{lv:4,n:'특수 순찰차',c:30000,d:'추적·작전 지원, 속도 +28%, 성공률 +4%'}];
+
+/* ===== police academy & police hospital ===== */
+const TRACK={det:['🕵 형사','invest',{invest:12,judge:6}],traf:['🚦 교통','drive',{drive:12,civic:6}],inv:['🔎 수사','invest',{invest:10,judge:8}],cyber:['💻 사이버','judge',{judge:12,invest:6}],csi:['🧪 과학수사','observe',{observe:12,invest:6}],swat:['🛡 특공','stamina',{stamina:14,judge:4}]};
+function acadCap(){return 2+(S.acad?S.acad.lv:0)}
+function acadHTML(){const A=S.acad;if(!A||!A.lv)return `<div class="cd" style="margin-top:12px"><h4>🎓 경찰교육원</h4><p>신임 순경을 직접 양성합니다. 교육 과정(형사·교통·수사·사이버·과학수사·특공)에 따라 특기와 능력치가 다른 졸업생이 나오고, 우리 서에 배치하거나 다른 관서에 파견할 수 있어요.</p><div class="row">${S.stage>=1?`<button class="btn pri" data-a="acb" ${S.budget<8000?'disabled':''}>교육원 설립 ${fmt(8000)}</button>`:'<span class="tag">파출소 단계에서 열림</span>'}</div></div>`;
+ const days=Math.max(1,3-A.lv*.4).toFixed(1);return `<div class="cd" style="margin-top:12px"><h4>🎓 경찰교육원 Lv.${A.lv} <small class="mut">정원 ${A.cad.length}/${acadCap()} · 교육 ${days}일 · 졸업 ${A.grad||0}명</small></h4>
+ ${A.cad.length?A.cad.map(k=>`<div class="pick"><span style="flex:1">👮 ${esc(k.name)} <small class="tag">${TRACK[k.tr][0]}</small><br><small class="mut">교육 ${Math.max(0,k.d).toFixed(1)}일 남음</small></span><span class="bar" style="width:80px"><span style="width:${Math.round((1-k.d/k.d0)*100)}%"></span></span></div>`).join(''):'<p class="mut">교육 중인 교육생이 없습니다.</p>'}
+ ${(A.done||[]).map((o,i)=>`<div class="pick" style="background:rgba(255,200,80,.14);border:2px solid #ffc850;border-radius:12px"><span style="flex:1">🎓 졸업생 <b>${esc(o.name)}</b> <small class="tag">${TRACK[o.tr][0]}</small><br><small class="mut">${STATN[o.spec]} ${o.st[o.spec]} · 체력 ${o.st.stamina}</small></span><button class="btn pri" data-a="acgr" data-i="${i}" data-v="here" ${S.off.length>=STAGES[S.stage][2]?'disabled':''}>우리 서 배치</button><button class="btn" data-a="acgr" data-i="${i}" data-v="send">타 관서 파견 +${fmt(1200+A.lv*300)}</button></div>`).join('')}
+ <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${Object.keys(TRACK).map(k=>`<button class="btn" data-a="acen" data-v="${k}" ${A.cad.length>=acadCap()||S.budget<600?'disabled':''}>${TRACK[k][0]} 입교 600</button>`).join('')}${A.lv<5?`<button class="btn" data-a="acu" ${S.budget<acadUpC()?'disabled':''}>⬆ Lv.${A.lv+1} ${fmt(acadUpC())}</button>`:''}</div></div>`}
+function acadUpC(){return Math.round(6000*Math.pow(1.8,(S.acad||{lv:1}).lv))}
+function acadBuild(){if(S.budget<8000)return;S.budget-=8000;S.acad={lv:1,cad:[],done:[],grad:0};sfx('build');toast('🎓 경찰교육원 설립!','good');save();fillSheet()}
+function acadUp(){const A=S.acad,c=acadUpC();if(!A||S.budget<c||A.lv>=5)return;S.budget-=c;A.lv++;sfx('fanfare');toast(`🎓 경찰교육원 Lv.${A.lv} — 정원·교육 품질 상승`,'good');save();fillSheet()}
+function acadEnroll(tr){const A=S.acad;if(!A||A.cad.length>=acadCap()||S.budget<600)return;S.budget-=600;const d0=Math.max(1,3-A.lv*.4);const o=genOfficer(null);A.cad.push({name:o.name,tr,d:d0,d0,seed:o});sfx('click');toast(`🎓 ${o.name} 교육생 ${TRACK[tr][0]} 과정 입교`,'good');save();fillSheet()}
+function acadDay(){const A=S.acad;if(!A||!A.lv)return;for(let i=A.cad.length-1;i>=0;i--){const k=A.cad[i];k.d-=1;if(k.d>0)continue;const o=k.seed;const T=TRACK[k.tr];for(const s in T[2])o.st[s]=Math.min(99,(o.st[s]||40)+T[2][s]+A.lv*3);o.spec=T[1];o.tr=k.tr;o.aff=60;o.bond={};A.done=A.done||[];A.done.push(o);A.cad.splice(i,1);A.grad=(A.grad||0)+1;toast(`🎓 ${o.name} 순경 졸업! 배치를 결정하세요`,'good')}}
+function acadPlace(i,v){const A=S.acad,o=A&&A.done[i];if(!o)return;A.done.splice(i,1);if(v==='here'&&S.off.length<STAGES[S.stage][2]){o.id=Math.max(0,...S.off.map(x=>x.id))+1;S.off.push(o);ceremony2(o)}else{const rw=1200+A.lv*300;earn(rw);S.dist.forEach(d=>d.sat=clamp(d.sat+.5,0,100));toast(`🚓 ${o.name} 순경 타 관서 파견 — 지원금 +${fmt(rw)}`,'good')}save();fillSheet()}
+function ceremony2(o){openModal(`<h3 class="dh">🎓 신임 순경 임관</h3><div style="text-align:center"><img class="por" src="${thumb(lookOf(o),'salute')}" width="64" height="96" alt=""><div style="font-size:20px;font-weight:800">순경 ${esc(o.name)}</div><p>"${TRACK[o.tr][0]} 과정을 마치고 오늘부터 시민 곁을 지키겠습니다. 충성!"</p></div><div class="row"><button class="btn pri" data-a="mclose">환영합니다! 👏</button></div>`);sfx('fanfare');try{window.HQM&&HQM.mood&&HQM.mood('win')}catch(e){}}
+function injure(tmm,T,ok){if(ok||T.d<3)return;const r=.22-(eqOwn('taser')?.07:0)-(eqOwn('pistol')?.05:0)-(S.items&&S.items.vest?.06:0);for(const o of tmm){if(Math.random()<r){o.inj=ri(2,4);o.fatigue=clamp(o.fatigue+20,0,100);toast(`🚑 ${RANKS[o.rank]} ${o.name} 부상 — ${S.hosp&&S.hosp.lv?'경찰병원 입원':'치료 필요 (경찰병원이 있으면 빨리 회복)'}`,'bad')}}}
+function hospHTML(){const H=S.hosp,inj=S.off.filter(o=>o.inj>0);if(!H||!H.lv)return `<div class="cd" style="margin-top:12px"><h4>🏥 경찰병원</h4><p>부상당한 경찰관을 치료하고 정기 검진으로 스트레스를 낮춥니다. 시민 진료 수입도 생겨요.</p>${inj.length?`<p class="mut">현재 부상자 ${inj.length}명 — 병원이 없으면 회복이 느립니다.</p>`:''}<div class="row">${S.stage>=2?`<button class="btn pri" data-a="hob" ${S.budget<10000?'disabled':''}>경찰병원 개원 ${fmt(10000)}</button>`:'<span class="tag">경찰서 단계에서 열림</span>'}</div></div>`;
+ return `<div class="cd" style="margin-top:12px"><h4>🏥 경찰병원 Lv.${H.lv} <small class="mut">치료 속도 ×${(1+H.lv*.5).toFixed(1)} · 시민 진료 +${fmt(150*H.lv)}/일</small></h4>${inj.length?inj.map(o=>`<div class="pick"><span style="flex:1">🛏 ${RANKS[o.rank]} ${esc(o.name)}</span><span class="tag">퇴원까지 ${Math.ceil(o.inj/(1+H.lv*.5))}일</span></div>`).join(''):'<p class="mut">입원 중인 경찰관이 없습니다. 😊</p>'}<div class="row"><button class="btn" data-a="hochk" ${H.chk===S.day||S.budget<300?'disabled':''}>🩺 전 직원 정기 검진 300</button>${H.lv<5?`<button class="btn" data-a="hou" ${S.budget<hospUpC()?'disabled':''}>⬆ Lv.${H.lv+1} ${fmt(hospUpC())}</button>`:''}</div></div>`}
+function hospUpC(){return Math.round(8000*Math.pow(1.8,(S.hosp||{lv:1}).lv))}
+function hospBuild(){if(S.budget<10000)return;S.budget-=10000;S.hosp={lv:1};sfx('build');toast('🏥 경찰병원 개원!','good');save();fillSheet()}
+function hospUp(){const H=S.hosp,c=hospUpC();if(!H||S.budget<c||H.lv>=5)return;S.budget-=c;H.lv++;sfx('fanfare');toast(`🏥 경찰병원 Lv.${H.lv}`,'good');save();fillSheet()}
+function hospCheck(){const H=S.hosp;if(!H||H.chk===S.day||S.budget<300)return;S.budget-=300;H.chk=S.day;S.off.forEach(o=>{o.stress=clamp(o.stress-15,0,100);o.fatigue=clamp(o.fatigue-10,0,100)});sfx('click');toast('🩺 정기 검진 완료 — 전 직원 스트레스 −15, 피로 −10','good');save();fillSheet()}
+function hospDay(){const H=S.hosp,sp=H&&H.lv?1+H.lv*.5:.5;for(const o of S.off){if(!(o.inj>0))continue;o.inj-=sp;if(o.inj<=0){o.inj=0;if(o.busy==='hosp')o.busy=null;o.morale=clamp(o.morale+8,0,100);toast(`💪 ${RANKS[o.rank]} ${o.name} 퇴원! 현장 복귀`,'good')}}if(H&&H.lv)earn(150*H.lv)}
+
+function eqOwn(id){return !!((S.eq||{})[id])}
+function eqBonus(c,T){let p=0;for(const e of EQP){if(!eqOwn(e.id))continue;if(e.all)p+=e.all;if(e.f&&e.f[T.f])p+=e.f[T.f];if(e.hard&&T.d>=3)p+=e.hard;if(e.vhard&&T.d>=4)p+=e.vhard;if(e.ids&&e.ids.includes(c.type))p+=e.idp}const vl=S.vlv||1;p+=[0,0,.01,.02,.04][vl];return p}
+function eqRw(){let m=1;if(eqOwn('camera'))m+=.08;return m}
+function eqDaily(){let n=0;for(const e of EQP)if(eqOwn(e.id)&&e.daily)n+=e.daily;if(n){earn(n);toast(`📸 무인 단속 카메라 과태료 수입 +${fmt(n)}`,'good')}}
+function armoryHTML(){S.eq=S.eq||{};const vl=S.vlv||1,nx=VUP[vl];return `<div id="armB" class="cd" style="margin-top:10px"><h4>🧰 장비고 · 차량 정비소</h4>
+ <div class="pick" style="background:rgba(120,170,255,.12);border:2px solid #6a9aff;border-radius:14px;padding:8px"><span style="flex:1"><b>🚓 순찰차 Lv.${vl} — ${VUP[vl-1].n}</b><br><small class="mut">${VUP[vl-1].d}</small>${nx?`<br><small>다음: Lv.${nx.lv} ${nx.n} — ${nx.d}</small>`:''}</span>${nx?`<button class="btn pri" data-a="vup" ${S.budget<nx.c?'disabled':''}>⬆ ${fmt(nx.c)}</button>`:'<span class="tag">최고 등급 ✨</span>'}</div>
+ <div class="eqg" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px">${EQP.map(e=>{const own=eqOwn(e.id);return `<button class="opt" data-a="eqbuy" data-v="${e.id}" ${own||S.budget<e.c?'disabled':''} style="${own?'border:2px solid #6ad08a;background:rgba(106,208,138,.12)':''}"><b style="font-size:22px">${e.i}</b> <b>${e.n}</b><small>${e.d}</small><small>${own?'✅ 보급 완료':'💰 '+fmt(e.c)}</small></button>`}).join('')}</div></div>`}
+function eqBuy(id){const e=EQP.find(x=>x.id===id);S.eq=S.eq||{};if(!e||S.eq[id]||S.budget<e.c)return;S.budget-=e.c;S.eq[id]=1;sfx('buy');toast(`${e.i} ${e.n} 보급 완료!`,'good');try{window.HQM&&HQM.mood&&HQM.mood('win')}catch(x){}save();fillSheet()}
+function vUp(){const vl=S.vlv||1,nx=VUP[vl];if(!nx||S.budget<nx.c)return;S.budget-=nx.c;S.vlv=nx.lv;sfx('fanfare');toast(`🚓 순찰차 Lv.${nx.lv} ${nx.n} 업그레이드!`,'good');save();fillSheet()}
+
 function teamBond(t){let s=0,n=0;for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){s+=((t[i].bond||{})[t[j].id]||0)+((t[j].bond||{})[t[i].id]||0);n+=2}return n?s/n:0}
 function bondUp(t,ok){for(const a of t){a.bond=a.bond||{};a.aff=clamp((a.aff??50)+(ok?1.5:0),0,100);for(const b of t)if(a!==b)a.bond[b.id]=clamp((a.bond[b.id]||0)+(ok?4:1.5),0,100)}}
 function bestPal(o){let b=null,v=0;for(const k in (o.bond||{})){const x=offById(+k);if(x&&o.bond[k]>v){v=o.bond[k];b=x}}return b?[b,Math.round(v)]:null}
@@ -1095,7 +1149,7 @@ function coldTips(){for(const k of (S.cold||[])){if(k.by)continue;if(S.day-k.day
 function coldBoard(){const L=(S.cold||[]);if(!L.length)return `<div id="coldB" class="cd" style="margin-top:10px"><h4>🗂 장기 미제 사건</h4><p class="mut">아직 없습니다. 만료되거나 해결하지 못한 어려운 사건이 이곳에 쌓이고, 시간이 지나면 새 제보가 들어옵니다.</p></div>`;
  return `<div id="coldB" class="cd" style="margin-top:10px"><h4>🗂 장기 미제 사건 ${L.length}건</h4><p class="mut">제보(🔎)가 쌓일수록 재수사 성공률이 올라갑니다. 수사력 높은 경찰관이 자동 배정됩니다.</p>${L.map((k,i)=>{const T=CT[k.type]||{n:k.type,d:3,rw:300};const pr=Math.round(coldP(k)*100);return `<div class="pick"><span style="flex:1"><b>${T.n}</b> <small class="mut">${distOf(k.dist).n} · ${S.day-k.day}일 경과 · ${k.why==='fail'?'수사 실패':'출동 불가'}</small><br><small>🔎 제보 ${'●'.repeat(k.clue)}${'○'.repeat(5-k.clue)} · 예상 성공률 ${pr}%</small></span>${k.by?`<span class="tag">재수사 중 ${tm(k.left)}</span>`:`<button class="btn pri" data-a="coldgo" data-i="${i}">재수사</button>`}</div>`}).join('')}</div>`}
 function coldInv(){return S.off.filter(o=>!o.busy&&!o.train).sort((a,b)=>b.st.invest-a.st.invest)[0]}
-function coldP(k){const o=coldInv(),T=CT[k.type]||{d:3};return clamp(.18+k.clue*.12+(o?o.st.invest/250:0)+(S.fac.forensic||0)*.05+(S.fac.evidence||0)*.03-T.d*.04,.05,.92)}
+function coldP(k){const o=coldInv(),T=CT[k.type]||{d:3};return clamp(.18+(eqOwn('finger')?.1:0)+k.clue*.12+(o?o.st.invest/250:0)+(S.fac.forensic||0)*.05+(S.fac.evidence||0)*.03-T.d*.04,.05,.92)}
 function coldGo(i){const k=(S.cold||[])[i];if(!k||k.by)return;const o=coldInv();if(!o){toast('재수사할 수 있는 경찰관이 없습니다','bad');return}k.p=coldP(k);k.by=o.id;k.left=240;o.busy='cold';sfx('radio');toast(`🗂 ${RANKS[o.rank]} ${o.name}, 미제 사건 재수사 착수`,'good');fillSheet()}
 function coldStep(gm){for(let i=(S.cold||[]).length-1;i>=0;i--){const k=S.cold[i];if(!k.by)continue;k.left-=gm;if(k.left>0)continue;const o=offById(k.by),T=CT[k.type]||{n:'사건',rw:300,x:30,s:2};if(o&&o.busy==='cold')o.busy=null;const ok=Math.random()<(k.p||.3);
   if(ok){const rw=Math.round((T.rw||300)*2.5);earn(rw);S.stats.solved++;S.stats.cold=(S.stats.cold||0)+1;const d=distOf(k.dist);d.sat=clamp(d.sat+5,0,100);if(o){o.exp+=(T.x||30)*2;o.morale=clamp(o.morale+15,0,100);o.aff=clamp((o.aff??50)+6,0,100)}S.cold.splice(i,1);
@@ -1175,7 +1229,7 @@ function bars(o){return `<div class="bars">${Object.keys(STATN).map(k=>`<span>${
  <span>스트레스</span><span class="bar"><span style="width:${o.stress}%;background:#d98a4a"></span></span><b>${Math.round(o.stress)}</b>
  <span>사기</span><span class="bar"><span style="width:${o.morale}%;background:var(--g)"></span></span><b>${Math.round(o.morale)}</b></div>`}
 const STN={work:'근무',rest:'휴식',eat:'식사',train:'교육',board:'출동 준비',out:'출동 중'};
-function offState(o){return o.busy==='cold'?'🗂 재수사 중':o.busy?'출동 중':STN[o.state]||'근무'}
+function offState(o){return o.busy==='hosp'?`🏥 입원 ${Math.ceil(o.inj||0)}일`:o.busy==='cold'?'🗂 재수사 중':o.busy?'출동 중':STN[o.state]||'근무'}
 function sheet(t){RT.tab=t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
  const ttl={build:'건설',staff:'인사',disp:'출동',city:'도시',res:'연구',set:'설정'};$('shT').textContent=ttl[t];$('sheet').hidden=false;fillSheet()}
 function closeSheet(){$('sheet').hidden=true;RT.tab=null;document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'))}
@@ -1188,10 +1242,10 @@ function facCard(f){
 }
 function fillSheet(){
  const t=RT.tab,B=$('shB');if(!t)return;let h='';
- if(t==='build')h=`<p class="mut">지도에서 빈 구역(노란 +)을 눌러도 건설할 수 있어요.</p><div class="grid">${FAC.map(facCard).join('')}</div>`;
+ if(t==='build')h=`<p class="mut">지도에서 빈 구역(노란 +)을 눌러도 건설할 수 있어요.</p><div class="grid">${FAC.map(facCard).join('')}</div>`+armoryHTML();
  if(t==='staff'){const mx=STAGES[S.stage][2];
   h=`<div class="row" style="margin-bottom:8px"><b class="dh" style="font-size:18px">경찰관 ${S.off.length}/${mx}명</b><button class="btn pri" data-a="hire">채용 공고 보기</button></div><div class="grid">`+
-  S.off.map(o=>`<button class="cd oc" data-a="off" data-id="${o.id}"><img src="${thumb(lookOf(o))}" width="36" height="54" alt=""><span style="flex:1"><b class="dh" style="font-size:18px">${RANKS[o.rank]} ${esc(o.name)}</b><br><span class="tag">${o.fac?FM[o.fac].n:'미배치'}</span> <span class="tag">${offState(o)}</span><br><small class="mut">피로 ${Math.round(o.fatigue)} · 사기 ${Math.round(o.morale)} · 특기 ${STATN[o.spec]}</small></span></button>`).join('')+'</div>'}
+  S.off.map(o=>`<button class="cd oc" data-a="off" data-id="${o.id}"><img src="${thumb(lookOf(o))}" width="36" height="54" alt=""><span style="flex:1"><b class="dh" style="font-size:18px">${RANKS[o.rank]} ${esc(o.name)}</b><br><span class="tag">${o.fac?FM[o.fac].n:'미배치'}</span> <span class="tag">${offState(o)}</span><br><small class="mut">피로 ${Math.round(o.fatigue)} · 사기 ${Math.round(o.morale)} · 특기 ${STATN[o.spec]}</small></span></button>`).join('')+'</div>';h+=acadHTML()+hospHTML()}
  if(t==='disp'){const act=S.cases.filter(c=>c.phase!=='gone');setTimeout(()=>{try{const B2=$('shB');if(B2&&RT.tab==='disp'&&!B2.querySelector('#coldB')){B2.insertAdjacentHTML('beforeend',coldBoard())}}catch(e){}},0);
   h=`<p>출동 가능 차량 <b>${carsTotal()-carsOut()}/${carsTotal()}</b>대 · 대기 경찰관 <b>${S.off.filter(o=>!o.busy&&!o.train).length}</b>명</p><div class="grid">`+
   (act.length?act.map(c=>{const T=CT[c.type];return `<div class="cd"><h4><span>${T.n}</span><span class="tag">${PH[c.phase]}</span></h4><p>${distOf(c.dist).n} · 난이도 ${T.d} · 필요 ${T.need}명 · 보상 ${fmt(T.rw)}</p><p>${c.phase==='new'?'남은 시간 '+tm(c.left):c.team.map(id=>{const o=offById(id);return o?o.name:''}).join(', ')}</p><div class="row"><button class="btn ${c.phase==='new'||c.phase==='scene'?'pri':''}" data-a="case" data-u="${c.uid}">${c.phase==='new'?'출동 지령':c.phase==='scene'?'현장 판단':'상황 보기'}</button></div></div>`}).join(''):'<p class="mut">현재 접수된 신고가 없습니다. 도시가 평화로워요.</p>')+'</div>'+
@@ -1319,6 +1373,15 @@ function act(a,ds){
  case 'talk':{const o=offById(+id);if(!o||o.talkD===S.day)break;talkTo(o);break}
 case 'cer2':{closeModal();const o=offById(+id);if(o)officerModal(o.id);break}
 case 'coldgo':{coldGo(+ds.i);break}
+case 'eqbuy':{eqBuy(ds.v);break}
+case 'acb':{acadBuild();break}
+case 'acu':{acadUp();break}
+case 'acen':{acadEnroll(ds.v);break}
+case 'acgr':{acadPlace(+ds.i,ds.v);break}
+case 'hob':{hospBuild();break}
+case 'hou':{hospUp();break}
+case 'hochk':{hospCheck();break}
+case 'vup':{vUp();break}
 case 'stev':{storyPick(+ds.i);break}
 case 'reward':{const o=offById(+id);if(!o)break;if(!spend(120))break;o.morale+=20;o.stress-=10;o.happy=6;o.salute=2;clampO(o);sfx('coin');officerModal(o.id);break}
  case 'promote':{const o=offById(+id);if(!o||o.exp<promoNeed(o)||o.rank>=maxRank())break;if(!spend(promoCost(o)))break;o.exp-=promoNeed(o);o.rank++;o.morale=100;o.salute=3;SC.clear();TC.clear();sfx('fanfare');toast(`${o.name} ${RANKS[o.rank]} 승진!`,'good');checkQA();fillSheet();ceremony(o);break}
@@ -1610,7 +1673,7 @@ function frame(now){
 let softT=0;function fillSheetSoft(){softT++;if(softT%7===0)fillSheet()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 function backToStation(){RT.field=false;const n=S.pendingDays||0;S.pendingDays=0;for(let i=0;i<n;i++)endDay();resize();hud();alerts();badges()}
-window.MUMU={_st:()=>({officerModal,talkTo,ceremony,coldAdd,coldBoard,coldGo,coldStep,storyMaybe,storyPick}),gem,sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
+window.MUMU={_st:()=>({officerModal,talkTo,ceremony,coldAdd,coldBoard,coldGo,coldStep,storyMaybe,storyPick,acadBuild,acadEnroll,acadDay,acadPlace,hospBuild,hospDay,hospCheck,eqBuy,vUp,successP,fillSheet,sheet}),gem,sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(d=>boot(d)):boot(window.claude?.hot?.data??null);
 }
