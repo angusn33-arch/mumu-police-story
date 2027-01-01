@@ -1,3 +1,8 @@
+## v2.27.0 (build 141) — 2027-01-02
+- 🐶 Playable hero Mumu: dog-head police avatar (white fluffy head, floppy ears, snout, tongue, cheeks, tail, '무무' name tag); Settings → 주인공 toggle
+- 🏫 Police Academy 3D (main hall, blue roof, running track, hurdles, flag, jogging cadets) and 🏥 Police Hospital 3D (blue cross, helipad, ambulance) appear in the city when built
+- ⚙ Device-aware default graphics quality (deviceMemory / cores / mobile)
+
 ## v2.26.0 (build 140) — 2027-01-01
 - 🔧 튕김 대응: 현장(3D 도시)에 나가 있는 동안 경찰서 3D 렌더링을 완전히 멈춤 — 3D 화면 두 개가 동시에 돌며 메모리·발열이 커지던 문제 해결. 그래픽 전원 모드를 고성능→기본으로
 - 🔧 그래픽 메모리가 부족해 WebGL이 끊기면 앱이 멈추지 않고 경찰서를 2D로 자동 전환 + 안내
