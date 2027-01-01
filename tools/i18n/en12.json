@@ -2936,5 +2936,21 @@
 "방탄 장갑차 — 충돌에 강하고 도주 차량 제압 (경감 이상)": "Armored truck — tough in crashes, stops fleeing cars (Captain+)",
 "인원·피의자 호송. 넓은 적재 공간": "Transports officers and suspects. Lots of room",
 "탐지견 탑승 — 마약·폭발물 수색 지원": "Carries a detection dog — drug & bomb search support",
-"특공대 장갑차 (S.W.A.T)": "SWAT Armored Truck"
+"특공대 장갑차 (S.W.A.T)": "SWAT Armored Truck",
+"— 실시간 출동!": "— live dispatch!",
+"— 현장 지도에 표시된 사건 위치로 가서 직접 해결하세요.": "— drive to the marked location on the map and handle it yourself.",
+"✅ 실시간 임무 성공!": "✅ Live mission success!",
+"❌ 실시간 임무 실패:": "❌ Live mission failed:",
+"또는 팀을 보내 자동 처리:": "Or send a team to auto-handle:",
+"무무 1호 (직접 출동)": "Mumu 1 (you, live)",
+"무무 1호, 출동한다!": "Mumu 1, on my way!",
+"사건 실시간 출동 바람. 지도에 표시.": "case — respond live. Marked on map.",
+"상황실에서 무무 1호, 본서 접수": "Dispatch to Mumu 1: station-received",
+"실시간 출동 중": "Live dispatch in progress",
+"실시간 현장 해결": "Solved live on scene",
+"현장으로 이동": "Go to scene",
+"🚨 실시간 출동 — 내가 직접 현장 해결 (보상 ×1.5)": "🚨 Live Dispatch — handle it yourself (reward ×1.5)",
+"🚨 실시간 출동 중": "🚨 Live dispatch",
+"3D 그래픽을 낮음으로)": "3D Graphics to Low)",
+"⚠ 기기 그래픽 메모리 부족으로 경찰서 3D를 잠시 2D로 전환했어요 (설정": "⚠ Low graphics memory — switched the station to 2D for now (Settings"
 }

@@ -339,7 +339,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='ko';
-const VER={v:'2.25.0',date:'2027-01-01',time:'14:30',build:'139'};
+const VER={v:'2.26.0',date:'2027-01-01',time:'15:10',build:'140'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1099,6 +1099,14 @@ const VUP=[{lv:1,n:'기본 순찰차',c:0,d:'기본 성능'},{lv:2,n:'성능 강
 
 /* ===== police academy & police hospital ===== */
 const TRACK={det:['🕵 형사','invest',{invest:12,judge:6}],traf:['🚦 교통','drive',{drive:12,civic:6}],inv:['🔎 수사','invest',{invest:10,judge:8}],cyber:['💻 사이버','judge',{judge:12,invest:6}],csi:['🧪 과학수사','observe',{observe:12,invest:6}],swat:['🛡 특공','stamina',{stamina:14,judge:4}]};
+
+/* ===== live missions: HQ case handled in the field ===== */
+function hqMission(uid,ok){const c=S.cases.find(x=>x.uid===uid);if(!c||c.phase!=='field')return;const T=CT[c.type],d=distOf(c.dist);
+ if(ok){const rw=Math.round(T.rw*1.5*eqRw());earn(rw);d.sat=clamp(d.sat+T.s*1.2,0,100);d.crime=clamp(d.crime-4,0,100);addXP(Math.round(T.x*1.5));toast(`✅ 실시간 임무 성공! ${T.n} · 예산 +${fmt(rw)}`,'good');sfx('win');try{window.HQM&&HQM.mood&&HQM.mood('win')}catch(e){}
+  S.reports.unshift({uid:c.uid,type:c.type,dist:c.dist,ok:true,reward:rw,sat:Math.round(T.s*12)/10,xp:Math.round(T.x*1.5),team:['무무 1호 (직접 출동)'],choice:'실시간 현장 해결',p:100,day:S.day,time:S.min,read:false});S.reports=S.reports.slice(0,30)}
+ else{d.sat=clamp(d.sat-T.s/2,0,100);S.stats.failed++;S.today.failed++;if(T.d>=2)coldAdd(c,'fail');toast(`❌ 실시간 임무 실패: ${T.n}`,'bad');sfx('fail')}
+ c.phase='gone';checkQA();save()}
+
 function acadCap(){return 2+(S.acad?S.acad.lv:0)}
 function acadHTML(){const A=S.acad;if(!A||!A.lv)return `<div class="cd" style="margin-top:12px"><h4>🎓 경찰교육원</h4><p>신임 순경을 직접 양성합니다. 교육 과정(형사·교통·수사·사이버·과학수사·특공)에 따라 특기와 능력치가 다른 졸업생이 나오고, 우리 서에 배치하거나 다른 관서에 파견할 수 있어요.</p><div class="row">${S.stage>=1?`<button class="btn pri" data-a="acb" ${S.budget<8000?'disabled':''}>교육원 설립 ${fmt(8000)}</button>`:'<span class="tag">파출소 단계에서 열림</span>'}</div></div>`;
  const days=Math.max(1,3-A.lv*.4).toFixed(1);return `<div class="cd" style="margin-top:12px"><h4>🎓 경찰교육원 Lv.${A.lv} <small class="mut">정원 ${A.cad.length}/${acadCap()} · 교육 ${days}일 · 졸업 ${A.grad||0}명</small></h4>
@@ -1209,7 +1217,7 @@ function hud(){
  $('hSpd').textContent=S.set.speed?'x'+S.set.speed:'정지';
  const nt=S.min>=1200||S.min<360;if(window.SND){SND.track(S.cases.some(c=>c.phase==='go'||c.phase==='scene')?'chase':nt?'night':'station');(SND.crowd&&SND.crowd(0),SND.npcSiren&&SND.npcSiren(0),SND.amb('station',nt,S.weather))}
 }
-const PH={new:'접수',go:'출동 중',scene:'판단 필요',inv:'수사 중',back:'복귀 중'};
+const PH={new:'접수',field:'🚨 실시간 출동 중',go:'출동 중',scene:'판단 필요',inv:'수사 중',back:'복귀 중'};
 function alerts(){
  const act=S.cases.filter(c=>c.phase!=='gone'),reps=S.reports.filter(r=>!r.read).slice(0,4);
  $('alN').textContent=act.length;
@@ -1286,6 +1294,8 @@ function caseModal(uid){
  const c=S.cases.find(x=>x.uid===uid);if(!c){toast('이미 처리된 사건입니다');return}
  const T=CT[c.type],D=distOf(c.dist);
  let h=`<h3 class="dh">${T.n}</h3><p class="mut">${D.n} · 난이도 ${'★'.repeat(T.d)}${'☆'.repeat(5-T.d)} · 필요 인력 ${T.need}명 · 보상 ${fmt(T.rw)}</p><p>${T.desc}</p>`;
+ if(c.phase==='new')h+=`<button class="btn pri" data-a="live" data-u="${c.uid}" style="width:100%;font-size:17px;padding:12px;margin:4px 0 10px;background:linear-gradient(90deg,#e8303a,#ff7a3a)!important;color:#fff!important;border:2px solid #ffd84a!important">🚨 실시간 출동 — 내가 직접 현장 해결 (보상 ×1.5)</button><p class="mut" style="margin:-4px 0 6px">또는 팀을 보내 자동 처리:</p>`;
+ if(c.phase==='field')h+=`<p>🚨 <b>실시간 출동 중</b> — 현장 지도에 표시된 사건 위치로 가서 직접 해결하세요.</p><div class="row"><button class="btn pri" data-a="livego" data-u="${c.uid}">현장으로 이동</button><button class="btn" data-a="mclose">닫기</button></div>`;
  if(c.phase==='new'){
   const best=T.o.find(q=>q[2]===1)[1],av=S.off.filter(o=>!o.busy&&!o.train).sort((a,c2)=>c2.st[best]-a.st[best]),free=carsTotal()-carsOut();
   h+=`<p>남은 시간 <b>${tm(c.left)}</b> · 출동 가능 차량 <b>${free}</b>대 · 핵심 능력 <b>${STATN[best]}</b></p><div class="lst">`+
@@ -1294,7 +1304,7 @@ function caseModal(uid){
   `</div><div class="row"><button class="btn pri" data-a="disp" data-u="${c.uid}" ${av.length&&free>0?'':'disabled'}>${free>0?'출동 지령':'차량 없음'}</button><button class="btn" data-a="mclose">닫기</button></div>`;
  }else if(c.phase==='scene'){
   h+=`<p><b>현장 단서</b></p>${T.cl.map(x=>`<div class="clue">${x}</div>`).join('')}<p><b>어떻게 대응할까요?</b></p><div class="lst">${T.o.map((q,i)=>`<button class="opt" data-a="choose" data-u="${c.uid}" data-i="${i}">${q[0]}<small>${STATN[q[1]]} 중심</small></button>`).join('')}</div>`;
- }else h+=`<p>현재 상태: <b>${PH[c.phase]}</b></p><p class="mut">담당: ${c.team.map(id=>{const o=offById(id);return o?RANKS[o.rank]+' '+esc(o.name):''}).join(', ')}${c.mumu?', 무무':''}</p><div class="row"><button class="btn" data-a="mclose">닫기</button></div>`;
+ }else if(c.phase!=='field')h+=`<p>현재 상태: <b>${PH[c.phase]}</b></p><p class="mut">담당: ${c.team.map(id=>{const o=offById(id);return o?RANKS[o.rank]+' '+esc(o.name):''}).join(', ')}${c.mumu?', 무무':''}</p><div class="row"><button class="btn" data-a="mclose">닫기</button></div>`;
  openModal(h);sfx('click');
 }
 function reportModal(uid){
@@ -1391,6 +1401,8 @@ case 'reward':{const o=offById(+id);if(!o)break;if(!spend(120))break;o.morale+=2
  case 'disp':{const c=S.cases.find(x=>x.uid===uid);if(!c||c.phase!=='new')break;const ids=[...document.querySelectorAll('input[name=tm]:checked')].map(e=>+e.value).filter(i=>{const o=offById(i);return o&&!o.busy&&!o.train});
   if(!ids.length){toast('출동할 경찰관을 골라 주세요','bad');break}if(carsTotal()-carsOut()<=0){toast('출동 가능한 차량이 없습니다','bad');break}
   const mm=$('tmM')&&$('tmM').checked;closeModal();dispatch(c,ids,mm);fillSheet();break}
+ case 'live':{const c=S.cases.find(x=>x.uid===uid);if(!c||c.phase!=='new')break;c.phase='field';closeModal();closeSheet();sfx('siren');toast(`🚨 ${CT[c.type].n} — 실시간 출동!`,'warn');try{window.FIELD&&FIELD.mission(c.type,c.uid)}catch(e){console.error(e);c.phase='new'}break}
+ case 'livego':{closeModal();closeSheet();try{window.FIELD&&FIELD.open()}catch(e){}break}
  case 'choose':{const c=S.cases.find(x=>x.uid===uid);if(!c||c.phase!=='scene')break;choose(c,+ds.i);closeModal();toast('수사 진행 중…','good');break}
  case 'report':reportModal(uid);break;
  case 'patrol':{const d=distOf(id),pc=150+S.stage*50;if(d.patrol)break;if(spend(pc)){d.patrol=1;d.sat=clamp(d.sat+1,0,100);toast(`${d.n} 순찰 강화`,'good');fillSheet()}break}
@@ -1673,7 +1685,7 @@ function frame(now){
 let softT=0;function fillSheetSoft(){softT++;if(softT%7===0)fillSheet()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 function backToStation(){RT.field=false;const n=S.pendingDays||0;S.pendingDays=0;for(let i=0;i<n;i++)endDay();resize();hud();alerts();badges()}
-window.MUMU={_st:()=>({officerModal,talkTo,ceremony,coldAdd,coldBoard,coldGo,coldStep,storyMaybe,storyPick,acadBuild,acadEnroll,acadDay,acadPlace,hospBuild,hospDay,hospCheck,eqBuy,vUp,successP,fillSheet,sheet}),gem,sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
+window.MUMU={hq3Lost:()=>{try{RT.hq3=0;window.HQM&&HQM.closeHQ();hq3Btn();toast('⚠ 기기 그래픽 메모리 부족으로 경찰서 3D를 잠시 2D로 전환했어요 (설정 > 3D 그래픽을 낮음으로)','warn')}catch(e){}},hqMission:(uid,ok)=>{try{hqMission(uid,ok)}catch(e){console.error(e)}},_st:()=>({officerModal,talkTo,ceremony,coldAdd,coldBoard,coldGo,coldStep,storyMaybe,storyPick,acadBuild,acadEnroll,acadDay,acadPlace,hospBuild,hospDay,hospCheck,eqBuy,vUp,successP,fillSheet,sheet}),gem,sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(d=>boot(d)):boot(window.claude?.hot?.data??null);
 }

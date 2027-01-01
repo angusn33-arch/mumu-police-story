@@ -339,7 +339,7 @@ input[type=range]{width:100%;accent-color:var(--y)}
 {
 const $=i=>document.getElementById(i);
 const LANG='en';
-const VER={v:'2.25.0',date:'2027-01-01',time:'14:30',build:'139'};
+const VER={v:'2.26.0',date:'2027-01-01',time:'15:10',build:'140'};
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1099,6 +1099,14 @@ const VUP=[{lv:1,n:'Basic Patrol Car',c:0,d:'Base performance'},{lv:2,n:'Perform
 
 /* ===== police academy & police hospital ===== */
 const TRACK={det:['🕵 Detective','invest',{invest:12,judge:6}],traf:['🚦 Traffic','drive',{drive:12,civic:6}],inv:['🔎 Investigation','invest',{invest:10,judge:8}],cyber:['💻 Cyber','judge',{judge:12,invest:6}],csi:['🧪 Forensics','observe',{observe:12,invest:6}],swat:['🛡 SWAT','stamina',{stamina:14,judge:4}]};
+
+/* ===== live missions: HQ case handled in the field ===== */
+function hqMission(uid,ok){const c=S.cases.find(x=>x.uid===uid);if(!c||c.phase!=='field')return;const T=CT[c.type],d=distOf(c.dist);
+ if(ok){const rw=Math.round(T.rw*1.5*eqRw());earn(rw);d.sat=clamp(d.sat+T.s*1.2,0,100);d.crime=clamp(d.crime-4,0,100);addXP(Math.round(T.x*1.5));toast(`✅ Live mission success! ${T.n} · Budget +${fmt(rw)}`,'good');sfx('win');try{window.HQM&&HQM.mood&&HQM.mood('win')}catch(e){}
+  S.reports.unshift({uid:c.uid,type:c.type,dist:c.dist,ok:true,reward:rw,sat:Math.round(T.s*12)/10,xp:Math.round(T.x*1.5),team:['Mumu 1 (you, live)'],choice:'Solved live on scene',p:100,day:S.day,time:S.min,read:false});S.reports=S.reports.slice(0,30)}
+ else{d.sat=clamp(d.sat-T.s/2,0,100);S.stats.failed++;S.today.failed++;if(T.d>=2)coldAdd(c,'fail');toast(`❌ Live mission failed: ${T.n}`,'bad');sfx('fail')}
+ c.phase='gone';checkQA();save()}
+
 function acadCap(){return 2+(S.acad?S.acad.lv:0)}
 function acadHTML(){const A=S.acad;if(!A||!A.lv)return `<div class="cd" style="margin-top:12px"><h4>🎓 Police Academy</h4><p>Train your own rookies. Each course (detective, traffic, investigation, cyber, forensics, SWAT) produces graduates with different specialties and stats. Assign them here or post them to other stations.</p><div class="row">${S.stage>=1?`<button class="btn pri" data-a="acb" ${S.budget<8000?'disabled':''}>Found Academy ${fmt(8000)}</button>`:'<span class="tag">Unlocks at Substation stage</span>'}</div></div>`;
  const days=Math.max(1,3-A.lv*.4).toFixed(1);return `<div class="cd" style="margin-top:12px"><h4>🎓 Police Academy Lv.${A.lv} <small class="mut">Seats ${A.cad.length}/${acadCap()} · Course D${days} · Graduated ${A.grad||0}</small></h4>
@@ -1209,7 +1217,7 @@ function hud(){
  $('hSpd').textContent=S.set.speed?'x'+S.set.speed:'Paused';
  const nt=S.min>=1200||S.min<360;if(window.SND){SND.track(S.cases.some(c=>c.phase==='go'||c.phase==='scene')?'chase':nt?'night':'station');(SND.crowd&&SND.crowd(0),SND.npcSiren&&SND.npcSiren(0),SND.amb('station',nt,S.weather))}
 }
-const PH={new:'New',go:'En route',scene:'Decision needed',inv:'Investigating',back:'Returning'};
+const PH={new:'New',field:'🚨 Live dispatch',go:'En route',scene:'Decision needed',inv:'Investigating',back:'Returning'};
 function alerts(){
  const act=S.cases.filter(c=>c.phase!=='gone'),reps=S.reports.filter(r=>!r.read).slice(0,4);
  $('alN').textContent=act.length;
@@ -1286,6 +1294,8 @@ function caseModal(uid){
  const c=S.cases.find(x=>x.uid===uid);if(!c){toast('This case has already been handled');return}
  const T=CT[c.type],D=distOf(c.dist);
  let h=`<h3 class="dh">${T.n}</h3><p class="mut">${D.n} · Difficulty ${'★'.repeat(T.d)}${'☆'.repeat(5-T.d)} · Officers needed ${T.need} · Reward ${fmt(T.rw)}</p><p>${T.desc}</p>`;
+ if(c.phase==='new')h+=`<button class="btn pri" data-a="live" data-u="${c.uid}" style="width:100%;font-size:17px;padding:12px;margin:4px 0 10px;background:linear-gradient(90deg,#e8303a,#ff7a3a)!important;color:#fff!important;border:2px solid #ffd84a!important">🚨 Live Dispatch — handle it yourself (reward ×1.5)</button><p class="mut" style="margin:-4px 0 6px">Or send a team to auto-handle:</p>`;
+ if(c.phase==='field')h+=`<p>🚨 <b>Live dispatch in progress</b> — drive to the marked location on the map and handle it yourself.</p><div class="row"><button class="btn pri" data-a="livego" data-u="${c.uid}">Go to scene</button><button class="btn" data-a="mclose">Close</button></div>`;
  if(c.phase==='new'){
   const best=T.o.find(q=>q[2]===1)[1],av=S.off.filter(o=>!o.busy&&!o.train).sort((a,c2)=>c2.st[best]-a.st[best]),free=carsTotal()-carsOut();
   h+=`<p>Time left <b>${tm(c.left)}</b> · Cars available <b>${free}</b> · Key skill <b>${STATN[best]}</b></p><div class="lst">`+
@@ -1294,7 +1304,7 @@ function caseModal(uid){
   `</div><div class="row"><button class="btn pri" data-a="disp" data-u="${c.uid}" ${av.length&&free>0?'':'disabled'}>${free>0?'Dispatch':'No cars'}</button><button class="btn" data-a="mclose">Close</button></div>`;
  }else if(c.phase==='scene'){
   h+=`<p><b>Scene clues</b></p>${T.cl.map(x=>`<div class="clue">${x}</div>`).join('')}<p><b>How will you respond?</b></p><div class="lst">${T.o.map((q,i)=>`<button class="opt" data-a="choose" data-u="${c.uid}" data-i="${i}">${q[0]}<small>${STATN[q[1]]} focus</small></button>`).join('')}</div>`;
- }else h+=`<p>Status: <b>${PH[c.phase]}</b></p><p class="mut">Assigned: ${c.team.map(id=>{const o=offById(id);return o?RANKS[o.rank]+' '+esc(o.name):''}).join(', ')}${c.mumu?', Mumu':''}</p><div class="row"><button class="btn" data-a="mclose">Close</button></div>`;
+ }else if(c.phase!=='field')h+=`<p>Status: <b>${PH[c.phase]}</b></p><p class="mut">Assigned: ${c.team.map(id=>{const o=offById(id);return o?RANKS[o.rank]+' '+esc(o.name):''}).join(', ')}${c.mumu?', Mumu':''}</p><div class="row"><button class="btn" data-a="mclose">Close</button></div>`;
  openModal(h);sfx('click');
 }
 function reportModal(uid){
@@ -1391,6 +1401,8 @@ case 'reward':{const o=offById(+id);if(!o)break;if(!spend(120))break;o.morale+=2
  case 'disp':{const c=S.cases.find(x=>x.uid===uid);if(!c||c.phase!=='new')break;const ids=[...document.querySelectorAll('input[name=tm]:checked')].map(e=>+e.value).filter(i=>{const o=offById(i);return o&&!o.busy&&!o.train});
   if(!ids.length){toast('Choose officers to dispatch','bad');break}if(carsTotal()-carsOut()<=0){toast('No cars available','bad');break}
   const mm=$('tmM')&&$('tmM').checked;closeModal();dispatch(c,ids,mm);fillSheet();break}
+ case 'live':{const c=S.cases.find(x=>x.uid===uid);if(!c||c.phase!=='new')break;c.phase='field';closeModal();closeSheet();sfx('siren');toast(`🚨 ${CT[c.type].n} — live dispatch!`,'warn');try{window.FIELD&&FIELD.mission(c.type,c.uid)}catch(e){console.error(e);c.phase='new'}break}
+ case 'livego':{closeModal();closeSheet();try{window.FIELD&&FIELD.open()}catch(e){}break}
  case 'choose':{const c=S.cases.find(x=>x.uid===uid);if(!c||c.phase!=='scene')break;choose(c,+ds.i);closeModal();toast('Investigating…','good');break}
  case 'report':reportModal(uid);break;
  case 'patrol':{const d=distOf(id),pc=150+S.stage*50;if(d.patrol)break;if(spend(pc)){d.patrol=1;d.sat=clamp(d.sat+1,0,100);toast(`${d.n} Boost patrol`,'good');fillSheet()}break}
@@ -1673,7 +1685,7 @@ function frame(now){
 let softT=0;function fillSheetSoft(){softT++;if(softT%7===0)fillSheet()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 function backToStation(){RT.field=false;const n=S.pendingDays||0;S.pendingDays=0;for(let i=0;i<n;i++)endDay();resize();hud();alerts();badges()}
-window.MUMU={_st:()=>({officerModal,talkTo,ceremony,coldAdd,coldBoard,coldGo,coldStep,storyMaybe,storyPick,acadBuild,acadEnroll,acadDay,acadPlace,hospBuild,hospDay,hospCheck,eqBuy,vUp,successP,fillSheet,sheet}),gem,sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
+window.MUMU={hq3Lost:()=>{try{RT.hq3=0;window.HQM&&HQM.closeHQ();hq3Btn();toast('⚠ Low graphics memory — switched the station to 2D for now (Settings > 3D Graphics to Low)','warn')}catch(e){}},hqMission:(uid,ok)=>{try{hqMission(uid,ok)}catch(e){console.error(e)}},_st:()=>({officerModal,talkTo,ceremony,coldAdd,coldBoard,coldGo,coldStep,storyMaybe,storyPick,acadBuild,acadEnroll,acadDay,acadPlace,hospBuild,hospDay,hospCheck,eqBuy,vUp,successP,fillSheet,sheet}),gem,sprite,mumuSprite,radioSay,chatter,setVol,S:()=>S,esc,sh,SKIN,HAIR,thumb,sfx,audioInit,CT,STATN,tm,caseWeight,earn,addXP,save,openModal,closeModal,RT,dark,backToStation};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(d=>boot(d)):boot(window.claude?.hot?.data??null);
 }
