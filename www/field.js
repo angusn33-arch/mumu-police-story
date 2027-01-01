@@ -2416,11 +2416,14 @@ function dailyPanel(){const f=S().field,d=daily();show(`<h3 class="dh">📋 오�
 const VTP={sedan:{n:'순찰차 (중형 세단)',max:1,acc:1,turn:1,d:'기본 순찰차. 4인 탑승',need:0},suv:{n:'순찰 SUV',max:.96,acc:.95,turn:.92,snow:1,d:'눈길에 강함, 차체가 튼튼해 들이받기 유리',need:1},
  moto:{n:'경찰 오토바이',max:1.15,acc:1.45,turn:1.35,d:'가속·회전 최고, 정체 구간 통과. 1인 탑승 — 동료는 도보',need:1},unmark:{n:'암행 순찰차',max:1.06,acc:1.08,turn:1,col:'#22252c',d:'일반 차처럼 보이는 단속 차량. 경광등은 사이렌 켤 때만',need:2},
  heli:{n:'경찰 헬기',max:1.75,acc:1.25,turn:1.25,fly:1,d:'건물 위를 날아 추격·수색. 밤엔 탐조등. 착륙은 도로 위에서 (경위 이상)',need:3},
+ van:{n:'경찰 밴 (인원 수송)',max:1.0,acc:.9,turn:.9,d:'인원·피의자 호송. 넓은 적재 공간',need:0},
+ k9:{n:'K-9 차량 (탐지견 운영)',max:1.0,acc:.95,turn:.95,d:'탐지견 탑승 — 마약·폭발물 수색 지원',need:1},
+ swat:{n:'특공대 장갑차 (S.W.A.T)',max:.85,acc:.7,turn:.75,d:'방탄 장갑차 — 충돌에 강하고 도주 차량 제압 (경감 이상)',need:4},
  rbus:{n:'기동대 버스',max:.72,acc:.6,turn:.7,d:'대원 10명 수송, 느림. 집회·대형 행사용 (경감 이상)',need:4},kcsi:{n:'과학수사 차량',max:.9,acc:.85,turn:.9,d:'감식 장비 탑재 — 과학수사팀 보직',need:2,post:'csi'}};
 function vehPanel(){const r=prank(),cur=PL.car?(PL.car.vt||'sedan'):'';show(`<h3 class="dh">🚓 차량 배정</h3><p class="mut">${PL.car?'지금 탄 차량을 교체합니다.':'바로 옆에 배정 차량을 가져다 놓습니다.'}</p><div class="lst">${Object.entries(VTP).map(([k,v])=>(r>=v.need&&(!v.post||F0().post===v.post||r>=6))?opt('vt-'+k,(cur===k?'● ':'')+v.n,v.d):`<div class="clue mut">🔒 ${v.n} — ${PRANK[v.need]}${v.post?' · 과학수사팀':''}</div>`).join('')}${opt('close','닫기')}</div>`);FS.proc={kind:'veh'}}
 function vehPick(k){const V=VTP[k];if(!V)return;M.sfx('door');
- if(PL.car){PL.car.vt=k==='sedan'?undefined:k;PL.car.col=V.col||'#f2f4f8';PL.car.l=k==='heli'?34:k==='rbus'?40:k==='moto'?14:k==='suv'?26:24;PL.car.w=k==='heli'?14:k==='moto'?6:12;ftoast(`${V.n}(으)로 교체`,'good');return}
- const a=PL.ang,x=PL.x+Math.cos(a)*16,y=PL.y+Math.sin(a)*16;const c=mkCar({x,y,ang:a,kind:'police',col:V.col||'#f2f4f8',model:V.n,plate:`경찰 ${ri(10,99)}-${ri(10,99)}`,state:'parked',spd:0});c.vt=k==='sedan'?undefined:k;c.l=k==='heli'?34:k==='rbus'?40:k==='moto'?14:k==='suv'?26:24;c.w=k==='heli'?14:k==='moto'?6:12;if(k==='heli')c.alt=0;
+ if(PL.car){PL.car.vt=k==='sedan'?undefined:k;PL.car.col=V.col||'#f2f4f8';PL.car.l=k==='heli'?34:k==='swat'?30:k==='van'||k==='k9'||k==='kcsi'?28:k==='rbus'?40:k==='moto'?14:k==='suv'?26:24;PL.car.w=k==='heli'?14:k==='moto'?6:12;ftoast(`${V.n}(으)로 교체`,'good');return}
+ const a=PL.ang,x=PL.x+Math.cos(a)*16,y=PL.y+Math.sin(a)*16;const c=mkCar({x,y,ang:a,kind:'police',col:V.col||'#f2f4f8',model:V.n,plate:`경찰 ${ri(10,99)}-${ri(10,99)}`,state:'parked',spd:0});c.vt=k==='sedan'?undefined:k;c.l=k==='heli'?34:k==='swat'?30:k==='van'||k==='k9'||k==='kcsi'?28:k==='rbus'?40:k==='moto'?14:k==='suv'?26:24;c.w=k==='heli'?14:k==='swat'?14:k==='moto'?6:12;if(k==='heli')c.alt=0;
  if(carHits(c,c.x,c.y,c.ang)){const r=nearRoad(PL.x,PL.y);c.x=r[0];c.y=r[1];c.ang=r[2]}FS.cars.push(c);ftoast(`${V.n} 배정 완료 — 옆에 있습니다`,'good');radio(`무무 1호, ${V.n} 배정 완료.`,'good')}
 /* ---------- 119 소방·구급 · 병원 · 헬기 ---------- */
 function preOk(m,p){return p==='kcsi'?!!(m.kcsi&&m.kcsi.done):p==='arrest'?!!m.arrested:p==='amb'?!!m.ambArr:p==='fireout'?!m.fire:!!m.done[p]}

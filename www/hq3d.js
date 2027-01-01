@@ -316,6 +316,8 @@ function festStep(dt,night){const NY=window.NY;if(!NY)return;const st=NY.st||NY.
   else if(u.pose==='phone'){u.armR.rotation.x=-1.5;e(u.armR).rotation.x=-1.2;u.armL.rotation.x=-1.2;e(u.armL).rotation.x=-1.3;p.position.y=.12}
   else{const c=Math.abs(Math.sin(t*9+i))*.5;u.armL.rotation.x=-1.1;u.armR.rotation.x=-1.1;e(u.armL).rotation.x=-.6-c;e(u.armR).rotation.x=-.6-c;p.position.y=.12}
   if(u.bub){u.bubT-=dt;u.bub.material.opacity=Math.min(1,u.bubT*2);if(u.bubT<=0){p.remove(u.bub);u.bub.material.map.dispose();u.bub=null}}}
+ // 시무식 현수막 (1/1~3 아침)
+ {const hh=(window.MUMU&&MUMU.S&&MUMU.S().min||0)/60,on=NYHQ()&&hh>=7.5&&hh<11;if(on&&!F.sim){const r=XL.find(x=>x.id==='meet')||XL.find(x=>x.id==='chief');if(r){const t=banner(document.documentElement.lang==='en'?'🎍 '+st.ny+' Opening Ceremony':'🎍 '+st.ny+' 시무식 · 새해 복 많이 받으세요','#c8302a');F.sim=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));F.sim.scale.set(12,1.9,1);F.sim.position.set(r.x,5.2,r.z);F.sim.renderOrder=12;root.add(F.sim)}}if(F.sim)F.sim.visible=on}
  // 새해 인사 말풍선
  const talk=st.ph==='boom'||st.ph==='day1'||st.ph==='sun'||(st.ph==='eve'&&st.h>=20)||st.ph==='count';
  if(talk){F.bubT-=dt;if(F.bubT<=0){F.bubT=st.ph==='boom'?.9:st.ph==='day1'?3.5:2;const T=NY.T,L=st.ph==='boom'?(Math.random()<.5?T.greet:T.cheer):st.ph==='sun'?T.sun:st.ph==='day1'?T.greet:st.ph==='count'&&st.left<15?T.cnt:T.eve;
