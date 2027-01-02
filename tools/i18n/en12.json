@@ -3050,5 +3050,19 @@
 "빙판길 미끄러짐 (도로 결빙)": "Skidded on ice (frozen road)",
 "빙판길 미끄럼 추돌 신고. 노면 결빙, 2차 사고 주의 바람.": "icy-road skid collision reported. Road is frozen, watch for secondary crashes.",
 "상황실:": "Dispatch:",
-"상황실: 눈이 쌓이고 있습니다. 전 순찰차 빙판길 서행, 제설차 출동 중. 낙상·미끄럼 사고 주의.": "Dispatch: Snow is piling up. All units drive slowly on icy roads, snowplows deployed. Watch for falls and skids."
+"상황실: 눈이 쌓이고 있습니다. 전 순찰차 빙판길 서행, 제설차 출동 중. 낙상·미끄럼 사고 주의.": "Dispatch: Snow is piling up. All units drive slowly on icy roads, snowplows deployed. Watch for falls and skids.",
+"만취자 보호": "Protect drunk person",
+"무무 1호, 출동합니다.": "Mumu 1, responding.",
+"무무 1호, 확인하겠습니다.": "Mumu 1, will check.",
+"보호 조치!": "Protected!",
+"소란 해산!": "Dispersed!",
+"소란 현장": "Disturbance scene",
+"술집 앞 고성·시비 소란 신고. 출동 바람.": "shouting and a quarrel reported outside a bar. Please respond.",
+"인도에 만취자가 비틀거린다는 신고. 보호 조치 바람.": "a very drunk person staggering on the sidewalk. Please assist.",
+"🍺 길에 누운 만취자 깨워 안전한 곳으로 이동": "🍺 Woke a drunk lying on the street and moved them to safety",
+"🍺 만취자 보호 — 가족에게 연락해 귀가 조치": "🍺 Drunk person protected — family called to take them home",
+"🍺 만취자 보호 — 택시 태워 귀가 안내": "🍺 Drunk person protected — sent home by taxi",
+"🗣 고성방가 경고 — 해산 조치 완료": "🗣 Warned for loud shouting — crowd dispersed",
+"🗣 소란 중재 — 양측 분리 후 화해, 귀가 조치": "🗣 Disturbance mediated — separated, reconciled, sent home",
+"🗣 시비 중재 — 처벌 불원, 귀가 조치": "🗣 Quarrel mediated — no charges wanted, sent home"
 }

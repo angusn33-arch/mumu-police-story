@@ -1438,6 +1438,21 @@ function cpResolve(c){const cp=c.cpRef;if(!cp)return;const st=cp.st,ty=cp.type||
  if(hit){FS.score+=3+arr*4;if(fine)earnF('fine',fine);if(arr){S().field.arrests++;M.sfx('cuff')}else M.sfx('beep');ftoast(`${CPT[ty].i} ${cp.auto?cp.nm+': ':''}${hit}`,'good');if(arr&&Math.random()<.7)radio(`${nm}, ${hit}`,'good');st.hit=(st.hit||0)+1;if(tow){c.dead=1;return}}
  else if(!cp.auto)ftoast(`${CPT[ty].i} ${c.model} ${c.plate} — 이상 없음, 통과`);
  c.state='drive';c.cpDone=cp.id;c.spd=6}
+// ===== night patrol ambient incidents: drunks and street disturbances =====
+function nightEv(dt){const h=((S().min||0)%1440)/60,night=h>=21||h<4,N=FS.nev||(FS.nev={t:25,list:[]});N.list=N.list.filter(e=>!e.done);
+ if(night&&!FS.inside&&!FS.dis&&!FS.raid){N.t-=dt;if(N.t<=0&&N.list.length<2){N.t=rnd(40,75);const q={bx:clamp(Math.floor(PL.x/BW)+ri(-1,1),0,NB-1),by:clamp(Math.floor(PL.y/BW)+ri(-1,1),0,NB-1),t:rnd(0,960),sp:1,ox:0,oy:0};ringPos(q);if(Math.hypot(q.x-PL.x,q.y-PL.y)>60&&!solid(q.x,q.y)){const k=Math.random()<.55?'drunk':'brawl',e={k,x0:q.x,y0:q.y,t:0,ps:[]};
+   if(k==='drunk'){const p=spawnPed('ped',q.x,q.y);p.col=pick(['#5a5d66','#7a3a3a','#3a4a6a']);p.emoB='🍺';p.nev=1;e.ps.push(p);radio(`상황실: ${dname(distAt(q.x,q.y))} 인도에 만취자가 비틀거린다는 신고. 보호 조치 바람.`,'warn','무무 1호, 확인하겠습니다.')}
+   else{for(let i=0;i<3;i++){const p=spawnPed('ped',q.x+(i-1)*9,q.y+(i%2?5:-5));p.col=pick(SHIRTS);p.emoB=i===1?'🗯':'💢';p.nev=1;e.ps.push(p)}radio(`상황실: ${dname(distAt(q.x,q.y))} 술집 앞 고성·시비 소란 신고. 출동 바람.`,'warn','무무 1호, 출동합니다.')}
+   FS.target=FS.target||{x:q.x,y:q.y,nev:1,label:k==='drunk'?'만취자 보호':'소란 현장'};N.list.push(e)}}}
+ for(const e of N.list){e.t+=dt;
+  if(e.k==='drunk'){const p=e.ps[0];if(!e.ok){if(!p.down){p.x=e.x0+Math.sin(e.t*.6)*16;p.y=e.y0+Math.sin(e.t*1.7)*3.5;p.ang=Math.sin(e.t*2.3)*.6+(Math.cos(e.t*.6)>0?Math.PI/2:-Math.PI/2);p.ph+=dt*3;if(e.t>22&&Math.random()<dt*.15){p.down=9999;p.emoB='💤'}}}}
+  else if(!e.ok){e.ps.forEach((p,i)=>{p.ang=Math.atan2(e.x0-p.x,-(e.y0-p.y));p.ph+=dt*(i===1?6:4);if(((e.t*1.3+i)|0)%2)p.emoB=['💢','🗯','🍺'][(i+((e.t|0)))%3]})}
+  if(!e.ok&&!PL.car&&Math.hypot(PL.x-e.x0,PL.y-e.y0)<46){e.ok=1;e.okT=e.t;FS.score+=e.k==='drunk'?3:4;M.sfx('coin');try{emo(e.k==='drunk'?'🤝':'✋',e.k==='drunk'?'보호 조치!':'소란 해산!')}catch(_){}
+   if(e.k==='drunk'){const p=e.ps[0];p.down=0;p.emoB='🙇';ftoast(pick(['🍺 만취자 보호 — 가족에게 연락해 귀가 조치','🍺 만취자 보호 — 택시 태워 귀가 안내','🍺 길에 누운 만취자 깨워 안전한 곳으로 이동']),'good')}
+   else{e.ps.forEach(p=>p.emoB='🙇');ftoast(pick(['🗣 소란 중재 — 양측 분리 후 화해, 귀가 조치','🗣 고성방가 경고 — 해산 조치 완료','🗣 시비 중재 — 처벌 불원, 귀가 조치']),'good')}
+   if(FS.target&&FS.target.nev)FS.target=null}
+  if(e.ok&&e.t-e.okT>3){e.ps.forEach(p=>p.gone=1);e.done=1}
+  if(!e.ok&&e.t>160){e.ps.forEach(p=>p.gone=1);e.done=1;if(FS.target&&FS.target.nev)FS.target=null}}}
 function cpsUpdate(dt){if(FS.cctvTrack>FS.t){const su=FS.suspect||FS.footSus;if(su){FS.target={x:su.x,y:su.y,label:'CCTV 추적 용의자'};if(FS.t>(FS.cctvBl||0)){FS.cctvBl=FS.t+3;FS.cctvSee={x:su.x,y:su.y,t:FS.t}}}}
  const L=FS.cps||[];
  for(const c of FS.cars){if(c.state!=='check'||!c.cpRef)continue;const cp=c.cpRef;if(!cp.auto&&(cp.type||'dui')==='dui')continue;c.cpT=(c.cpT||0)+dt;if(c.cpT<(cp.auto?3.5:5))continue;cpResolve(c)}
@@ -3780,7 +3795,7 @@ function autoUpdate(dt){const A=AS();if(!F0().entry&&!FS.proc&&FS.t>1.5){if(!S()
  if(FS.order&&FS.order.k==='search'&&!th&&FS.t>(FS.order.nx||0)){FS.order.nx=FS.t+rnd(14,24);if(Math.random()<.45&&FS.squad.length){const o=pick(FS.squad);if(!o.in){const p=spawnPed('thief',o.x+rnd(-30,30),o.y+rnd(-30,30));if(solid(p.x,p.y)){p.x=o.x;p.y=o.y}p.run=1;p.fixed=0;FS.footSus=p;M.sfx('whistle');radio(`${o.name}, 수상한 거동자 발견! 불심검문 중 도주. 추격 중!`,'bad')}}}
  teamEquip(dt);
  svcUpdate(dt);xferUpdate(dt);raidUpdate(dt);drugUpdate(dt);wxUpdate(dt);disUpdate(dt);miUpdate(dt);hotUpdate(dt);mafiaUpdate(dt);flexUpdate(dt);dutyUpdate(dt);lookUpdate(dt);civUpdate(dt);FS.miT=(FS.miT??rnd(240,420))-dt;if(FS.miT<=0&&!FS.mi){FS.miT=rnd(520,860);if(!FS.dis&&!FS.raid&&!FS.drugOp&&!FS.miss)miStart()}xingUpdate(dt);missUpdate(dt);bikeUpdate(dt);paAuto();brawlUpdate(dt);FS.missT=(FS.missT??rnd(150,300))-dt;if(FS.missT<=0&&!FS.miss){FS.missT=rnd(380,620);if(!FS.dis&&!FS.raid&&!FS.drugOp&&!(FS.suspect&&FS.suspect.state==='flee'))missStart()}FS.disT=(FS.disT??rnd(260,420))-dt;if(FS.disT<=0&&!FS.dis){FS.disT=rnd(420,700);if(!FS.raid&&!FS.drugOp)disStart()}FS.iaT=(FS.iaT??120)-dt;if(FS.iaT<=0){FS.iaT=rnd(150,260);iaCheck();if(Math.random()<.3)gangOffer()}if(F0().gangDeal===1){FS.gdT=(FS.gdT??300)-dt;if(FS.gdT<=0){FS.gdT=300;earnF('dirty',600);F0().karma=clamp(KAR()-2,-100,100);ftoast('흑룡파 상납금 입금 (+600) — 청렴도 −2','warn')}}FS.ilT=(FS.ilT??5)-dt;if(FS.ilT<=0){FS.ilT=rnd(40,80);if(FS.cars.filter(o=>o.illegal).length<4)spawnIllegal()}if(!FS.drugOp&&(!AD.on||ADO('adDrug'))&&prank()>=1){FS.drugT=(FS.drugT??rnd(240,420))-dt;if(FS.drugT<=0){FS.drugT=rnd(420,720);drugTip()}}
- cpsUpdate(dt);unitsUpdate(dt);transitUpdate(dt);cityLife(dt);
+ cpsUpdate(dt);try{nightEv(dt)}catch(e){console.error(e)}unitsUpdate(dt);transitUpdate(dt);cityLife(dt);
  escortUpdate(dt,A);
  for(const c of FS.cars)if(c.state==='sup')supCar(c,dt);
  FS.supO=(FS.supO||[]).filter(o=>o.car&&!o.car.dead&&o.car.state==='sup');

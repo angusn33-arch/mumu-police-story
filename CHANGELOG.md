@@ -1,3 +1,8 @@
+## v2.34.0 (build 148) — 2027-01-02
+- 🌃 Night city: flickering neon blade signs (karaoke, beer, pocha, chicken, bar, 24H…) and neon tubes on nightlife-district buildings
+- 🏮 Pojangmacha tents with plastic stools, soju tables, glowing signs and customers; night market stalls with umbrellas, lanterns and twinkling string lights
+- 🍺 Night patrol incidents (21:00–04:00): staggering drunks who may fall asleep on the sidewalk, and street disturbances with angry emoji — walk up to protect/mediate for points
+
 ## v2.33.0 (build 147) — 2027-01-02
 - 🚧 Checkpoints now visible in 3D: tapered traffic-cone lanes, striped barricades with the checkpoint name (DUI / speed / license / gate), flashing LED 'slow down' boards, patrol car with lightbar on the shoulder
 - 👮 Officer deployment: 4 traffic officers in neon vests with red batons at the player's checkpoint (lane stop points, median, shoulder); auto checkpoints show their crews
