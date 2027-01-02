@@ -1,3 +1,7 @@
+## v2.30.0 (build 144) — 2027-01-02
+- 🚓 Patrol car upgrade visuals: Lv2 push bumper, Lv3 antenna + spotlight + dashcam, Lv4 extra red/blue lightbar, gold side trim and glowing aura
+- 😄 Hero emotion pop-ups from the character sheet: ❗ new call, 💪 arrest!, 😄 solved!
+
 ## v2.29.0 (build 143) — 2027-01-02
 - 🍜 Restaurant interior 'MUMU Snack Bar': menu board with dishes & prices, stoves with flames/steam, chefs in hats cooking, cashier, ordering queue, server carrying trays, customers eating at pink tables with dish bubbles
 - ☕ Café MUMU interior: dessert case, espresso machine, baristas, mint chairs, sofa

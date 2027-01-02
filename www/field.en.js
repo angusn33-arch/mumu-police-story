@@ -1057,7 +1057,7 @@ function brawlUpdate(dt){const F=fighters();if(!F.length){for(const o of allOfc(
   // partners join the fight
   for(const q of offs){const dq=Math.hypot(q.x-p.x,q.y-p.y);if(dq<160){if(dq>12)ofcMove(q,p.x,p.y,85,dt);else if(FS.t>(q.hitT||0)){q.hitT=FS.t+rnd(.7,1.1);const dm=q.swat?ri(16,24):ri(7,13);p.fhp-=dm;dmgFx(p.x,p.y-18,'-'+dm,'#ffd23a');q.swing=FS.t;M.sfx('thud')}}}
   if(AD.on&&!PL.car&&Math.hypot(PL.x-p.x,PL.y-p.y)<16&&FS.t>(FS.adHit||0)){FS.adHit=FS.t+.6;brawlHit(p)}
-  if(p.fhp<=0){p.state='caught';p.fixed=1;p.run=0;M.sfx('win');ftoast('🔗 Subdued and cuffed! Walk up to process the arrest','good');FS.score+=6;FS.fightW=(FS.fightW||0)+1;if(AS().arrest){const q=offs[0];if(q)later(2,()=>autoArrestPed(p,q))}}}
+  if(p.fhp<=0){p.state='caught';p.fixed=1;p.run=0;M.sfx('win');emo('💪','Arrest!');ftoast('🔗 Subdued and cuffed! Walk up to process the arrest','good');FS.score+=6;FS.fightW=(FS.fightW||0)+1;if(AS().arrest){const q=offs[0];if(q)later(2,()=>autoArrestPed(p,q))}}}
  // injured: transport, treat, return
  for(const o of FS.hurt||[]){if(o.hosp&&FS.t>o.hosp){o.hosp=0;o.down=0;o.ohp=100;o.gone=0;o.x=PH.x;o.y=PH.y+6;o.in=0;radio(`Mumu Police Hospital: ${o.name} officer treated and returning to duty.`,'good');ftoast(`🏥 ${o.name} officer treated — back on duty`,'good');o.healed=1}}
  FS.hurt=(FS.hurt||[]).filter(o=>!o.healed);
@@ -1672,7 +1672,7 @@ CASEV.gang={"code": 1, "people": ["rep", "wit"], "esc": "Caller again: “They a
 const CODEN=['Top priority','Urgent','Non-urgent','No dispatch'];
 function caseInit(call){const C=CASEV[call.type];if(!C)return;call.cv=pick(C.v);call.code=C.code}
 function newCall(force){
- const s=S();
+ const s=S();if(force||Math.random()<.5)setTimeout(()=>emo('❗'),400);
  if(!force&&!FS.suspect&&Math.random()<.28){
   const c=spawnCiv();if(!c)return;if(c.kind==='police'){c.kind='civ';c.col='#5a5d66';c.model='Grandeur';c.plate=plate()}c.wanted=1;c.drv=genDriver(distAt(c.x,c.y),c);c.drv.stolen=Math.random()<.6;c.vmax=90;
   FS.suspect=c;FS.calls.push({id:++FS.cid,type:'bolo',car:c,left:240,x:c.x,y:c.y});
@@ -1769,6 +1769,7 @@ function finishScene(sc,f,ev){const s=S(),pts=sc.pts.slice();
  sc.wrecks.forEach(w=>{if(!w.dead&&w.state==='wreck'){w.state='impound';w.lane=w.y;w.pullLane=w.y+(sc.east?12:-12);w.gone=FS.t+8}});
  sc.peds.forEach(p=>p.gone=1);sc.tri=null;finishCall(sc.call);me('Traffic accident scene cleared. Traffic flowing.');
  done({title:'Traffic accident',pts},`<div class="clue"><b>What happened</b> ${footage(sc,0)}. ${sc.injured?'1 injured.':'No injuries.'}<br>Order: protect the rear (lights, triangle) → help the injured → preserve evidence with photos and dashcams → statements and alcohol checks → move or tow → decide fault.</div>`)}
+function emo(e,t){try{if(FS&&FS.inside&&!t)return;let d=document.getElementById('femo');const root=document.getElementById('field');if(!root)return;if(!d){d=document.createElement('div');d.id='femo';root.appendChild(d)}d.innerHTML=`<b>${e}</b>${t?`<span>${t}</span>`:''}`;d.classList.remove('on');void d.offsetWidth;d.classList.add('on');clearTimeout(d._t);d._t=setTimeout(()=>d.classList.remove('on'),1700)}catch(_){}}
 function finishCall(call){if(call.hq){const u=call.hq;call.hq=0;setTimeout(()=>{try{M.hqMission&&M.hqMission(u,!!call.ok)}catch(e){console.error(e)}},300)}if(call.story!==undefined)later(.5,()=>storyDone(call));FS.calls=FS.calls.filter(c=>c!==call);for(const p of call.props||[]){p.dead=1;p.gone=1}if(FS.target===call)FS.target=FS.calls.find(c=>c.type!=='bolo')||null}
 
 /* ================= PROCEDURES ================= */
@@ -3631,7 +3632,7 @@ function prisonPanel(){const L=inmates2();show(`<h3 class="dh">Mumu Detention Ce
 const AD={on:false,st:'',t:0,think:0,hold:0,pause:0,job:null,goal:null};
 function adSet(on){AD.on=on;AD.job=null;AD.goal=null;AD.hold=0;AD.st=on?'Start shift':'';if(!on){apStop()}M.sfx('radio');
  radio(on?'Mumu 1, starting auto duty. Patrol, calls and enforcement on automatic.':'Mumu 1, auto duty off. Manual control.','good',on?'Dispatch copies. Stay safe.':'Control copies.')}
-function resolveCall(call,who,mul){const s=S(),sc=call.scene;mul=mul||1;call.ok=1;
+function resolveCall(call,who,mul){const s=S(),sc=call.scene;mul=mul||1;call.ok=1;emo('😄','Solved!');
  if(sc){sc.wrecks.forEach(w=>{if(!w.dead&&w.state==='wreck'){w.state='impound';w.lane=w.y;w.pullLane=w.y+12;w.gone=FS.t+8}});sc.peds.forEach(p=>p.gone=1);sc.tri=null}
  finishCall(call);s.stats.solved++;s.today.solved++;S().field.calls++;FS.score+=Math.round(6*mul);earnF('tax',Math.round(60*mul));M.addXP(Math.round(3*mul));
  const dd=s.dist.find(z=>z.id===call.dist);if(dd)dd.sat=clamp(dd.sat+1,0,100);
@@ -4195,6 +4196,7 @@ const css=document.createElement('style');css.textContent=`
 #fAD[hidden]{display:none}
 #fbtns button.duty{background:#1d5a2c;border-color:#3ccf6a}
 #fver{position:absolute;left:0;right:0;bottom:0;font-size:13px;color:#8d97bd;text-align:center;padding:2px 6px env(safe-area-inset-bottom);background:rgba(7,11,26,.8)}
+#femo{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.3);opacity:0;pointer-events:none;z-index:30;display:flex;flex-direction:column;align-items:center;gap:2px;transition:opacity .2s}#femo b{font-size:42px;line-height:1;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35));background:#fff;border-radius:50%;padding:8px 10px;box-shadow:0 0 0 3px #f5c518}#femo span{font:16px 'Do Hyeon',sans-serif;background:#1d2a55;color:#ffe98a;border-radius:999px;padding:2px 10px;border:2px solid #f5c518}#femo.on{opacity:1;animation:femoP .5s cubic-bezier(.3,1.6,.5,1) forwards}@keyframes femoP{0%{transform:translate(-50%,-30%) scale(.3)}100%{transform:translate(-50%,-50%) scale(1)}}
 @media (orientation:landscape) and (max-height:560px){#fhud{padding:calc(3px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 3px calc(8px + env(safe-area-inset-left));gap:4px}#fhud .chip{min-height:24px;font-size:13px;padding:2px 8px}#fmis{top:calc(44px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));max-width:min(32%,280px);font-size:12px;padding:4px 6px}#fmm{top:calc(44px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:92px;height:92px}#fzm{top:calc(140px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right))}#fzm button{width:44px;height:30px;font-size:17px}#fbtns{grid-template-columns:repeat(6,48px);gap:4px;bottom:calc(18px + env(safe-area-inset-bottom));right:calc(8px + env(safe-area-inset-right))}#fbtns button{min-height:40px;font-size:11px;padding:2px}#fjoy{width:108px;height:108px;left:calc(16px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom))}#fknob{left:29px;top:29px}#ftoasts{bottom:calc(20px + env(safe-area-inset-bottom));width:min(40%,360px)}#fver{font-size:10px;padding:0 6px}#fdist{top:52px}}
 .fsb{background:var(--y);color:#1b1400;border-radius:6px;padding:4px 10px;min-height:32px;font-family:'Do Hyeon';font-size:16px}
 `;document.head.appendChild(css);
