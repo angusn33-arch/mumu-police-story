@@ -89,7 +89,7 @@ function buildStatic(){
  for(const[x,z]of[[-4.5,10.5],[4.5,10.5],[-21.5,11],[21.5,11],[-21.5,-11],[21.5,-11]]){cyl(.45,.6,0xb8895a,x,.27,z);const c=new THREE.Mesh(new THREE.IcosahedronGeometry(.7,0),mat(0x3f8f4a));c.position.set(x,1.4,z);c.castShadow=true;root.add(c)}
  cyl(.08,7,0xdddddd,7,0,17.2);const fl=box(2.4,1.5,.05,0xffffff,8.25,5.2,17.2);box(.7,.7,.06,0xd03030,8,5.6,17.2);box(.7,.7,.06,0x2a50c0,8,5.0,17.2);R.flag=fl;
  box(3.2,.9,1.4,0x8a5a34,0,.27,9.4);box(3.2,.12,1.5,0xe8dcc0,0,1.17,9.4);{const rc=person('pol');rc.position.set(0,.27,8.3);rc.rotation.y=Math.PI;R.rc=rc}
- mergeKids(root,new Set([R.flag,...(R.panels||[])]));for(const r of XL)mergeKids(r.g)
+ mergeKids(root,new Set([R.flag,...(R.panels||[])]));for(const r of XL)mergeKids(r.g);try{buildWelfare()}catch(e){console.error(e)}
 }
 
 
@@ -155,10 +155,11 @@ function setPose(p,kind,tt){const u=p.userData;if(!u.legL)return;const k=u.legL.
 function sched(){const S=api.S&&api.S();const m=S?S.min%1440:600;return m>=530&&m<550?'roll':m>=720&&m<780?'lunch':(m>=1320||m<360)?'night':'day'}
 let SLOT=0;
 function schedStep(p,dt,md){const u=p.userData,h=(u.hh??=(Math.random()*1000)|0);
- if(md!==u.md){const was=u.md;u.md=md;if(u.seat){u.seat.busy=0;u.seat=null}u.tgt=null;u.st=null;u.wait=0;u.typing=0;setPose(p,'stand');if(was==='lunch'&&u.out){p.visible=true;p.position.set(1.5,.28,23);u.out=0}if(was==='night'&&u.off){p.visible=true;u.off=0}u.slot=null}
+ if(md!==u.md){const was=u.md;u.md=md;if(u.seat){u.seat.busy=0;u.seat=null}u.tgt=null;u.st=null;u.wait=0;u.typing=0;setPose(p,'stand');wfRelease(p);if(was==='lunch'&&u.out){p.visible=true;p.position.set(1.5,.28,23);u.out=0}if(was==='night'&&u.off){p.visible=true;u.off=0}u.slot=null}
  if(md==='night'&&h%100<45&&u.home&&u.home.id!=='call'){if(!u.off){u.off=1;p.visible=false}return true}
  if(md==='roll'){if(u.slot==null){u.slot=SLOT++;}const k=u.slot%48,row=k/12|0,col=k%12;const tx=-7.7+col*1.4,tz=16.2+row*1.4;if(walk(p,tx,tz,4.2,dt)){p.rotation.y=Math.PI;setPose(p,'stand')}return true}
- if(md==='lunch'){if(h%100<50){if(u.out)return true;if(!u.tgt)u.tgt=[1.5,15];if(walk(p,u.tgt[0],u.tgt[1],2.6,dt)){if(u.tgt[1]<20)u.tgt=[1.5,24];else{u.out=1;p.visible=false}}return true}
+ if(md==='day'&&u.home&&u.home.id!=='call'&&wfBreak(p,dt))return true;
+ if(md==='lunch'){if(h%100>=15&&h%100<55&&R.wf&&p.visible&&!u.out)return wfLunch(p,dt);if(h%100<15){if(u.out)return true;if(!u.tgt)u.tgt=[1.5,15];if(walk(p,u.tgt[0],u.tgt[1],2.6,dt)){if(u.tgt[1]<20)u.tgt=[1.5,24];else{u.out=1;p.visible=false}}return true}
   if(!u.seat&&!u.st){const seats=XL.filter(r=>r.id==='rest'||r.id==='meet').flatMap(r=>r.seats||[]).filter(s=>!s.busy);if(seats.length){const st=seats[h%seats.length];st.busy=1;u.seat=st;u.tgt=[st.x,st.z]}}
   if(u.seat&&u.tgt){if(walk(p,u.tgt[0],u.tgt[1],2.4,dt)){u.tgt=null;u.st='sit';u.wait=999;p.rotation.y=u.seat.ry;p.position.x=u.seat.x;p.position.z=u.seat.z}return true}
   if(u.st==='sit'){u.tt=(u.tt||0)+dt;setPose(p,'sit',u.tt);u.armR.rotation.x=-.9+Math.sin(u.tt*2.2)*.35;return true}}
@@ -391,7 +392,7 @@ export function mood(kind){const staff=agents.filter(a=>a.visible&&!a.userData.v
  const L=staff.slice(0,kind==='win'?14:8);for(const p of L){const u=p.userData;if(kind==='win'){setMood(p,'happy',3.5);setEmo(p,Math.random()<.5?'🎉':'👏',3.2);u.cheerT=3.2}else{setMood(p,Math.random()<.5?'sad':'surprise',3);setEmo(p,Math.random()<.5?'😓':'💦',2.8)}}
  for(const p of agents)if(p.visible&&p.userData.crim&&kind==='win'){setMood(p,'cry',3.5);setEmo(p,'😭',3)}WIN=3.5;try{window.SND&&SND.sfx(kind==='win'?'cheer':'aww')}catch(e){}return L.length}
 
-function step(dt){t+=dt;try{tapStep(dt)}catch(e){}const f=api.flow();{const S0=api.S&&api.S(),m=S0?S0.min%1440:600;if(R.clocks)for(const [h,mm] of R.clocks){h.rotation.z=-(m/720)*Math.PI*2;mm.rotation.z=-(m%60/60)*Math.PI*2}if(R.flags&&gqLv!=='low')for(const fl of R.flags){const P=fl.geometry.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i)+.45;P.setZ(i,Math.sin(t*3+x*5)*.05*x)}P.needsUpdate=true}}{const md=sched();if(md!=='roll')SLOT=0}
+function step(dt){try{wfStep(dt);cmStep(dt)}catch(e){}t+=dt;try{tapStep(dt)}catch(e){}const f=api.flow();{const S0=api.S&&api.S(),m=S0?S0.min%1440:600;if(R.clocks)for(const [h,mm] of R.clocks){h.rotation.z=-(m/720)*Math.PI*2;mm.rotation.z=-(m%60/60)*Math.PI*2}if(R.flags&&gqLv!=='low')for(const fl of R.flags){const P=fl.geometry.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i)+.45;P.setZ(i,Math.sin(t*3+x*5)*.05*x)}P.needsUpdate=true}}{const md=sched();if(md!=='roll')SLOT=0}
  spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.6,6-f.mn/40);if(agents.filter(a=>a.userData.cit).length<14)spawnCitizen()}
  carT-=dt;if(carT<=0){carT=Math.max(4,18-f.r[3]/12);if(cars.length<4)spawnCarRun()}
  if(!window.JOS){visT-=dt*visRate();if(visT<=0&&agents.filter(a=>a.userData.vis).length<14){visT=2.5+Math.random()*3.5;spawnVisitor()}}
@@ -442,6 +443,65 @@ function tapPerson(p){try{window.SND&&SND.sfx('boop')}catch(e){}try{setMood(p,'s
  showCard(`<div style="display:flex;gap:10px;align-items:center"><div style="font-size:34px">${em}</div><div><div style="font-size:16px">${w.nm||w.kind}</div><div style="color:#5a6a9a;font-size:12px">${w.kind}${w.room.n?' · '+(w.room.e||'')+' '+w.room.n:''}</div><div style="margin-top:3px">📌 ${(h.act||{})[w.act]||w.act}</div></div></div>`)}
 function tapRoom(r){const x=(api.XR||[]).find(q=>q.id===r.id)||{},d=(api.XD||{})[r.id]||'',n=agents.filter(a=>a.userData.home===r&&a.visible).length;showCard(`<div style="display:flex;gap:10px;align-items:center"><div style="font-size:34px">${x.e||'🏢'}</div><div><div style="font-size:16px">${x.n||r.id}</div><div style="color:#5a6a9a;font-size:12px">${d}</div><div style="margin-top:3px">👮 ${n}</div></div></div>`)}
 function tapStep(dt){if(SEL&&SELR){SELR.position.set(SEL.position.x,.33,SEL.position.z);SELR.material.opacity=.6+Math.sin(t*6)*.25;SELR.visible=SEL.visible&&!!SEL.parent}for(const p of agents){const u=p.userData;if(u.bub){u.bubT-=dt;u.bub.material.opacity=Math.min(1,u.bubT*2);if(u.bubT<=0){p.remove(u.bub);u.bub.material.map.dispose();u.bub=null}}}}
+// ===== staff welfare wing: cafeteria, gym, table tennis (behind the rear row) =====
+const WZ=-40;
+function buildWelfare(){const g=new THREE.Group();root.add(g);const en=document.documentElement.lang==='en';const W=R.wf={cs:[],sl:[],cooks:[],ball:null,trays:[]};const WALL=0xf4f1ea;
+ box(46,.28,12.4,0xd6d0c4,0,0,WZ,g);box(4,.28,3,0xd6d0c4,0,0,-32.6,g);
+ box(46,1.6,.4,WALL,0,.28,WZ-6.2,g);box(.4,1.6,12.4,WALL,-23,.28,WZ,g);box(.4,1.6,12.4,WALL,23,.28,WZ,g);for(const x of [-4,10]){box(.3,1.2,7,WALL,x,.28,WZ-2.6,g)}
+ box(18.6,.02,12,0xf6e8cc,-13.5,.28,WZ,g);box(13.6,.02,12,0xd6e2f2,3,.28,WZ,g);box(12.6,.02,12,0xd8ecd6,16.5,.28,WZ,g);
+ for(const [t,x] of [[en?'🍱 Cafeteria':'🍱 구내식당',-13.5],[en?'🏋 Gym':'🏋 체력단련실',3],[en?'🏓 Table Tennis':'🏓 탁구장',16.5]]){const l=label(t,'',  '#f5c518');l.position.set(x,4.2,WZ-5);l.scale.set(5.4,1.7,1);root.add(l)}
+ // cafeteria: serving line + steam trays, cooks, long tables
+ box(13,1,1.1,0xc9ccd4,-13.5,.28,WZ-4.4,g);box(13.2,.08,1.3,0xeef0f4,-13.5,1.28,WZ-4.4,g);const FC=[0xffffff,0xff8a2a,0xd8302a,0x5ab848,0xf0c040,0x8a5a3a];for(let i=0;i<6;i++){box(1.6,.18,.8,0xb8bcc6,-19+i*2.2,1.3,WZ-4.4,g);box(1.4,.08,.6,FC[i],-19+i*2.2,1.44,WZ-4.4,g)}
+ box(1.2,1.6,.8,0xdfe3ea,-21.4,.28,WZ-4.4,g);for(let i=0;i<5;i++)box(1,.05,.7,0x4a8ad0,-21.4,1.88+i*.06,WZ-4.4,g);
+ for(let i=0;i<2;i++){const c=person('cit',0xffffff);c.position.set(-16+i*5,.28,WZ-5.5);c.rotation.y=0;const hat=new THREE.Mesh(new THREE.CylinderGeometry(.26,.22,.42,12),mat(0xffffff));hat.position.set(0,2.42,0);c.add(hat);const hp=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8),mat(0xffffff));hp.position.set(0,2.66,0);c.add(hp);c.userData.wfcook=1;W.cooks.push(c)}
+ for(let t=0;t<3;t++){const tx=-19+t*5.2;box(1.3,.72,5,0xfff6e6,tx,.28,WZ+2.2,g);for(let k=0;k<3;k++)for(const sd of [-1,1]){const sx=tx+sd*1.05,sz=WZ+.6+k*1.6;box(.5,.42,.5,[0xff9ab8,0x7ad0c0,0xf0c040][t],sx,.28,sz,g);W.cs.push({x:sx,z:sz,ry:sd<0?Math.PI/2:-Math.PI/2,tx:tx+sd*.35,busy:0})}}
+ W.line=[-8.5,-19];
+ // gym
+ box(12.8,.9,.1,0x9ad0ff,3,.9,WZ-5.9,g);
+ for(const x of [-2.4,.2]){box(.9,.18,2,0x2a2d36,x,.28,WZ-3.6,g);box(.9,.04,1.6,0x3a3d46,x,.46,WZ-3.6,g);box(.1,1.1,.1,0x2a2d36,x-.4,.46,WZ-4.5,g);box(.1,1.1,.1,0x2a2d36,x+.4,.46,WZ-4.5,g);box(.9,.3,.1,0x1b2440,x,1.45,WZ-4.5,g);W.sl.push({k:'tm',x,z:WZ-3.4,ry:Math.PI,busy:0})}
+ box(.5,.45,1.9,0x2a2d36,4.2,.28,WZ-3.4,g);for(const sd of [-1,1])box(.1,1.3,.1,0x8a8f99,4.2+sd*.6,.28,WZ-4.2,g);W.bar=box(1.8,.08,.08,0x8a8f99,4.2,1.5,WZ-4.2,g);for(const sd of [-1,1])cyl(.22,.16,0x1a1a1a,4.2+sd*.8,1.42,WZ-4.2,g).rotation.z=Math.PI/2;W.sl.push({k:'bench',x:4.2,z:WZ-3.2,ry:Math.PI,busy:0});
+ cyl(.04,1.4,0x3a3a3a,7.6,2.6,WZ-1.5,g);W.bag=cyl(.32,1.3,0xd03a3a,7.6,1.3,WZ-1.5,g);W.sl.push({k:'bag',x:7.6,z:WZ-.6,ry:Math.PI,busy:0});
+ for(let i=0;i<5;i++){cyl(.12,.5,0x2a2d36,-2.5+i*.5,.9,WZ+4.6,g).rotation.z=Math.PI/2}box(3,.7,.5,0x8a8f99,-1.5,.28,WZ+4.6,g);box(1.6,.03,.7,0x7a5ad0,6,.28,WZ+3.2,g);box(1.6,.03,.7,0x3ac8a0,6,.28,WZ+4.2,g);
+ // table tennis
+ box(2.8,.72,1.5,0x2a7a4a,14.6,.28,WZ-1,g);box(2.82,.03,.05,0xffffff,14.6,1.0,WZ-1,g);box(.04,.16,1.6,0xeeeeee,14.6,1.0,WZ-1,g);
+ W.sl.push({k:'pp',x:12.5,z:WZ-1,ry:Math.PI/2,busy:0,side:0},{k:'pp',x:16.7,z:WZ-1,ry:-Math.PI/2,busy:0,side:1});
+ const ball=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.3}));ball.visible=false;root.add(ball);W.ball=ball;
+ box(2.6,.5,.9,0x5a7ad0,19.6,.28,WZ+3.6,g);box(2.6,.6,.25,0x4a6ac0,19.6,.78,WZ+4,g);box(.6,.9,.6,0xe8e4dc,17.6,.28,WZ+4.4,g);box(.5,.6,.5,0x3a8ad0,17.6,1.18,WZ+4.4,g);
+ W.sl.push({k:'sofa',x:19.1,z:WZ+3.5,ry:Math.PI,busy:0},{k:'sofa',x:20.1,z:WZ+3.5,ry:Math.PI,busy:0});
+ box(1.6,.9,.08,0x111111,19.6,1.5,WZ+1.2,g);{const tv=new THREE.Mesh(new THREE.BoxGeometry(1.5,.8,.02),new THREE.MeshStandardMaterial({color:0x223355,emissive:0x5588ff,emissiveIntensity:.8}));tv.position.set(19.6,1.95,WZ+1.25);tv.rotation.y=Math.PI;root.add(tv);(R.tvs=R.tvs||[]).push(tv)}
+}
+// day breaks + cafeteria lunch (called from schedStep)
+function pick2(a){return a[(Math.random()*a.length)|0]}
+function wfSay(p,t){try{const en=document.documentElement.lang==='en';hqBub(p,en&&WFEN[t]?WFEN[t]:t,2.4)}catch(e){}}
+const WFEN={'오늘 메뉴 뭐예요?':"What's for lunch?",'제육볶음이다!':'Spicy pork today!','국 많이 주세요~':'Extra soup please~','잘 먹겠습니다!':'Thanks for the food!','맛있다!':'Yummy!','오후에 순찰 나가요?':'Patrol this afternoon?','밥이 꿀맛이네':'This rice is so good','디저트는 귤!':'Tangerines for dessert!','달리기 한 판!':'Time for a run!','체력검정 대비!':'Training for the fitness test!','탁구 한 게임?':'Ping-pong match?','스매시 간다!':'Smash incoming!','오늘은 가슴 운동':'Chest day today','한 세트만 더!':'One more set!','스트레스 해소!':'Stress relief!','잽! 잽!':'Jab! Jab!','뉴스 좀 볼까':'Let\'s watch the news','잠깐 쉬었다 할게요':'Taking a short break'};
+function wfRelease(p){const u=p.userData;if(u.brk){u.brk.busy=0;u.brk=null}u.brkAt=0;if(u.cseat){u.cseat.busy=0;u.cseat=null}u.cf=null;if(u.tray)u.tray.visible=false}
+function wfTray(p){const u=p.userData;if(!u.tray){const t=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.6,.04,.42),mat(0x4a8ad0));t.add(b);for(const [x,c] of [[-.16,0xffffff],[.14,0xff8a2a],[0,0x5ab848]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.06,10),mat(c));m.position.set(x,.05,x===0?.12:-.06);t.add(m)}t.position.set(0,1.05,.42);p.add(t);u.tray=t}u.tray.visible=true}
+function wfLunch(p,dt){const W=R&&R.wf,u=p.userData;if(!W)return false;const h=u.hh;
+ if(u.cf==null){u.cf=0;u.cfx=W.line[0]-(h%5)*.7}
+ if(u.cf===0){if(walk(p,u.cfx,WZ-3.2,3.6,dt)){u.cf=1;wfTray(p)}return true}
+ if(u.cf===1){p.rotation.y=-Math.PI/2;if(walk(p,W.line[1],WZ-3.2,1.8,dt)){const fr=W.cs.filter(q=>!q.busy);if(!fr.length){u.cf=4;return true}const q=fr[h%fr.length];q.busy=1;u.cseat=q;u.cf=2}if(Math.random()<dt*.15)wfSay(p,pick2(['오늘 메뉴 뭐예요?','제육볶음이다!','국 많이 주세요~','잘 먹겠습니다!']));return true}
+ if(u.cf===2){if(walk(p,u.cseat.x,u.cseat.z,3,dt)){u.cf=3;p.position.set(u.cseat.x,.28,u.cseat.z);p.rotation.y=u.cseat.ry;if(u.tray){u.tray.position.set(0,.98,.55)}}return true}
+ if(u.cf===3){u.tt=(u.tt||0)+dt;setPose(p,'sit',u.tt);p.rotation.y=u.cseat.ry;u.armR.rotation.x=-1.1+Math.sin(u.tt*3)*.4;if(Math.random()<dt*.03)wfSay(p,pick2(['맛있다!','오후에 순찰 나가요?','밥이 꿀맛이네','디저트는 귤!']));return true}
+ if(u.cf===4){u.tt=(u.tt||0)+dt;setPose(p,'stand');return true}
+ return true}
+function wfBreak(p,dt){const W=R&&R.wf,u=p.userData;if(!W||!p.visible)return false;const h=u.hh,T=performance.now()/1000,ph=(T+h*3.7)%140,on=(h%4===1)&&ph<34;
+ if(!on){if(u.brk){wfRelease(p);setPose(p,'stand');u.st=null;u.tgt=null}return false}
+ if(!u.brk){const order=['tm','pp','bench','bag','sofa','tm','pp'].slice(h%5);const sl=order.map(k=>W.sl.find(q=>q.k===k&&!q.busy)).find(Boolean);if(!sl)return false;if(u.seat){u.seat.busy=0;u.seat=null}u.st=null;u.tgt=null;u.wait=0;sl.busy=p;u.brk=sl;u.brkAt=0;if(Math.random()<.5)wfSay(p,pick2({tm:['달리기 한 판!','체력검정 대비!'],pp:['탁구 한 게임?','스매시 간다!'],bench:['오늘은 가슴 운동','한 세트만 더!'],bag:['스트레스 해소!','잽! 잽!'],sofa:['뉴스 좀 볼까','잠깐 쉬었다 할게요']}[sl.k]))}
+ const sl=u.brk;if(!u.brkAt){if(walk(p,sl.x,sl.z,3.6,dt)){u.brkAt=1;p.position.set(sl.x,.28,sl.z);p.rotation.y=sl.ry}return true}
+ u.tt=(u.tt||0)+dt;const t=u.tt;p.rotation.y=sl.ry;
+ if(sl.k==='tm'){p.position.y=.46;const a=Math.sin(t*9)*.7;u.legL.rotation.x=a;u.legR.rotation.x=-a;u.armL.rotation.x=-a*.8;u.armR.rotation.x=a*.8}
+ else if(sl.k==='bench'){setPose(p,'sit',t);const a=-2.7+Math.sin(t*2.6)*.45;u.armL.rotation.x=u.armR.rotation.x=a;if(W.bar)W.bar.position.y=1.54+Math.sin(t*2.6)*.18}
+ else if(sl.k==='bag'){setPose(p,'stand');const a=Math.sin(t*7);u.armL.rotation.x=-1.5+Math.max(0,a)*.9;u.armR.rotation.x=-1.5+Math.max(0,-a)*.9;if(W.bag)W.bag.rotation.x=Math.sin(t*7)*.08}
+ else if(sl.k==='pp'){setPose(p,'stand');u.armR.rotation.x=-.9+Math.sin(t*4+(sl.side?Math.PI:0))*.7}
+ else if(sl.k==='sofa'){setPose(p,'sit',t);p.position.y=.35}
+ return true}
+function wfStep(dt){const W=R&&R.wf;if(!W)return;const T=performance.now()/1000;for(const c of W.cooks){const u=c.userData;if(u.armR)u.armR.rotation.x=-1+Math.sin(T*3+c.position.x)*.5}
+ const a=W.sl.filter(q=>q.k==='pp'&&q.busy&&q.busy.userData&&q.busy.userData.brkAt);if(a.length===2){const f=(T*.9)%2,k=f<1?f:2-f;W.ball.visible=true;W.ball.position.set(12.9+k*3.4,1.1+Math.sin(k*Math.PI)*.55,WZ-1+Math.sin(T*1.7)*.35)}else W.ball.visible=false}
+// commute car procession (08:00 arrive, 18:00 leave)
+const CMC=[];function cmStep(dt){const S=api.S&&api.S();const m=S?S.min%1440:600;const arr=m>=470&&m<530,lv=m>=1080&&m<1140;NX.cm=(NX.cm??0)-dt;
+ if((arr||lv)&&NX.cm<=0&&CMC.length<6){NX.cm=2.6+Math.random()*2;const g=new THREE.Group();const cc=[0xf2f2f2,0x2a2a2e,0x8a8e96,0x1d3a6a,0x8a2020,0xe8c040,0x3a8a5a,0xff9ab8][(Math.random()*8)|0];box(4.2,.7,1.9,cc,0,.55,0,g);box(2.4,.62,1.7,cc,-.2,1.2,0,g);box(2.42,.46,1.72,0x1e2a3a,-.2,1.18,0,g);for(const wx of [-1.3,1.3])for(const wz of [-.85,.85]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.24,12),mat(0x111111));w.rotation.x=Math.PI/2;w.position.set(wx,.36,wz);g.add(w)}for(const sd of [-1,1]){const hl=new THREE.Mesh(new THREE.BoxGeometry(.08,.2,.4),new THREE.MeshStandardMaterial({color:0xfff4c8,emissive:0xfff4c8,emissiveIntensity:.9}));hl.position.set(2.12,.7,sd*.6);g.add(hl)}g.scale.set(.86,1.15,1);root.add(g);
+  const west=Math.random()<.5,ex=west?-62:62;g.userData.path=arr?[[ex,22.6],[32,22.6],[32,14],[32,7]]:[[32,7],[32,14],[32,22.6],[ex,22.6]];g.userData.pi=1;g.position.set(g.userData.path[0][0],.22,g.userData.path[0][1]);CMC.push(g);if(Math.random()<.35){const lb=label(arr?(document.documentElement.lang==='en'?'Morning!':'출근했습니다!'):(document.documentElement.lang==='en'?'See you tomorrow!':'퇴근합니다~'),'','#7ad0ff');lb.scale.set(3.6,1.1,1);lb.position.set(0,3.2,0);g.add(lb);setTimeout(()=>{g.remove(lb)},2600)}}
+ for(let i=CMC.length-1;i>=0;i--){const g=CMC[i],u=g.userData,q=u.path[u.pi],dx=q[0]-g.position.x,dz=q[1]-g.position.z,d=Math.hypot(dx,dz),sp=9*dt;let blocked=false;for(const o of CMC){if(o===g)continue;const ox=o.position.x-g.position.x,oz=o.position.z-g.position.z;if(Math.hypot(ox,oz)<5.2&&(ox*dx+oz*dz)>0){blocked=true;break}}if(blocked)continue;if(d<=sp){g.position.x=q[0];g.position.z=q[1];u.pi++;if(u.pi>=u.path.length){root.remove(g);CMC.splice(i,1)}continue}g.position.x+=dx/d*sp;g.position.z+=dz/d*sp;g.rotation.y=Math.atan2(-dz,dx)}}
 let drag=null,pinch=0,camT={x:-3,z:-6,dist:70,az:.72};
 function camApply(){const hd=camT.dist*.83;cam.position.set(camT.x+Math.sin(camT.az)*hd,camT.dist*.78,camT.z+Math.cos(camT.az)*hd);cam.lookAt(camT.x,0,camT.z)}
 function pick(ev){const r=ren.domElement.getBoundingClientRect(),v=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);const rc=new THREE.Raycaster();rc.setFromCamera(v,cam);
@@ -453,7 +513,7 @@ function pick(ev){const r=ren.domElement.getBoundingClientRect(),v=new THREE.Vec
 function bindInput(el){const pts=new Map();let moved=0;
  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;if(pts.size===2){const a=[...pts.values()];pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}});
  el.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;
-  if(pts.size===1){moved+=Math.abs(dx)+Math.abs(dy);const k=camT.dist/560,ca=Math.cos(camT.az),sa=Math.sin(camT.az);camT.x=Math.max(-46,Math.min(40,camT.x-ca*dx*k-sa*dy*k*1.3));camT.z=Math.max(-36,Math.min(35,camT.z+sa*dx*k-ca*dy*k*1.3));camApply()}
+  if(pts.size===1){moved+=Math.abs(dx)+Math.abs(dy);const k=camT.dist/560,ca=Math.cos(camT.az),sa=Math.sin(camT.az);camT.x=Math.max(-46,Math.min(40,camT.x-ca*dx*k-sa*dy*k*1.3));camT.z=Math.max(-44,Math.min(35,camT.z+sa*dx*k-ca*dy*k*1.3));camApply()}
   p.x=e.clientX;p.y=e.clientY;if(pts.size===2){moved=99;const a=[...pts.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);camT.dist=Math.max(22,Math.min(110,camT.dist*pinch/d));pinch=d;camApply()}});
  const up=e=>{if(pts.size===1&&moved<8)pick(e);pts.delete(e.pointerId)};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
  el.addEventListener('wheel',e=>{e.preventDefault();camT.dist=Math.max(22,Math.min(110,camT.dist*(e.deltaY>0?1.1:.9)));camApply()},{passive:false})}
@@ -466,6 +526,9 @@ export function openHQ(a){api=a;ui=document.getElementById('hq3');ui.hidden=fals
   R.hemi=new THREE.HemisphereLight(0xdfefff,0x6a8a5a,1.1);scene.add(R.hemi);R.sun=new THREE.DirectionalLight(0xfff2dd,2.6);R.sun.position.set(30,55,25);R.sun.castShadow=true;R.sun.shadow.mapSize.set(2048,2048);const sc=R.sun.shadow.camera;sc.left=-50;sc.right=50;sc.top=50;sc.bottom=-50;sc.near=10;sc.far=140;R.sun.shadow.bias=-.0006;R.sun.shadow.normalBias=.04;scene.add(R.sun);
   try{scene.environment=makeEnv(ren);scene.environmentIntensity=.6}catch(e){}root=new THREE.Group();scene.add(root);clock=new THREE.Clock();buildStatic();refresh(true);bindInput(ren.domElement);addEventListener('resize',resize);if(ui.clientWidth<ui.clientHeight){camT.dist=92;camT.az=1.32;camT.x=-2;camT.z=-8}camApply()}
  resize();if(!raf){clock.getDelta();loop()}}
+export function _cam(x,z,d,az){camT.x=x;camT.z=z;if(d)camT.dist=d;if(az!=null)camT.az=az;camApply()}
+export function _wfTp(){for(const a of agents){const u=a.userData;if(u.cf===0)a.position.set(u.cfx,.28,WZ-3.2);else if(u.cf===1&&R.wf)a.position.set(R.wf.line[1],.28,WZ-3.2);if(u.cf===2&&u.cseat)a.position.set(u.cseat.x,.28,u.cseat.z);if(u.brk&&!u.brkAt)a.position.set(u.brk.x,.28,u.brk.z)}}
+export function _wf(){const W=R&&R.wf;return W?{cf:agents.filter(a=>a.userData.cf!=null).map(a=>a.userData.cf+':'+a.position.x.toFixed(0)+','+a.position.z.toFixed(0)).slice(0,8),md:agents.filter(a=>a.userData.md).map(a=>a.userData.md).slice(0,5),cs:W.cs.filter(q=>q.busy).length,sl:W.sl.filter(q=>q.busy).map(q=>q.k),cm:CMC.length,ball:W.ball.visible}:null}
 export function zoom(k){camT.dist=Math.max(22,Math.min(110,camT.dist*k));camApply()}
 export function closeHQ(){if(ui)ui.hidden=true;if(raf){cancelAnimationFrame(raf);raf=0}}
 export function hqStats(){return {agents:agents.length,cars:cars.length,calls:ren?ren.info.render.calls:0,tris:ren?ren.info.render.triangles:0}}

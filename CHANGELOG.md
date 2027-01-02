@@ -1,3 +1,9 @@
+## v2.32.0 (build 146) — 2027-01-02
+- 🍱 Staff welfare wing behind the station: cafeteria with serving line, steam trays, cooks in chef hats, long tables — at lunch staff queue with trays and sit down to eat
+- 🏋 Gym (treadmills, bench press with moving barbell, punching bag, dumbbells, mats) and 🏓 table tennis with a live rally ball; TV lounge sofa
+- ☕ Day breaks: staff take turns exercising, playing ping-pong or watching TV, with chatter bubbles (KO/EN)
+- 🚗 Commute car procession: staff cars arrive 08:00 and leave 18:00 along the station road
+
 ## v2.31.0 (build 145) — 2027-01-02
 - ⛄ Winter scenes when snow piles up: kids building snowmen (carrot nose, bucket hat, scarf) and rolling snowballs, snowball fights with flying snowballs, sleds pulled by parents, bungeoppang/hotteok stall with steam and queue
 - 🧣 Pedestrians wear colorful scarves and show breath puffs in winter; occasional slips on snowy ground
