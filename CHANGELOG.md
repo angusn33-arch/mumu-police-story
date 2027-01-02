@@ -1,3 +1,8 @@
+## v2.33.0 (build 147) — 2027-01-02
+- 🚧 Checkpoints now visible in 3D: tapered traffic-cone lanes, striped barricades with the checkpoint name (DUI / speed / license / gate), flashing LED 'slow down' boards, patrol car with lightbar on the shoulder
+- 👮 Officer deployment: 4 traffic officers in neon vests with red batons at the player's checkpoint (lane stop points, median, shoulder); auto checkpoints show their crews
+- 🚧 Road-closure barriers (disaster/crowd control) now rendered in 3D with cones, barricade and a traffic officer
+
 ## v2.32.0 (build 146) — 2027-01-02
 - 🍱 Staff welfare wing behind the station: cafeteria with serving line, steam trays, cooks in chef hats, long tables — at lunch staff queue with trays and sit down to eat
 - 🏋 Gym (treadmills, bench press with moving barbell, punching bag, dumbbells, mats) and 🏓 table tennis with a live rally ball; TV lounge sofa
