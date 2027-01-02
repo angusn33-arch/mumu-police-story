@@ -1,3 +1,8 @@
+## v2.29.0 (build 143) — 2027-01-02
+- 🍜 Restaurant interior 'MUMU Snack Bar': menu board with dishes & prices, stoves with flames/steam, chefs in hats cooking, cashier, ordering queue, server carrying trays, customers eating at pink tables with dish bubbles
+- ☕ Café MUMU interior: dessert case, espresso machine, baristas, mint chairs, sofa
+- Commercial buildings now open as convenience store / restaurant / café; new police talk hotspots (dine-and-dash, kitchen safety, laptop theft)
+
 ## v2.28.0 (build 142) — 2027-01-02
 - 📱 Landscape field HUD: compact top bar, 6-column action grid, smaller minimap/joystick, toasts moved to top, map fits screen
 - 🗺 City map quick destinations: Station / Police Academy / Police Hospital (GPS + auto-drive), academy/hospital markers on map
