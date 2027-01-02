@@ -1,3 +1,8 @@
+## v2.31.0 (build 145) — 2027-01-02
+- ⛄ Winter scenes when snow piles up: kids building snowmen (carrot nose, bucket hat, scarf) and rolling snowballs, snowball fights with flying snowballs, sleds pulled by parents, bungeoppang/hotteok stall with steam and queue
+- 🧣 Pedestrians wear colorful scarves and show breath puffs in winter; occasional slips on snowy ground
+- 🧊 Icy-road accidents (black ice, frozen road) with dispatch radio; snow-cover warning radio; temperature capped at 0°C while snowing
+
 ## v2.30.0 (build 144) — 2027-01-02
 - 🚓 Patrol car upgrade visuals: Lv2 push bumper, Lv3 antenna + spotlight + dashcam, Lv4 extra red/blue lightbar, gold side trim and glowing aura
 - 😄 Hero emotion pop-ups from the character sheet: ❗ new call, 💪 arrest!, 😄 solved!

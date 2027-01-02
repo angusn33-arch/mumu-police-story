@@ -1690,7 +1690,7 @@ function newCall(force){
  const call={id:++FS.cid,type:id,x,y,dist:dd,left:T.t*1.4*CSCALE,max:T.t*1.4*CSCALE,props:[]};
  if(id==='accident'){const east=(y-by*BW)>48,a=mkCar({x:x-12,y:y+(east?-1:1),ang:east?Math.PI/2+.25:-Math.PI/2-.25,state:'wreck'}),b=mkCar({x:x+12,y:y+(east?5:-5),ang:east?Math.PI/2-.7:-Math.PI/2+.7,state:'wreck'});FS.cars.push(a,b);call.props.push(a,b);
   const Y0=by*BW,dy2=east?Y0+184:Y0-8,da=genDriver(dd,a),db=genDriver(dd,b),pa=spawnPed('rep',x-16,dy2),pb=spawnPed('rep',x+18,dy2);pa.col=da.look.u;pa.hair=da.look.h;pb.col=db.look.u;pb.hair=db.look.h;call.props.push(pa,pb);
-  const fault=Math.random()<.2?2:ri(0,1),cause=pick(['안전거리 미확보','진로 변경 방법 위반','전방 주시 태만']);
+  const icy=FS.wx&&FS.wx.snow>.3&&Math.random()<.65,fault=Math.random()<.2?2:ri(0,1),cause=icy?pick(['빙판길 미끄러짐 (도로 결빙)','눈길 과속 — 제동 거리 미확보','블랙아이스 미끄러짐']):pick(['안전거리 미확보','진로 변경 방법 위반','전방 주시 태만']);if(icy)later(1.2,()=>radio(`상황실: ${dname(distAt(x,y))} 빙판길 미끄럼 추돌 신고. 노면 결빙, 2차 사고 주의 바람.`,'warn','무무 1호, 서행 출동합니다.'));
   call.scene={call,x,y,east,lane:y,wrecks:[a,b],drv:[da,db],peds:[pa,pb],fault,cause,injured:Math.random()<.45,severe:Math.random()<.55,photos:{},bb:[0,0],bbHow:[null,null],stmt:[0,0],dui:[0,0],inj:0,amb:0,tow:null,tri:null,second:0,arrived:0,pts:[]};
   a.scene=b.scene=call.scene;a.drv=da;b.drv=db}
  else if(id==='child'){call.props.push(spawnPed('child',x+6,y))}
@@ -3208,9 +3208,9 @@ const WXDESC={'맑음':'맑음','구름조금':'구름 조금','흐림':'흐림'
 function XMAS(){const d=new Date(),m=d.getMonth()+1,dd=d.getDate();return (m===12&&dd>=15)||(m===1&&dd<=5)}
 function SEAS(){const s=S();return ['봄','여름','가을','겨울'][window.SEAI?window.SEAI():((s.day-1)/7|0)%4]}
 function WX(){const s=S();if(!FS.wx||FS.wx.day!==s.day&&WXB[FS.wx.k]!==s.weather)FS.wx={k:s.weather,t:rnd(150,260),day:s.day,wet:FS.wx?FS.wx.wet:0,snow:FS.wx?FS.wx.snow:0,wind:rnd(-.4,.4),cl:[]};return FS.wx}
-function wxTemp(){if(window.REAL&&REAL.on()&&REAL.ok&&REAL.temp!=null)return REAL.temp;const s=S(),k=WX().k,base={'봄':14,'여름':29,'가을':15,'겨울':-2}[SEAS()],h=s.min/60,di=Math.cos((h-15)/24*Math.PI*2)*5;return Math.round(base+di+(k==='폭염'?7:0)+(['비','폭우','뇌우','태풍','흐림'].includes(k)?-3:0)+(k==='폭설'?-4:0))}
+function wxTemp(){if(window.REAL&&REAL.on()&&REAL.ok&&REAL.temp!=null)return REAL.temp;const s=S(),k=WX().k,base={'봄':14,'여름':29,'가을':15,'겨울':-2}[SEAS()],h=s.min/60,di=Math.cos((h-15)/24*Math.PI*2)*5;const T0=Math.round(base+di+(k==='폭염'?7:0)+(['비','폭우','뇌우','태풍','흐림'].includes(k)?-3:0)+(k==='폭설'?-4:0));return (k==='눈'||k==='폭설')?Math.min(T0,0):T0}
 function wxUpdate(dt){{const w0=WX();if(window.REAL&&REAL.on()&&REAL.ok&&REAL.wx&&w0.k!==REAL.wx){w0.k=REAL.wx;S().weather=REAL.base;w0.t=99999}else if(window.REAL&&REAL.on()&&REAL.ok)w0.t=Math.max(w0.t,9999)}const w=WX(),s=S(),k=w.k,rainy=['비','폭우','뇌우','태풍'].includes(k),snowy=k==='눈'||k==='폭설';
- w.wet=clamp(w.wet+(rainy?dt/40:-dt/120),0,1);w.snow=clamp(w.snow+(snowy?dt/(k==='폭설'?40:90):-dt/400),0,1);
+ w.wet=clamp(w.wet+(rainy?dt/40:-dt/120),0,1);w.snow=clamp(w.snow+(snowy?dt/(k==='폭설'?40:90):-dt/400),0,1);if(w.snow>.35&&!w.icyR){w.icyR=1;later(.5,()=>{radio('상황실: 눈이 쌓이고 있습니다. 전 순찰차 빙판길 서행, 제설차 출동 중. 낙상·미끄럼 사고 주의.','warn','무무 1호, 수신. 서행하겠습니다.');try{emo('⛄','눈 쌓임!')}catch(e){}})}if(w.snow<.1)w.icyR=0;
  w.t-=dt;if(w.t<=0){w.t=rnd(160,300);const nx=(WXN[SEAS()][k]||['맑음']);const n=pick(nx);if(n!==k){w.k=n;s.weather=WXB[n];w.wind=n==='태풍'?rnd(1.2,1.8)*(Math.random()<.5?-1:1):rnd(-.4,.4);
    radio(`기상청 ${['폭우','뇌우','태풍','폭설','폭염','안개','황사'].includes(n)?'특보':'예보'}: ${WXDESC[n]}.${n==='폭우'||n==='태풍'?' 저지대·하천 순찰 강화 바람.':n==='폭설'?' 제설차 출동, 감속 운행.':n==='폭염'?' 온열질환자 신고 증가 예상.':''}`,['폭우','뇌우','태풍','폭설','폭염'].includes(n)?'warn':'good','무무 1호 수신.')}}
  if(k==='뇌우'||k==='태풍'){w.lt=(w.lt??rnd(4,10))-dt;if(w.lt<=0){w.lt=rnd(6,16);FS.flash=.12;w.bolt={x:PL.x+rnd(-180,180),y:PL.y+rnd(-260,120),t:.35};setTimeout(()=>M.sfx('thunder'),rnd(200,1400));

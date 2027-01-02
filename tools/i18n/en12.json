@@ -3041,5 +3041,14 @@
 "크루아상도 주세요": "A croissant too",
 "포장이요~": "To go, please~",
 "해결!": "Solved!",
-"체포!": "Arrest!"
+"체포!": "Arrest!",
+"눈 쌓임!": "Snow piling up!",
+"눈길 과속 — 제동 거리 미확보": "Speeding on snow — braking distance too short",
+"무무 1호, 서행 출동합니다.": "Mumu 1, responding slowly.",
+"무무 1호, 수신. 서행하겠습니다.": "Mumu 1, copy. Driving slowly.",
+"블랙아이스 미끄러짐": "Black-ice skid",
+"빙판길 미끄러짐 (도로 결빙)": "Skidded on ice (frozen road)",
+"빙판길 미끄럼 추돌 신고. 노면 결빙, 2차 사고 주의 바람.": "icy-road skid collision reported. Road is frozen, watch for secondary crashes.",
+"상황실:": "Dispatch:",
+"상황실: 눈이 쌓이고 있습니다. 전 순찰차 빙판길 서행, 제설차 출동 중. 낙상·미끄럼 사고 주의.": "Dispatch: Snow is piling up. All units drive slowly on icy roads, snowplows deployed. Watch for falls and skids."
 }
